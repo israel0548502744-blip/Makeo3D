@@ -112,6 +112,7 @@
 - Sculpzy: ‎.com, ‎.app ו־sculpzy3d.com היו פנויים (בדיקת DNS ב־13.11); לא נמצאה אפליקציה או חברה בשם. **עוד לא נבדק אצל עורך דין ולא נקנו הכתובות.**
 - הוחלף כל טקסט גלוי (שם האפליקציה, ווידג׳ט, סיור, סרטון השיתוף, תנאים ופרטיות, `TERMS_VERSION` = 4).
 - **נשארו בכוונה (מזהים טכניים):** שמות המאגרים (Makeo3D, makeo3d-public), שם הקובץ `Makeo3D.apk` (העדכון העצמי של הגרסה המותקנת מחפש אותו), `com.triposr.mobile`; מזהה החנות הוחלף ל־`com.sculpzy.app` (15.11, לפני יצירת האפליקציה ב־Play Console).
+- **המאגר Makeo3D פרטי מ־15.11.2026** (נבדק: עמוד המאגר וקבצי הקוד מחזירים 404 בלי התחברות). המשתמש יצר את `PUBLIC_REPO_TOKEN` (תוקף שנה, לחדש לפני 11.2027).
 - **מאגר פרטי:** `build-apk.yml` מפרסם ישירות ל־makeo3d-public כשקיים הסוד `PUBLIC_REPO_TOKEN` (טוקן fine-grained רק ל־makeo3d-public, Contents: Read and write). בלעדיו, אחרי שהמאגר פרטי, `mirror-release.yml` לא יוכל לקרוא ממנו. בדיקת בנייה בלי API ציבורי: tag `apk-N` על ה-sha, וענפי `qa-results` (כולל `status.txt`, `failure.txt`) ו־`ui-screenshots` לפי הודעת הקומיט.
 
 ## 3. התוכנית שעל השולחן

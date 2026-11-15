@@ -19,7 +19,7 @@ Package id is still `com.triposr.mobile`.
 - No local Gradle (offline): CI compiles. `ui-screenshots.yml` renders screens for review.
 
 ## Repositories
-- This repo (`Makeo3D`) holds the code and goes private.
+- This repo (`Makeo3D`) holds the code and is **private** (since 15.11.2026). Each build publishes itself to makeo3d-public (secret `PUBLIC_REPO_TOKEN`). Check builds through git: the `apk-N` tag on the commit, and the `qa-results` / `ui-screenshots` branches (commit message names the sha); logs through the GitHub tools, not the public API.
 - `makeo3d-public` holds model releases, app builds, `config.json` (`min_build` switches old builds off), and the legal pages (Pages from `docs/`).
 - Copy new model releases with its "Copy a release" workflow.
 - Edit legal texts in `android/app/src/main/assets/legal/`, run `convert/legal_pages.py`, copy the html files to makeo3d-public `docs/`. Bump `Settings.TERMS_VERSION` on material changes.
