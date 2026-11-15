@@ -42,9 +42,10 @@ jobs:
         run: |
           mkdir out
           cp android/app/build/qa/* out/ 2>/dev/null || true
-          for f in $(find android/app/build/test-results -name '*CraftsQa*.xml'); do
-            grep -A60 '<failure\|<error' "$f" | head -200 > out/failure.txt || true
+          for f in $(find android/app/build/test-results -name '*.xml'); do
+            grep -A60 '<failure\|<error' "$f" | head -200 >> out/failure.txt || true
           done
+          echo "${{ job.status }}" > out/status.txt
           cd out
           git init -q -b qa-results
           git add .

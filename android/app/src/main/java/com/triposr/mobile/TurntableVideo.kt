@@ -20,7 +20,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * A short vertical video of the model turning once, with a "Made with Makeo 3D" mark, for
+ * A short vertical video of the model turning once, with a "Made with Sculpzy" mark, for
  * sharing on TikTok, Instagram or WhatsApp. Drawn with the viewer's own renderer into the
  * encoder's input surface (no pixel copies), H.264 in MP4.
  */
@@ -102,7 +102,7 @@ object TurntableVideo {
         }
     }
 
-    /** The "Made with Makeo 3D" mark at the bottom, drawn as a textured quad over each frame. */
+    /** The "Made with Sculpzy" mark at the bottom, drawn as a textured quad over each frame. */
     private class Watermark(ctx: Context) {
         private val program: Int
         private val tex = IntArray(1)
@@ -114,7 +114,7 @@ object TurntableVideo {
             val font = runCatching { Typeface.createFromAsset(ctx.assets, "fonts/Rubik-Bold.ttf") }.getOrDefault(Typeface.DEFAULT_BOLD)
             val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 52f; typeface = font; textAlign = Paint.Align.CENTER }
             val small = Paint(big).apply { textSize = 30f; color = Color.argb(200, 220, 210, 255) }
-            c.drawText("Makeo 3D", W / 2f, 70f, big)
+            c.drawText("Sculpzy", W / 2f, 70f, big)
             c.drawText(tr("מתמונה אחת למודל תלת־ממד, ישירות בטלפון"), W / 2f, 120f, small)
             GLES30.glGenTextures(1, tex, 0)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex[0])

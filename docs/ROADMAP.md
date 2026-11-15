@@ -77,7 +77,7 @@ Next ideas, in order of value:
 
 Rejected: "TripoSR 3D" (Tripo is VAST's brand), "3D Creator" (Sony's scanner app, 10M+ installs),
 "3DCraftor" (too close to the existing 3D modeller "3DCrafter"). Candidates still to clear
-with a trademark search: **Printora**, **Snap2Print**, **Formio**, **Pixel2Part**, **Makeo 3D**.
+with a trademark search: **Printora**, **Snap2Print**, **Formio**, **Pixel2Part**, **Sculpzy**.
 
 ## Early-user reward (owner, 2026-10-25)
 When the paid "Pro" in-app purchase is added (~6 months after launch), everyone who installed
@@ -85,7 +85,7 @@ before that date gets Pro free for 3 months (owner's choice, 2026-10-25). Implem
 "early user" flag locally and, for reinstalls, Play's purchase history of a free "early access"
 item claimed automatically during the free period (survives reinstall and new phones).
 
-**Chosen (owner, 2026-10-25): Makeo 3D.** Display name changed everywhere; the package id
+**Chosen (owner, 2026-10-25): Sculpzy.** Display name changed everywhere; the package id
 `com.triposr.mobile` changes only at the first Play upload (changing it now would install a
 second app and lose downloaded models and the gallery). Rejected after search: Tridio
 (tridio.net sells interactive 3D product photos), Snap2Print (Snap Inc. opposes "Snap" marks;

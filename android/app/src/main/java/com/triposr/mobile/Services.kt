@@ -98,7 +98,7 @@ object Settings {
 
     /** Bake a texture (sharp colors) instead of only per-vertex colors. On by default. */
     /** Version of the terms the user accepted (0 = never). Bump TERMS_VERSION when they change. */
-    const val TERMS_VERSION = 3
+    const val TERMS_VERSION = 4
     fun termsAccepted(ctx: Context) = prefs(ctx).getInt("terms_version", 0) >= TERMS_VERSION
     fun acceptTerms(ctx: Context) = prefs(ctx).edit().putInt("terms_version", TERMS_VERSION).apply()
 
@@ -441,7 +441,7 @@ object Updater {
     fun download(ctx: Context, u: Update): Long {
         ctx.getExternalFilesDir("updates")?.listFiles()?.forEach { it.delete() }
         val req = DownloadManager.Request(Uri.parse(u.url))
-            .setTitle(tr("Makeo 3D — עדכון {0}", u.build))
+            .setTitle(tr("Sculpzy — עדכון {0}", u.build))
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
             .setDestinationInExternalFilesDir(ctx, "updates", apkFile(ctx, u).name)
         return ctx.getSystemService(DownloadManager::class.java).enqueue(req)

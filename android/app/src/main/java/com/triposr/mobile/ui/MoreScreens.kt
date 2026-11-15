@@ -407,7 +407,7 @@ fun ResultScreen() {
                 scope.launch {
                     runCatching {
                         withContext(Dispatchers.Default) {
-                            File(ctx.cacheDir, "export/Makeo3D.mp4").also {
+                            File(ctx.cacheDir, "export/Sculpzy.mp4").also {
                                 it.parentFile?.mkdirs()
                                 TurntableVideo.render(ctx, mesh, it) { p -> video = p }
                             }
@@ -850,7 +850,7 @@ fun SettingsScreen() {
                 Text(tr("עובד בכל טלפון אנדרואיד 13 ומעלה. בטלפונים בלי מאיץ בינה מלאכותית (NPU) החישוב רץ על המעבד ") +
                     tr("ולוקח יותר זמן, ובטלפון עם מעט זיכרון מודל כבד עלול להיכשל. TripoSG זמין רק בטלפונים עם ") +
                     "Snapdragon 8 Elite.", color = C.Sub, fontSize = 13.sp)
-                Text(tr("© 2026 Makeo 3D. כל הזכויות שמורות. הקוד, העיצוב, השם והמודלים המומרים שייכים ל-Makeo 3D; ") +
+                Text(tr("© 2026 Sculpzy. כל הזכויות שמורות. הקוד, העיצוב, השם והמודלים המומרים שייכים ל-Sculpzy; ") +
                     tr("רכיבי קוד פתוח שייכים לבעליהם ומופיעים ברישיונות."), color = C.Faint, fontSize = 12.sp)
             }
             Spacer(Modifier.height(8.dp))

@@ -14,7 +14,7 @@ an Issue at github.com/VAST-AI-Research/TripoSG. The company site is tripo3d.ai 
 
 Hello,
 
-I am an independent developer in Israel building "Makeo 3D", an Android app that turns a photo into
+I am an independent developer in Israel building "Sculpzy", an Android app that turns a photo into
 a 3D-printable model entirely on the phone (no server). I would like to offer TripoSG as an optional
 download inside the app, and later sell the app (one-time purchase or subscription).
 
@@ -33,7 +33,7 @@ Thank you very much for publishing TripoSG.
 
 Best regards,
 Israel
-Makeo 3D — israel0546631352@gmail.com
+Sculpzy — israel0546631352@gmail.com
 
 ---
 
@@ -46,7 +46,7 @@ Makeo 3D — israel0546631352@gmail.com
 
 Hello,
 
-I develop "Makeo 3D", an Android app that creates 3D models on the phone. I plan to use the TripoSG
+I develop "Sculpzy", an Android app that creates 3D models on the phone. I plan to use the TripoSG
 model weights by VAST-AI-Research, which are published under the MIT license. Parts of TripoSG's
 original code are based on Hunyuan3D and carry the Tencent Hunyuan Community License.
 
@@ -69,7 +69,7 @@ or qualcomm.com → Contact us → Developer.
 
 Hello,
 
-I develop "Makeo 3D", a paid Android app that runs AI models on the Hexagon NPU through ONNX Runtime
+I develop "Sculpzy", a paid Android app that runs AI models on the Hexagon NPU through ONNX Runtime
 with the QNN execution provider. The app includes the QNN runtime libraries (libQnnHtp.so,
 libQnnHtpV79Skel.so, libQnnSystem.so, ...) from the onnxruntime-android-qnn package, as object
 code only, and model files compiled with QAIRT in our build pipeline.
@@ -90,7 +90,7 @@ Israel — israel0546631352@gmail.com
 
 Hello,
 
-I develop "Makeo 3D", an Android app that creates 3D-printable models on the phone. I am considering
+I develop "Sculpzy", an Android app that creates 3D-printable models on the phone. I am considering
 offering PartCrafter as an optional model. Could you tell me under which license the released
 weights are published, and whether commercial use in a paid app is allowed (the weights appear to
 be trained from TripoSG)?

@@ -4,7 +4,7 @@ Last updated: October 25, 2026
 The Hebrew version of these terms is the binding one; this English text is a translation.
 
 1. General
-The Makeo 3D app ("the app") lets you create 3D models and print crafts (keychains, cookie cutters, QR plates, lithophanes, stamps and more) from pictures and text, right on the phone. On first launch you are shown the main terms and a link to the full text, and use starts only after you tap "I agree". If you do not agree to the terms, do not use the app.
+The Sculpzy app ("the app") lets you create 3D models and print crafts (keychains, cookie cutters, QR plates, lithophanes, stamps and more) from pictures and text, right on the phone. On first launch you are shown the main terms and a link to the full text, and use starts only after you tap "I agree". If you do not agree to the terms, do not use the app.
 
 2. The content you create is your responsibility
 - You are responsible for every picture, text, logo or character you put into the app, and for every model or object you create, print, share or sell.

@@ -41,7 +41,7 @@ class ProcessingService : Service() {
                 val text = if (job.done) tr("המודל מוכן! לחץ לצפייה") else tr("שגיאה: {0}", job.error)
                 nm.notify(ID_DONE, Notification.Builder(ctx, CHANNEL_DONE)
                     .setSmallIcon(R.drawable.ic_launcher_foreground)
-                    .setContentTitle("Makeo 3D")
+                    .setContentTitle("Sculpzy")
                     .setContentText(text)
                     .setCategory(Notification.CATEGORY_STATUS)
                     .setContentIntent(openApp(ctx, if (job.done) ACTION_RESULT else null))

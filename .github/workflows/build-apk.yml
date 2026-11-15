@@ -1,4 +1,4 @@
-name: Build Makeo 3D Android APK
+name: Build Sculpzy Android APK
 
 # Builds the small app (~30-40 MB). The 1.7 GB model is NOT in the APK: it is published
 # once by build-models.yml and downloaded from inside the app.
@@ -65,7 +65,7 @@ jobs:
           TAG: apk-${{ github.run_number }}
         run: |
           printf 'Install Makeo3D.apk on the phone (allow installing from unknown sources).\nThe AI models are downloaded from inside the app.\nBuilt from %s @ %s.\n' "${{ github.ref_name }}" "${{ github.sha }}" > notes.txt
-          gh release create "$TAG" Makeo3D.apk $(ls Makeo3D-play.aab 2>/dev/null) --target "${{ github.sha }}" --title "Makeo 3D build ${{ github.run_number }}" \
+          gh release create "$TAG" Makeo3D.apk $(ls Makeo3D-play.aab 2>/dev/null) --target "${{ github.sha }}" --title "Sculpzy build ${{ github.run_number }}" \
             --notes-file notes.txt --latest
 
       - name: Publish to the public repository (where the app looks for updates)
@@ -75,4 +75,4 @@ jobs:
           TAG: apk-${{ github.run_number }}
         run: |
           gh release create "$TAG" Makeo3D.apk -R israel0548502744-blip/makeo3d-public \
-            --title "Makeo 3D build ${{ github.run_number }}" --notes-file notes.txt --latest
+            --title "Sculpzy build ${{ github.run_number }}" --notes-file notes.txt --latest

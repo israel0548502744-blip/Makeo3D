@@ -117,7 +117,7 @@ object CrashLog {
     }
 
     fun buildReport(title: String, e: Throwable?, log: List<String>?): String = buildString {
-        appendLine("=== Makeo 3D — ${title} ===")
+        appendLine("=== Sculpzy — ${title} ===")
         appendLine("Time: ${stamp.format(Date())}")
         appendLine("App: ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
         appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})")

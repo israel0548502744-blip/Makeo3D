@@ -72,7 +72,7 @@ converted for the Qualcomm NPU, hosted for download, app sold later, MIT notice 
    not find any indication that the TripoSG weights are additionally subject to the Tencent
    Hunyuan Community License."
 
-They closed with: "We appreciate your interest in integrating TripoSG into Makeo 3D and wish you
+They closed with: "We appreciate your interest in integrating TripoSG into Sculpzy and wish you
 success with your project!" Note the wording: a review of the public license, not a separate
 signed grant. It strongly supports risk 2 being low. The e-mail is kept as
 `docs/legal-evidence/2026-11-06_tripo-vast_triposg-commercial-use.pdf`.
@@ -133,5 +133,5 @@ Changes made:
   restrict infringing use; generated files are not a safety or regulatory approval (food contact);
   infringement reports answered within 14 days.
 - Cookie cutter and stamp screens say the file is not a food-safety approval.
-- Still for professionals: official trademark search for "Makeo 3D" (Israel, USPTO, EUIPO);
+- Still for professionals: official trademark search for "Sculpzy" (Israel, USPTO, EUIPO);
   DSA trader status before launch; accountant on when to open a business file.

@@ -1,4 +1,4 @@
-# Makeo 3D
+# Sculpzy
 
 Android app (Galaxy S25 Ultra, SM8750): photo → 3D model, fully on-device (ONNX Runtime + QNN NPU).
 Package id is still `com.triposr.mobile`.
@@ -10,7 +10,7 @@ Package id is still `com.triposr.mobile`.
 - Only commercially permissive licenses (MIT/Apache/BSD/OFL). No non-commercial code or weights.
 - Never claim something works without a real test (CI run, screenshot, or the user's device report).
 - Work on branch `ccr-755aee2e-0wbwnj`; no PR unless asked. No model names in commits.
-- After every app change: wait for CI "Build Makeo 3D Android APK" and send the user the APK link.
+- After every app change: wait for CI "Build Sculpzy Android APK" and send the user the APK link.
 
 ## Layout
 - `android/` app (Compose UI in `ui/`, `Services.kt` = downloads, updater, `RemoteConfig`, `Region`).
