@@ -44,7 +44,7 @@ jobs:
           cp android/app/build/outputs/apk/github/release/app-github-release.apk Makeo3D.apk
           ls -la Makeo3D.apk
 
-      - name: Build the store bundle (com.makeo3d.app, signed with the upload key)
+      - name: Build the store bundle (com.sculpzy.app, signed with the upload key)
         if: env.UPLOAD_KEYSTORE_B64 != ''
         run: |
           echo "$UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"

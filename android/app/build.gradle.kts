@@ -33,7 +33,7 @@ android {
         }
         create("play") {
             dimension = "channel"
-            applicationId = "com.makeo3d.app"
+            applicationId = "com.sculpzy.app"
             buildConfigField("boolean", "STORE", "true")
         }
     }
