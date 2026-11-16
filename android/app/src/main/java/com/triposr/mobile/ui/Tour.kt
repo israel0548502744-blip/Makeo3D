@@ -3,6 +3,18 @@ package com.triposr.mobile.ui
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.remember
+import com.triposr.mobile.DeviceTier
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -56,22 +68,40 @@ object Tour {
     /** The stop being shown; -1 when the tour is off. */
     var step by mutableIntStateOf(-1)
 
-    /** [target]: the part of the screen to light up (see [tourTarget]); null = nothing in particular. */
-    class Stop(val screen: Screen, val target: String?, val title: String, val text: String)
+    /**
+     * [target]: the part of the screen to light up (see [tourTarget]); null = nothing in particular.
+     * [icon]: the picture at the top of the card.
+     */
+    class Stop(val screen: Screen, val target: String?, val icon: ImageVector, val title: String, val text: String)
 
     /** Where each markable part is on screen right now. */
     val bounds = mutableStateMapOf<String, Rect>()
 
-    fun stops() = listOf(
-        Stop(Screen.Home, null, tr("ברוך הבא ל־Sculpzy"), tr("סיור קצר של דקה יראה לך מה יש בכל מקום. אפשר לדלג בכל רגע.")),
-        Stop(Screen.Home, "hero", tr("תמונה לתלת־ממד"), tr("הכפתור הצבעוני הגדול למעלה: בוחרים תמונה אחת, והטלפון בונה ממנה דגם תלת־ממד מלא שאפשר לסובב ולהדפיס.")),
-        Stop(Screen.Home, "cards", tr("ארבע המשבצות"), tr("כל משבצת היא קבוצה של יצירות להדפסה: מתמונה, משם וטקסט, תבניות יציקה, ודברים לבית ולשולחן. לחיצה פותחת את הרשימה שלה.")),
-        Stop(Screen.Home, "recent", tr("המשך מאיפה שעצרת"), tr("בתחתית מסך הבית מחכים הדברים האחרונים שיצרת. לחיצה על אחד פותחת אותו שוב.")),
-        Stop(Screen.Make, "nav_make", tr("יצירה"), tr("הכפתור השני בסרגל למטה. כאן כל מה שאפשר ליצור, באותן ארבע קבוצות.")),
-        Stop(Screen.Projects, "project", tr("הפרויקטים"), tr("כל מה שיצרת נשמר כאן. הלב שומר פרויקט שאהבת כך שלא יימחק אף פעם, והפח מוחק. למעלה אפשר לסנן, למשל רק את מה שאהבת.")),
-        Stop(Screen.Projects, "project", tr("מסך הדגם"), tr("כשפותחים פרויקט רואים את הדגם ומתחתיו ארבע לשוניות: תצוגה, עריכה, בדיקה שהדגם תקין להדפסה, וייצוא. הכפתור הגדול למטה מייצא קובץ למדפסת.")),
-        Stop(Screen.More, "nav_more", tr("עוד"), tr("כאן נמצאים המודלים להורדה, ההגדרות (מראה כהה או בהיר, שפה, כמה פרויקטים לשמור) ודיווח על בעיה.")),
-        Stop(Screen.More, null, tr("זהו, אפשר להתחיל!"), tr("רוצה לראות את הסיור שוב? עוד ← הגדרות ← הדרכה.")),
+    /** The last stop's words: what to download on this phone (see [DeviceTier]). */
+    private fun modelsText(ctx: Context): String {
+        val a = DeviceTier.advice(ctx)
+        return when {
+            a.tier == DeviceTier.Tier.STRONG -> tr("הטלפון שלך חזק, אז מומלץ המודל המדויק TripoSG. בכרטיס המואר לוחצים \"הורד\", וזה ממשיך לבד ברקע.")
+            a.tier == DeviceTier.Tier.MEDIUM && a.sgPossible -> tr("שני המודלים יעבדו אצלך: TripoSG מדויק יותר, TripoSR מהיר יותר. בחר בכרטיס המואר ולחץ \"הורד\".")
+            else -> tr("לטלפון שלך מתאים המודל המהיר TripoSR. בכרטיס המואר לוחצים \"הורד\", וזה ממשיך לבד ברקע.")
+        }
+    }
+
+    fun stops(ctx: Context) = listOf(
+        Stop(Screen.Home, null, Icons.Rounded.AutoAwesome, tr("היי, ברוך הבא ל־Sculpzy!"),
+            tr("כאן הופכים תמונה לדגם תלת־ממד ויוצרים דברים להדפסה. סיור של חצי דקה ואתה מוכן.")),
+        Stop(Screen.Home, "hero", Icons.Rounded.ViewInAr, tr("הקסם המרכזי"),
+            tr("בוחרים תמונה אחת, והטלפון בונה ממנה דגם תלת־ממד שאפשר לסובב, לערוך ולהדפיס. הכול בטלפון, בלי אינטרנט.")),
+        Stop(Screen.Home, "cards", Icons.Rounded.GridView, tr("יצירות להדפסה"),
+            tr("מחזיק מפתחות עם שם, מגנט מתמונה, תבנית לנר ועוד הרבה. לחיצה על משבצת פותחת את כל מה שבה.")),
+        Stop(Screen.Make, "nav_make", Icons.Rounded.Add, tr("יצירה"),
+            tr("כל מה שאפשר ליצור במקום אחד, עם חיפוש. יש גם ציור ופיסול מאפס.")),
+        Stop(Screen.Projects, "project", Icons.Rounded.Favorite, tr("הפרויקטים שלך"),
+            tr("כל מה שיצרת נשמר כאן. לב שומר פרויקט לתמיד. פותחים פרויקט כדי לערוך אותו באצבע, לבדוק שהוא תקין ולייצא למדפסת.")),
+        Stop(Screen.More, "nav_more", Icons.Rounded.MoreHoriz, tr("עוד"),
+            tr("הגדרות, מראה כהה או בהיר, שפה ודיווח על בעיה. גם הסיור הזה מחכה שם אם תרצה לראות אותו שוב.")),
+        Stop(Screen.Models, "models_rec", Icons.Rounded.CloudDownload, tr("צעד אחרון: להוריד מודל"),
+            tr("כדי ליצור צריך להוריד מודל פעם אחת.") + " " + modelsText(ctx)),
     )
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -81,10 +111,18 @@ object Tour {
     /** Starts the tour the first time the app is used. */
     fun startOnce(ctx: Context) { if (!prefs(ctx).getBoolean("tour_done", false)) start() }
 
-    fun finish(ctx: Context) {
+    /** Ends the tour; [stay] keeps the screen on show (the models, at the end), else back home. */
+    fun finish(ctx: Context, stay: Boolean = false) {
         step = -1
         prefs(ctx).edit().putBoolean("tour_done", true).apply()
-        AppState.navigateRoot(Screen.Home)
+        if (!stay) AppState.navigateRoot(Screen.Home)
+    }
+
+    /** Shows [screen]: the models screen opens from "More", so the back button leads there. */
+    fun show(screen: Screen) {
+        if (AppState.screen == screen) return
+        if (screen == Screen.Models) { AppState.navigateRoot(Screen.More); AppState.navigate(Screen.Models) }
+        else AppState.navigateRoot(screen)
     }
 }
 
@@ -100,11 +138,11 @@ fun Modifier.tourTarget(id: String): Modifier = composed {
 @Composable
 fun TourOverlay() {
     val ctx = LocalContext.current
-    val stops = Tour.stops()
+    val stops = remember { Tour.stops(ctx) }
     val i = Tour.step
     if (i !in stops.indices) return
     val stop = stops[i]
-    LaunchedEffect(i) { if (AppState.screen != stop.screen) AppState.navigateRoot(stop.screen) }
+    LaunchedEffect(i) { Tour.show(stop.screen) }
     BackHandler { Tour.finish(ctx) }
     // Only point at something once its screen is the one on show.
     val spot = if (AppState.screen == stop.screen) stop.target?.let { Tour.bounds[it] } else null
@@ -129,19 +167,26 @@ fun TourOverlay() {
             .fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.CardHigh)
             .border(1.dp, C.Violet, RoundedCornerShape(24.dp)).padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(stop.icon, 40.dp, if (i % 2 == 0) C.Accent else C.Primary)
+                Spacer(Modifier.width(12.dp))
                 Text(stop.title, color = C.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("${i + 1} / ${stops.size}", color = C.Sub, fontSize = 13.sp)
             }
             Spacer(Modifier.height(8.dp))
             Text(stop.text, color = C.Text, fontSize = 15.sp, lineHeight = 22.sp)
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
+            // Where we are: one dot per stop, the current one long.
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                for (k in stops.indices) Box(Modifier.height(6.dp).width(if (k == i) 18.dp else 6.dp).clip(RoundedCornerShape(50))
+                    .background(if (k <= i) C.Violet else C.veil(0x22)))
+            }
+            Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (i < stops.size - 1) Text(tr("דלג"), color = C.Sub, fontSize = 14.sp,
                     modifier = Modifier.clip(RoundedCornerShape(50)).pressable { Tour.finish(ctx) }.padding(horizontal = 10.dp, vertical = 10.dp))
                 Spacer(Modifier.weight(1f))
                 if (i > 0) SoftButton(tr("הקודם")) { Tour.step = i - 1 }
-                GradientButton(if (i == stops.size - 1) tr("סיום") else tr("הבא")) {
-                    if (i == stops.size - 1) Tour.finish(ctx) else Tour.step = i + 1
+                GradientButton(when (i) { 0 -> tr("יאללה!"); stops.size - 1 -> tr("הבנתי, להוריד!"); else -> tr("הבא") }) {
+                    if (i == stops.size - 1) Tour.finish(ctx, stay = true) else Tour.step = i + 1
                 }
             }
         }

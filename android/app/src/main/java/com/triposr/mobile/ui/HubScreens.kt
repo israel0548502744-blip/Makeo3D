@@ -88,6 +88,11 @@ import com.triposr.mobile.Creations
 import com.triposr.mobile.Extras
 import com.triposr.mobile.Generator
 import com.triposr.mobile.ModelStore
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CloudDownload
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import com.triposr.mobile.CrashLog
 import com.triposr.mobile.Screen
 import com.triposr.mobile.Settings
 import com.triposr.mobile.Support
@@ -243,6 +248,9 @@ fun ModelsScreen() {
                     Text(tr("הכל עובד בלי אינטרנט"), color = C.Faint, fontSize = 11.sp)
                 }
             }
+
+            val advice = remember { com.triposr.mobile.DeviceTier.advice(ctx) }
+            RecommendCard(advice, Modifier.tourTarget("models_rec").enter(0))
 
             val generators = remember(status, sg) { Generator.available(ctx) }
             if (generators.size > 1) Section(Modifier.enter(1), title = tr("מודל ברירת מחדל ליצירה")) {
@@ -403,3 +411,89 @@ fun RetiredScreen(r: com.triposr.mobile.RemoteConfig.Retired) {
 
 /** True when this screen shows the bottom navigation bar. */
 val Screen.isRoot: Boolean get() = this in listOf(Screen.Home, Screen.Make, Screen.Projects, Screen.More)
+
+/**
+ * Which model to download on this phone, with the download buttons: the strong model on a strong
+ * phone, the fast one on a basic phone, the choice left open in between. Shown on top of the
+ * models screen, and lit by the tour's last step.
+ */
+@Composable
+fun RecommendCard(advice: com.triposr.mobile.DeviceTier.Advice, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+    val T = com.triposr.mobile.DeviceTier.Tier
+    val (label, color) = when (advice.tier) {
+        T.STRONG -> tr("טלפון חזק") to C.Green
+        T.MEDIUM -> tr("טלפון בינוני") to C.Violet
+        T.WEAK -> tr("טלפון בסיסי") to C.Orange
+    }
+    val text = when {
+        advice.tier == T.STRONG -> tr("הטלפון שלך חזק מספיק למודל המדויק. מומלץ בחום להוריד את TripoSG. רוצה גם את המודל המהיר? אפשר להוסיף אותו.")
+        advice.tier == T.MEDIUM && advice.sgPossible -> tr("שני המודלים יעבדו אצלך. TripoSG מדויק יותר אבל כבד יותר, TripoSR מהיר וקל יותר. הבחירה שלך.")
+        advice.tier == T.MEDIUM -> tr("אצלך עובד המודל המהיר TripoSR. הוא בונה דגם עם צבעים מכל תמונה.")
+        advice.sgPossible -> tr("מומלץ המודל המהיר TripoSR, הוא קל יותר לטלפון שלך. TripoSG זמין, אבל כבד בשביל הטלפון הזה, אז פחות מומלץ.")
+        else -> tr("מומלץ המודל המהיר TripoSR. הוא הכי קל ועובד על כל טלפון.")
+    }
+    class Option(val pack: com.triposr.mobile.Pack, val name: String, val size: String, val tag: String?)
+    val sg = Option(ModelStore.TRIPOSG, tr("TripoSG · מדויק"), tr("כ־2.7GB"),
+        when (advice.tier) { T.STRONG -> tr("מומלץ"); T.WEAK -> tr("פחות מומלץ"); else -> null })
+    val sr = Option(ModelStore.MAIN, tr("TripoSR · מהיר"), tr("כ־1.7GB"), if (advice.tier == T.STRONG) null else if (advice.sgPossible && advice.tier == T.MEDIUM) null else tr("מומלץ"))
+    val options = when {
+        !advice.sgPossible -> listOf(sr)
+        advice.tier == T.STRONG -> listOf(sg, sr)
+        else -> listOf(sr, sg)
+    }
+    Column(modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(Icons.Rounded.AutoAwesome, 40.dp, C.Accent)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(tr("מומלץ לטלפון שלך"), color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(android.os.Build.MODEL, color = C.Faint, fontSize = 12.sp)
+            }
+            Chip(label, color)
+        }
+        Text(text, color = C.Sub, fontSize = 13.sp, lineHeight = 19.sp)
+        for ((i, o) in options.withIndex()) {
+            val status = rememberModelStatus(o.pack)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.veil(0x10)).padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(o.name, color = C.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        o.tag?.let { Text(it, color = if (it == tr("מומלץ")) C.Green else C.Faint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                    }
+                    Text(o.size, color = C.Faint, fontSize = 11.sp)
+                }
+                when (status) {
+                    ModelStore.Status.Ready -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.CheckCircle, null, tint = C.Green, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(tr("מותקן"), color = C.Green, fontSize = 13.sp)
+                    }
+                    is ModelStore.Status.Downloading -> Text(tr("מוריד {0}%", status.done * 100 / status.total.coerceAtLeast(1)), color = C.Violet, fontSize = 13.sp)
+                    else -> {
+                        val start = {
+                            error = null
+                            scope.launch {
+                                runCatching { ModelStore.startDownload(ctx, o.pack) }
+                                    .onFailure { CrashLog.error("model download", it); error = tr("לא הצלחתי להתחיל הורדה: {0}", it.message) }
+                            }
+                            Unit
+                        }
+                        val main = o.tag == tr("מומלץ") || (i == 0 && o.tag == null)
+                        if (main) GradientButton(tr("הורד"), Modifier.width(110.dp), Icons.Rounded.CloudDownload, onClick = start)
+                        else SoftButton(tr("הורד"), Modifier.width(110.dp), Icons.Rounded.CloudDownload, onClick = start)
+                    }
+                }
+            }
+        }
+        if (!advice.sgPossible) Text(
+            if (advice.sgBlockedByRegion) tr("המודל המדויק (TripoSG) עוד לא זמין באזור שלך.")
+            else tr("המודל המדויק (TripoSG) בנוי לשבב Snapdragon 8 Elite, ולכן לא זמין בטלפון הזה."),
+            color = C.Faint, fontSize = 12.sp)
+        Text(tr("ההורדה ממשיכה גם אם יוצאים מהאפליקציה. עדיף בוויי־פיי."), color = C.Faint, fontSize = 12.sp)
+        error?.let { Text(it, color = C.Red, fontSize = 13.sp) }
+    }
+}

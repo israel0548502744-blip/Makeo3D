@@ -496,3 +496,36 @@ object Region {
 
     fun triposgAllowed(ctx: Context) = country(ctx) !in TRIPOSG_BLOCKED
 }
+
+/**
+ * How strong this phone is, for the model advice on the models screen and in the tour.
+ * TripoSG runs only on the chip it was compiled for (NpuPack.chip) and only where its weights
+ * may be distributed (Region), so the advice never offers it where it cannot work.
+ */
+object DeviceTier {
+    enum class Tier { WEAK, MEDIUM, STRONG }
+
+    /** What to suggest: the tier, whether TripoSG can run here, and why not when it cannot. */
+    class Advice(val tier: Tier, val sgPossible: Boolean, val sgBlockedByRegion: Boolean)
+
+    fun ramGb(ctx: Context): Float {
+        val mi = android.app.ActivityManager.MemoryInfo()
+        (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(mi)
+        return mi.totalMem / (1024f * 1024f * 1024f)
+    }
+
+    fun advice(ctx: Context): Advice {
+        val ram = ramGb(ctx)
+        val chip = NpuPack.chip() != null
+        val region = Region.triposgAllowed(ctx)
+        val sg = chip && region
+        // A phone reports a little less than its RAM (a 12 GB phone shows about 10.9 GB).
+        val tier = when {
+            sg && ram >= 10f -> Tier.STRONG
+            ram >= 7f || (ram >= 5.5f && Capabilities.isSnapdragon()) -> Tier.MEDIUM
+            else -> Tier.WEAK
+        }
+        CrashLog.log("Device tier: $tier (RAM %.1f GB, chip ${NpuPack.chip() ?: "other"}, TripoSG ${if (sg) "possible" else "not here"})".format(ram))
+        return Advice(tier, sg, chip && !region)
+    }
+}

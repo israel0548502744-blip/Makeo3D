@@ -9,6 +9,8 @@ import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -182,6 +184,17 @@ class ScreenshotTest {
     }
 
     @Test fun models() = shot("14_models", Screen.Models) { com.triposr.mobile.ui.ModelsScreen() }
+
+    /** The model advice for a strong, a mid-range and a basic phone. */
+    @Test fun modelAdvice() {
+        val t = com.triposr.mobile.DeviceTier.Tier
+        for ((name, advice) in listOf(
+            "32_advice_strong" to com.triposr.mobile.DeviceTier.Advice(t.STRONG, true, false),
+            "33_advice_medium" to com.triposr.mobile.DeviceTier.Advice(t.MEDIUM, true, false),
+            "34_advice_basic" to com.triposr.mobile.DeviceTier.Advice(t.WEAK, false, false))) {
+            shot(name) { androidx.compose.foundation.layout.Column(Modifier.padding(20.dp)) { com.triposr.mobile.ui.RecommendCard(advice) } }
+        }
+    }
 
     @Test fun sculpt() = shot("31_sculpt") { com.triposr.mobile.ui.SculptScreen() }
 
