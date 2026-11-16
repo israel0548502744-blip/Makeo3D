@@ -187,11 +187,10 @@ class ScreenshotTest {
 
     /** The model advice for a strong, a mid-range and a basic phone. */
     @Test fun modelAdvice() {
-        val t = com.triposr.mobile.DeviceTier.Tier
         for ((name, advice) in listOf(
-            "32_advice_strong" to com.triposr.mobile.DeviceTier.Advice(t.STRONG, true, false),
-            "33_advice_medium" to com.triposr.mobile.DeviceTier.Advice(t.MEDIUM, true, false),
-            "34_advice_basic" to com.triposr.mobile.DeviceTier.Advice(t.WEAK, false, false))) {
+            "32_advice_strong" to com.triposr.mobile.DeviceTier.Advice(DeviceTier.Tier.STRONG, true, false),
+            "33_advice_medium" to com.triposr.mobile.DeviceTier.Advice(DeviceTier.Tier.MEDIUM, true, false),
+            "34_advice_basic" to com.triposr.mobile.DeviceTier.Advice(DeviceTier.Tier.WEAK, false, false))) {
             shot(name) { androidx.compose.foundation.layout.Column(Modifier.padding(20.dp)) { com.triposr.mobile.ui.RecommendCard(advice) } }
         }
     }

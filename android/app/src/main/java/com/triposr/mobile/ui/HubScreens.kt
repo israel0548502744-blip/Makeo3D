@@ -88,6 +88,7 @@ import com.triposr.mobile.Creations
 import com.triposr.mobile.Extras
 import com.triposr.mobile.Generator
 import com.triposr.mobile.ModelStore
+import com.triposr.mobile.DeviceTier.Tier
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CloudDownload
 import kotlinx.coroutines.launch
@@ -422,26 +423,25 @@ fun RecommendCard(advice: com.triposr.mobile.DeviceTier.Advice, modifier: Modifi
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
-    val T = com.triposr.mobile.DeviceTier.Tier
     val (label, color) = when (advice.tier) {
-        T.STRONG -> tr("טלפון חזק") to C.Green
-        T.MEDIUM -> tr("טלפון בינוני") to C.Violet
-        T.WEAK -> tr("טלפון בסיסי") to C.Orange
+        Tier.STRONG -> tr("טלפון חזק") to C.Green
+        Tier.MEDIUM -> tr("טלפון בינוני") to C.Violet
+        Tier.WEAK -> tr("טלפון בסיסי") to C.Orange
     }
     val text = when {
-        advice.tier == T.STRONG -> tr("הטלפון שלך חזק מספיק למודל המדויק. מומלץ בחום להוריד את TripoSG. רוצה גם את המודל המהיר? אפשר להוסיף אותו.")
-        advice.tier == T.MEDIUM && advice.sgPossible -> tr("שני המודלים יעבדו אצלך. TripoSG מדויק יותר אבל כבד יותר, TripoSR מהיר וקל יותר. הבחירה שלך.")
-        advice.tier == T.MEDIUM -> tr("אצלך עובד המודל המהיר TripoSR. הוא בונה דגם עם צבעים מכל תמונה.")
+        advice.tier == Tier.STRONG -> tr("הטלפון שלך חזק מספיק למודל המדויק. מומלץ בחום להוריד את TripoSG. רוצה גם את המודל המהיר? אפשר להוסיף אותו.")
+        advice.tier == Tier.MEDIUM && advice.sgPossible -> tr("שני המודלים יעבדו אצלך. TripoSG מדויק יותר אבל כבד יותר, TripoSR מהיר וקל יותר. הבחירה שלך.")
+        advice.tier == Tier.MEDIUM -> tr("אצלך עובד המודל המהיר TripoSR. הוא בונה דגם עם צבעים מכל תמונה.")
         advice.sgPossible -> tr("מומלץ המודל המהיר TripoSR, הוא קל יותר לטלפון שלך. TripoSG זמין, אבל כבד בשביל הטלפון הזה, אז פחות מומלץ.")
         else -> tr("מומלץ המודל המהיר TripoSR. הוא הכי קל ועובד על כל טלפון.")
     }
     class Option(val pack: com.triposr.mobile.Pack, val name: String, val size: String, val tag: String?)
     val sg = Option(ModelStore.TRIPOSG, tr("TripoSG · מדויק"), tr("כ־2.7GB"),
-        when (advice.tier) { T.STRONG -> tr("מומלץ"); T.WEAK -> tr("פחות מומלץ"); else -> null })
-    val sr = Option(ModelStore.MAIN, tr("TripoSR · מהיר"), tr("כ־1.7GB"), if (advice.tier == T.STRONG) null else if (advice.sgPossible && advice.tier == T.MEDIUM) null else tr("מומלץ"))
+        when (advice.tier) { Tier.STRONG -> tr("מומלץ"); Tier.WEAK -> tr("פחות מומלץ"); else -> null })
+    val sr = Option(ModelStore.MAIN, tr("TripoSR · מהיר"), tr("כ־1.7GB"), if (advice.tier == Tier.STRONG) null else if (advice.sgPossible && advice.tier == Tier.MEDIUM) null else tr("מומלץ"))
     val options = when {
         !advice.sgPossible -> listOf(sr)
-        advice.tier == T.STRONG -> listOf(sg, sr)
+        advice.tier == Tier.STRONG -> listOf(sg, sr)
         else -> listOf(sr, sg)
     }
     Column(modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
