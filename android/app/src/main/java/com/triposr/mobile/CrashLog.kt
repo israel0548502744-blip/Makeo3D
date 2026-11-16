@@ -154,10 +154,12 @@ object CrashLog {
         if (prefs.getLong("seen_exit", 0) >= info.timestamp) return null
         prefs.edit().putLong("seen_exit", info.timestamp).apply()
 
-        // Android clears idle apps out of memory all the time. That is not a fault: only count a
-        // low-memory kill when the app was on screen or working (a service) at that moment.
-        if (info.reason == ApplicationExitInfo.REASON_LOW_MEMORY &&
-            info.importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_SERVICE) {
+        // Android clears idle apps out of memory all the time, and Samsung's battery care kills
+        // them with signal 9 (SIGKILL). That is not a fault: only count such a kill when the app
+        // was on screen or working (a service) at that moment.
+        val clearedIdle = info.reason == ApplicationExitInfo.REASON_LOW_MEMORY ||
+            (info.reason == ApplicationExitInfo.REASON_SIGNALED && info.status == 9)
+        if (clearedIdle && info.importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_SERVICE) {
             log("Previous run was cleared from memory while idle in the background (normal)")
             return null
         }
