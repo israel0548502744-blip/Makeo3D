@@ -15,7 +15,7 @@ Package id is still `com.triposr.mobile`.
 ## Layout
 - `android/` app (Compose UI in `ui/`, `Services.kt` = downloads, updater, `RemoteConfig`, `Region`).
 - `convert/` model conversion (own TripoSG code in `sg_model.py`); `legal_pages.py` builds `docs/*.html`.
-- `docs/` legal texts, `PLAY_RELEASE.md` (store checklist), `ROADMAP.md`, `LEGAL.md`.
+- `docs/` legal texts, `PLAY_RELEASE.md` (store checklist), `ROADMAP.md`, `LEGAL.md`; `docs/future/` holds future tasks (one file each, index in its README).
 - No local Gradle (offline): CI compiles. `ui-screenshots.yml` renders screens for review.
 
 ## Repositories
