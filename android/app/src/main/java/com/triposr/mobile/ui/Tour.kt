@@ -3,10 +3,8 @@ package com.triposr.mobile.ui
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -117,9 +115,10 @@ object Tour {
     )
 
     /** Makes the key ring with [name] and ends the tour on it; the model keeps downloading. */
-    fun tryNow(ctx: Context, name: String) {
+    fun tryNow(ctx: Context, name: String, style: com.triposr.mobile.Templates.TagStyle) {
         finish(ctx, stay = true)
-        com.triposr.mobile.Creations.create(com.triposr.mobile.Creations.Kind.NAME, null, name.trim(), com.triposr.mobile.Creations.Options())
+        com.triposr.mobile.Creations.create(com.triposr.mobile.Creations.Kind.NAME, null, name.trim(),
+            com.triposr.mobile.Creations.Options(tagStyle = style))
         Actions.toast(ctx, tr("הנה המחזיק שלך! המודל ממשיך לרדת ברקע."))
     }
 
@@ -158,12 +157,16 @@ fun Modifier.tourTarget(id: String): Modifier = composed {
 fun TourOverlay() {
     val ctx = LocalContext.current
     val stops = remember { Tour.stops(ctx) }
-    var name by remember { mutableStateOf("") }
     val i = Tour.step
     if (i !in stops.indices) return
     val stop = stops[i]
     LaunchedEffect(i) { Tour.show(stop.screen) }
     BackHandler { Tour.finish(ctx) }
+    // "Try it now" has the whole screen: a picture of the key ring, the name and the shape.
+    if (stop.tryNow) {
+        TryNowPanel(onSkip = { Tour.step = i + 1 }, onBack = { Tour.step = i - 1 })
+        return
+    }
     // Only point at something once its screen is the one on show.
     val spot = if (AppState.screen == stop.screen) stop.target?.let { Tour.bounds[it] } else null
     // The screen behind is dimmed and does not take taps; the part being explained stays lit, with a bright ring.
@@ -193,15 +196,6 @@ fun TourOverlay() {
             }
             Spacer(Modifier.height(8.dp))
             Text(stop.text, color = C.Text, fontSize = 15.sp, lineHeight = 22.sp)
-            if (stop.tryNow) {
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(name, { name = it.take(16) }, Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text(tr("השם על המחזיק")) }, shape = RoundedCornerShape(16.dp), colors = fieldColors())
-                Spacer(Modifier.height(10.dp))
-                GradientButton(tr("צור מחזיק מפתחות"), Modifier.fillMaxWidth(), Icons.Rounded.Key, enabled = name.isNotBlank()) {
-                    Tour.tryNow(ctx, name)
-                }
-            }
             Spacer(Modifier.height(12.dp))
             // Where we are: one dot per stop, the current one long.
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -215,9 +209,8 @@ fun TourOverlay() {
                 Spacer(Modifier.weight(1f))
                 if (i > 0) SoftButton(tr("הקודם")) { Tour.step = i - 1 }
                 val last = i == stops.size - 1
-                val label = when { i == 0 -> tr("יאללה!"); last -> tr("סיום"); stop.tryNow -> tr("אחר כך"); else -> tr("הבא") }
-                if (stop.tryNow) SoftButton(label) { Tour.step = i + 1 }
-                else GradientButton(label) { if (last) Tour.finish(ctx) else Tour.step = i + 1 }
+                val label = when { i == 0 -> tr("יאללה!"); last -> tr("סיום"); else -> tr("הבא") }
+                GradientButton(label) { if (last) Tour.finish(ctx) else Tour.step = i + 1 }
             }
         }
     }

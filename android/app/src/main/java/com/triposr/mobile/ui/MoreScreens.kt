@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Movie
@@ -64,6 +65,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Grid4x4
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Search
@@ -769,6 +771,7 @@ fun SettingsScreen() {
             }
             Section(Modifier.enter(0), title = tr("הדרכה")) {
                 NavRow(Icons.Rounded.Lightbulb, tr("הצג את הסיור שוב"), tr("הסבר קצר על כל אזור באפליקציה")) { Tour.start() }
+                NavRow(Icons.Rounded.AutoAwesome, tr("מה חדש"), tr("מה נוסף באפליקציה לאחרונה")) { WhatsNew.show = true }
             }
             Section(Modifier.enter(0), title = "שפה · Language") {
                 var lang by remember { mutableStateOf(com.triposr.mobile.I18n.choice(ctx)) }

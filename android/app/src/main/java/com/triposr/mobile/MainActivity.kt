@@ -166,8 +166,11 @@ class MainActivity : ComponentActivity() {
             }
             CreateMenu()
             com.triposr.mobile.ui.PhotoTipsOverlay()
-            LaunchedEffect(termsOk) { if (termsOk) com.triposr.mobile.ui.Tour.startOnce(ctx) }
+            LaunchedEffect(termsOk) {
+                if (termsOk) { com.triposr.mobile.ui.Tour.startOnce(ctx); com.triposr.mobile.ui.WhatsNew.showIfNew(ctx) }
+            }
             if (termsOk && retired == null) com.triposr.mobile.ui.TourOverlay()
+            if (termsOk && retired == null) com.triposr.mobile.ui.WhatsNewOverlay()
             if (!termsOk && screen != Screen.Legal) TermsDialog { Settings.acceptTerms(ctx); termsOk = true }
             retired?.let { com.triposr.mobile.ui.RetiredScreen(it) }
         }

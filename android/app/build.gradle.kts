@@ -17,7 +17,8 @@ android {
         minSdk = 33
         targetSdk = 35
         versionCode = buildNumber
-        versionName = "0.2.$buildNumber"
+        // The name people see (store, "what's new"); bump it with each release to the store.
+        versionName = "1.0"
         ndk { abiFilters += "arm64-v8a" }
     }
 

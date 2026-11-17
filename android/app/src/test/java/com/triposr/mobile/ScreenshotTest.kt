@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -204,12 +206,33 @@ class ScreenshotTest {
     @Test fun sculpt() = shot("31_sculpt") { com.triposr.mobile.ui.SculptScreen() }
 
     @Test fun tour() {
-        com.triposr.mobile.ui.Tour.step = 2
+        com.triposr.mobile.ui.Tour.step = 4
         AppState.navigateRoot(Screen.Home)  // the tour lights a part up only on its own screen
         // One frame is captured, before a screen part can report where it is: say where the cards are.
         com.triposr.mobile.ui.Tour.bounds["cards"] = androidx.compose.ui.geometry.Rect(60f, 507f, 1176f, 1404f)
         shot("30_tour", Screen.Home) { Box(Modifier.fillMaxSize()) { HomeScreen(); com.triposr.mobile.ui.TourOverlay() } }
         com.triposr.mobile.ui.Tour.step = -1
+    }
+
+    @Test fun tryNow() {
+        com.triposr.mobile.ui.Tour.step = 2
+        shot("36_try_now", Screen.Home) { Box(Modifier.fillMaxSize()) { HomeScreen(); com.triposr.mobile.ui.TourOverlay() } }
+        com.triposr.mobile.ui.Tour.step = -1
+    }
+
+    @Test fun keyringPictures() = shot("38_logo_keyrings") {
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+            com.triposr.mobile.ui.Logo(176)
+            for (s in com.triposr.mobile.Templates.TagStyle.entries)
+                com.triposr.mobile.ui.KeyringPicture("ישראל", s, Modifier.fillMaxWidth().height(140.dp))
+        }
+    }
+
+    @Test fun whatsNew() {
+        com.triposr.mobile.ui.WhatsNew.show = true
+        shot("37_whats_new") { com.triposr.mobile.ui.WhatsNewOverlay() }
+        com.triposr.mobile.ui.WhatsNew.show = false
     }
 
     @Test fun createMenu() {
