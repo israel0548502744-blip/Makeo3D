@@ -53,10 +53,8 @@ jobs:
           cp android/app/build/outputs/bundle/playRelease/app-play-release.aab Makeo3D-play.aab
           ls -la Makeo3D-play.aab
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Makeo3D-apk
-          path: Makeo3D.apk
+      # No upload-artifact step: the APK goes to the release below, and a private repository's
+      # artifact storage quota filled up with a copy of every build (build 103 failed on it).
 
       # gh CLI instead of softprops/action-gh-release: its current v2 fails here with a 403.
       - name: Publish as the latest release
