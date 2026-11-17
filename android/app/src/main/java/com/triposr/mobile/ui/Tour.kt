@@ -3,6 +3,10 @@ package com.triposr.mobile.ui
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -72,7 +76,8 @@ object Tour {
      * [target]: the part of the screen to light up (see [tourTarget]); null = nothing in particular.
      * [icon]: the picture at the top of the card.
      */
-    class Stop(val screen: Screen, val target: String?, val icon: ImageVector, val title: String, val text: String)
+    class Stop(val screen: Screen, val target: String?, val icon: ImageVector, val title: String, val text: String,
+               val tryNow: Boolean = false)
 
     /** Where each markable part is on screen right now. */
     val bounds = mutableStateMapOf<String, Rect>()
@@ -87,9 +92,18 @@ object Tour {
         }
     }
 
+    /**
+     * The tour: hello, then the model download first (it takes minutes), then something made in
+     * seconds while it downloads (a key ring with the user's name: print products need no model),
+     * then where everything is.
+     */
     fun stops(ctx: Context) = listOf(
         Stop(Screen.Home, null, Icons.Rounded.AutoAwesome, tr("היי, ברוך הבא ל־Sculpzy!"),
-            tr("כאן הופכים תמונה לדגם תלת־ממד ויוצרים דברים להדפסה. סיור של חצי דקה ואתה מוכן.")),
+            tr("כאן הופכים תמונה לדגם תלת־ממד ויוצרים דברים להדפסה. הכול קורה בטלפון: התמונות שלך לא עולות לשום שרת.")),
+        Stop(Screen.Models, "models_rec", Icons.Rounded.CloudDownload, tr("קודם, נוריד מודל"),
+            tr("כדי להפוך תמונות לתלת־ממד צריך להוריד מודל פעם אחת. זה לוקח כמה דקות, אז נתחיל עכשיו.") + " " + modelsText(ctx)),
+        Stop(Screen.Home, null, Icons.Rounded.Key, tr("בוא ננסה עכשיו!"),
+            tr("בזמן שהמודל יורד: כתוב את השם שלך, ותוך כמה שניות יהיה לך מחזיק מפתחות מוכן להדפסה."), tryNow = true),
         Stop(Screen.Home, "hero", Icons.Rounded.ViewInAr, tr("הקסם המרכזי"),
             tr("בוחרים תמונה אחת, והטלפון בונה ממנה דגם תלת־ממד שאפשר לסובב, לערוך ולהדפיס. הכול בטלפון, בלי אינטרנט.")),
         Stop(Screen.Home, "cards", Icons.Rounded.GridView, tr("יצירות להדפסה"),
@@ -100,9 +114,14 @@ object Tour {
             tr("כל מה שיצרת נשמר כאן. לב שומר פרויקט לתמיד. פותחים פרויקט כדי לערוך אותו באצבע, לבדוק שהוא תקין ולייצא למדפסת.")),
         Stop(Screen.More, "nav_more", Icons.Rounded.MoreHoriz, tr("עוד"),
             tr("הגדרות, מראה כהה או בהיר, שפה ודיווח על בעיה. גם הסיור הזה מחכה שם אם תרצה לראות אותו שוב.")),
-        Stop(Screen.Models, "models_rec", Icons.Rounded.CloudDownload, tr("צעד אחרון: להוריד מודל"),
-            tr("כדי ליצור צריך להוריד מודל פעם אחת.") + " " + modelsText(ctx)),
     )
+
+    /** Makes the key ring with [name] and ends the tour on it; the model keeps downloading. */
+    fun tryNow(ctx: Context, name: String) {
+        finish(ctx, stay = true)
+        com.triposr.mobile.Creations.create(com.triposr.mobile.Creations.Kind.NAME, null, name.trim(), com.triposr.mobile.Creations.Options())
+        Actions.toast(ctx, tr("הנה המחזיק שלך! המודל ממשיך לרדת ברקע."))
+    }
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -139,6 +158,7 @@ fun Modifier.tourTarget(id: String): Modifier = composed {
 fun TourOverlay() {
     val ctx = LocalContext.current
     val stops = remember { Tour.stops(ctx) }
+    var name by remember { mutableStateOf("") }
     val i = Tour.step
     if (i !in stops.indices) return
     val stop = stops[i]
@@ -162,7 +182,7 @@ fun TourOverlay() {
         }
         // The card keeps out of the way: at the top when the lit part is in the lower half.
         val low = spot != null && spot.center.y > constraints.maxHeight / 2f
-        Column(Modifier.align(if (low) Alignment.TopCenter else Alignment.BottomCenter).systemBarsPadding()
+        Column(Modifier.align(if (low) Alignment.TopCenter else Alignment.BottomCenter).systemBarsPadding().imePadding()
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (spot == null) 104.dp else 16.dp)
             .fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.CardHigh)
             .border(1.dp, C.Violet, RoundedCornerShape(24.dp)).padding(18.dp)) {
@@ -173,6 +193,15 @@ fun TourOverlay() {
             }
             Spacer(Modifier.height(8.dp))
             Text(stop.text, color = C.Text, fontSize = 15.sp, lineHeight = 22.sp)
+            if (stop.tryNow) {
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(name, { name = it.take(16) }, Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text(tr("השם על המחזיק")) }, shape = RoundedCornerShape(16.dp), colors = fieldColors())
+                Spacer(Modifier.height(10.dp))
+                GradientButton(tr("צור מחזיק מפתחות"), Modifier.fillMaxWidth(), Icons.Rounded.Key, enabled = name.isNotBlank()) {
+                    Tour.tryNow(ctx, name)
+                }
+            }
             Spacer(Modifier.height(12.dp))
             // Where we are: one dot per stop, the current one long.
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -185,9 +214,10 @@ fun TourOverlay() {
                     modifier = Modifier.clip(RoundedCornerShape(50)).pressable { Tour.finish(ctx) }.padding(horizontal = 10.dp, vertical = 10.dp))
                 Spacer(Modifier.weight(1f))
                 if (i > 0) SoftButton(tr("הקודם")) { Tour.step = i - 1 }
-                GradientButton(when (i) { 0 -> tr("יאללה!"); stops.size - 1 -> tr("הבנתי, להוריד!"); else -> tr("הבא") }) {
-                    if (i == stops.size - 1) Tour.finish(ctx, stay = true) else Tour.step = i + 1
-                }
+                val last = i == stops.size - 1
+                val label = when { i == 0 -> tr("יאללה!"); last -> tr("סיום"); stop.tryNow -> tr("אחר כך"); else -> tr("הבא") }
+                if (stop.tryNow) SoftButton(label) { Tour.step = i + 1 }
+                else GradientButton(label) { if (last) Tour.finish(ctx) else Tour.step = i + 1 }
             }
         }
     }

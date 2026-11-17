@@ -102,6 +102,9 @@ object Settings {
     fun termsAccepted(ctx: Context) = prefs(ctx).getInt("terms_version", 0) >= TERMS_VERSION
     fun acceptTerms(ctx: Context) = prefs(ctx).edit().putInt("terms_version", TERMS_VERSION).apply()
 
+    /** Big model downloads wait for Wi-Fi unless the user lets them use mobile data. */
+    fun wifiOnly(ctx: Context) = prefs(ctx).getBoolean("wifi_only", true)
+    fun setWifiOnly(ctx: Context, v: Boolean) = prefs(ctx).edit().putBoolean("wifi_only", v).apply()
     fun bakeTexture(ctx: Context) = prefs(ctx).getBoolean("bake_texture", true)
     fun setBakeTexture(ctx: Context, v: Boolean) = prefs(ctx).edit().putBoolean("bake_texture", v).apply()
 
@@ -171,7 +174,8 @@ object ModelStore {
 
     sealed interface Status {
         data object Missing : Status
-        data class Downloading(val done: Long, val total: Long) : Status
+        /** [waitingForWifi]: paused until the phone is on Wi-Fi (see [Settings.wifiOnly]). */
+        data class Downloading(val done: Long, val total: Long, val waitingForWifi: Boolean = false) : Status
         data object Ready : Status
         data class Failed(val message: String) : Status
     }
@@ -206,9 +210,26 @@ object ModelStore {
         return files.sumOf { assets.getValue(it).size }
     }
 
-    suspend fun startDownload(ctx: Context, pack: Pack = MAIN) {
-        CrashLog.log("Download start: ${pack.key} (${pack.tag})")
-        val assets = githubJson("releases/tags/${pack.tag}").assets().associateBy { it.name }
+    /** A problem the user can fix, worded for them (shown as is, without "failed:"). */
+    class UserError(message: String) : IllegalStateException(message)
+
+    private fun gb(bytes: Long) = "%.1f GB".format(bytes / (1024.0 * 1024.0 * 1024.0))
+
+    /**
+     * Starts downloading [pack]. Waits for Wi-Fi unless [mobile] (by default the user's setting).
+     * Refuses up front when the phone lacks the room, instead of failing halfway.
+     */
+    suspend fun startDownload(ctx: Context, pack: Pack = MAIN, mobile: Boolean = !Settings.wifiOnly(ctx)) {
+        CrashLog.log("Download start: ${pack.key} (${pack.tag}), mobile data ${if (mobile) "allowed" else "no"}")
+        val assets = try { githubJson("releases/tags/${pack.tag}").assets().associateBy { it.name } }
+            catch (e: java.io.IOException) { throw UserError(tr("אין חיבור לאינטרנט. התחבר ונסה שוב.")) }
+        val needed = pack.files().filter { !reusable(ctx, pack, it, assets[it]?.size) }.sumOf { assets[it]?.size ?: 0L }
+        val free = android.os.StatFs(dir(ctx).path).availableBytes
+        val margin = 300L shl 20  // room left for the app and the phone afterwards
+        if (needed + margin > free) {
+            CrashLog.log("Download ${pack.key} refused: needs ${needed shr 20} MB, ${free shr 20} MB free")
+            throw UserError(tr("אין מספיק מקום בטלפון: צריך {0} ופנוי {1}. פנה מקום (למשל סרטונים או אפליקציות שלא בשימוש) ונסה שוב.", gb(needed + margin), gb(free)))
+        }
         val dm = ctx.getSystemService(DownloadManager::class.java)
         cancel(ctx, pack)
         val edit = prefs(ctx, pack).edit()
@@ -226,10 +247,21 @@ object ModelStore {
                 .setDescription(name)
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalFilesDir(ctx, "models", name)
+                .setAllowedOverMetered(mobile)
             edit.putLong("size_${name}", asset.size).putLong("id_${name}", dm.enqueue(req))
         }
         edit.putBoolean("complete", kept == pack.files().size).apply()
         CrashLog.log("Download ${pack.key} started: ${pack.files().sumOf { assets[it]?.size ?: 0 } shr 20} MB, ${kept} files kept from ${pack.reuse?.key}")
+    }
+
+    /** What went wrong, and what to do about it, from DownloadManager's reason code. */
+    private fun failure(reason: Int): String = when (reason) {
+        DownloadManager.ERROR_INSUFFICIENT_SPACE -> tr("נגמר המקום בטלפון באמצע ההורדה. פנה מקום ונסה שוב.")
+        DownloadManager.ERROR_DEVICE_NOT_FOUND, DownloadManager.ERROR_FILE_ERROR -> tr("לא הצלחתי לשמור את הקובץ בטלפון. בדוק שיש מקום פנוי ונסה שוב.")
+        DownloadManager.ERROR_HTTP_DATA_ERROR, DownloadManager.ERROR_CANNOT_RESUME, DownloadManager.ERROR_TOO_MANY_REDIRECTS ->
+            tr("החיבור לאינטרנט נקטע באמצע. בדוק את החיבור ונסה שוב.")
+        in 400..599 -> tr("השרת לא מצא את הקובץ ({0}). עדכן את האפליקציה ונסה שוב.", reason)
+        else -> tr("ההורדה נכשלה (קוד {0}). נסה שוב.", reason)
     }
 
     /** [name] is already on disk from a finished download of the pack this one replaces, with the same size. */
@@ -247,6 +279,7 @@ object ModelStore {
         var done = 0L
         var total = files.sumOf { prefs(ctx, pack).getLong("size_${it}", 0) }
         var running = false
+        var wifi = false
         var succeeded = 0
         dm.query(DownloadManager.Query().setFilterById(*ids.toLongArray())).use { c ->
             if (c.count == 0) return Status.Missing
@@ -257,7 +290,12 @@ object ModelStore {
                 when (st) {
                     DownloadManager.STATUS_FAILED -> {
                         val reason = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
-                        return Status.Failed(tr("ההורדה נכשלה (קוד {0})", reason))
+                        CrashLog.log("Download ${pack.key} failed, reason $reason")
+                        return Status.Failed(failure(reason))
+                    }
+                    DownloadManager.STATUS_PAUSED -> {
+                        running = true
+                        if (c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)) == DownloadManager.PAUSED_QUEUED_FOR_WIFI) wifi = true
                     }
                     DownloadManager.STATUS_SUCCESSFUL -> succeeded++
                     else -> running = true
@@ -265,7 +303,7 @@ object ModelStore {
             }
         }
         if (total <= 0) total = 1
-        if (running || succeeded < ids.size) return Status.Downloading(done, total)
+        if (running || succeeded < ids.size) return Status.Downloading(done, total, wifi)
         if (!sizesMatch(ctx, pack)) return Status.Failed(tr("הקובץ שהורד לא תקין, נסה שוב"))
         prefs(ctx, pack).edit().putBoolean("complete", true).apply()
         CrashLog.log("Download ${pack.key} complete")

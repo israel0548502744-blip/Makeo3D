@@ -195,6 +195,12 @@ class ScreenshotTest {
         }
     }
 
+    @Test fun photoTips() {
+        com.triposr.mobile.ui.PhotoTips.show = true
+        shot("35_photo_tips") { com.triposr.mobile.ui.PhotoTipsOverlay() }
+        com.triposr.mobile.ui.PhotoTips.show = false
+    }
+
     @Test fun sculpt() = shot("31_sculpt") { com.triposr.mobile.ui.SculptScreen() }
 
     @Test fun tour() {

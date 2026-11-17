@@ -413,6 +413,22 @@ fun RetiredScreen(r: com.triposr.mobile.RemoteConfig.Retired) {
 /** True when this screen shows the bottom navigation bar. */
 val Screen.isRoot: Boolean get() = this in listOf(Screen.Home, Screen.Make, Screen.Projects, Screen.More)
 
+/** "Waiting for Wi-Fi", with a way to use mobile data instead, under a download in progress. */
+@Composable
+fun WifiWait(status: ModelStore.Status, pack: com.triposr.mobile.Pack) {
+    if (status !is ModelStore.Status.Downloading || !status.waitingForWifi) return
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.veil(0x12)).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(tr("ממתין לוויי־פיי. ההורדה תתחיל לבד כשתתחבר."), color = C.Sub, fontSize = 12.sp, modifier = Modifier.weight(1f))
+        Text(tr("בנתונים סלולריים"), color = C.Violet, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).pressable {
+                scope.launch { runCatching { ModelStore.startDownload(ctx, pack, mobile = true) }.onFailure { CrashLog.error("model download", it) } }
+            }.padding(6.dp))
+    }
+}
+
 /**
  * Which model to download on this phone, with the download buttons: the strong model on a strong
  * phone, the fast one on a basic phone, the choice left open in between. Shown on top of the
@@ -472,13 +488,13 @@ fun RecommendCard(advice: com.triposr.mobile.DeviceTier.Advice, modifier: Modifi
                         Spacer(Modifier.width(4.dp))
                         Text(tr("מותקן"), color = C.Green, fontSize = 13.sp)
                     }
-                    is ModelStore.Status.Downloading -> Text(tr("מוריד {0}%", status.done * 100 / status.total.coerceAtLeast(1)), color = C.Violet, fontSize = 13.sp)
+                    is ModelStore.Status.Downloading -> Text(if (status.waitingForWifi) tr("ממתין לוויי־פיי") else tr("מוריד {0}%", status.done * 100 / status.total.coerceAtLeast(1)), color = C.Violet, fontSize = 13.sp)
                     else -> {
                         val start = {
                             error = null
                             scope.launch {
                                 runCatching { ModelStore.startDownload(ctx, o.pack) }
-                                    .onFailure { CrashLog.error("model download", it); error = tr("לא הצלחתי להתחיל הורדה: {0}", it.message) }
+                                    .onFailure { CrashLog.error("model download", it); error = if (it is ModelStore.UserError) it.message else tr("לא הצלחתי להתחיל הורדה: {0}", it.message) }
                             }
                             Unit
                         }
@@ -489,6 +505,7 @@ fun RecommendCard(advice: com.triposr.mobile.DeviceTier.Advice, modifier: Modifi
                 }
             }
         }
+        for (o in options) WifiWait(rememberModelStatus(o.pack), o.pack)
         if (!advice.sgPossible) Text(
             if (advice.sgBlockedByRegion) tr("המודל המדויק (TripoSG) עוד לא זמין באזור שלך.")
             else tr("המודל המדויק (TripoSG) בנוי לשבב Snapdragon 8 Elite, ולכן לא זמין בטלפון הזה."),

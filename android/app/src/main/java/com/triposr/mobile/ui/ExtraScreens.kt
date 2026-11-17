@@ -376,6 +376,7 @@ fun ModelPacksSection() {
                 }
                 is ModelStore.Status.Downloading -> {
                     GlowBar(status.done.toFloat() / status.total, Modifier.fillMaxWidth(), C.Primary)
+                    WifiWait(status, pack)
                     SoftButton(tr("בטל"), Modifier.fillMaxWidth()) { ModelStore.cancel(ctx, pack) }
                 }
                 else -> if (importing != null) {
@@ -441,6 +442,7 @@ private fun ExtraRow(e: Extras.Extra, status: ModelStore.Status) {
             }
             is ModelStore.Status.Downloading -> {
                 GlowBar(status.done.toFloat() / status.total, Modifier.fillMaxWidth(), C.Primary)
+                WifiWait(status, e.pack)
                 SoftButton(tr("בטל"), Modifier.fillMaxWidth()) { ModelStore.cancel(ctx, e.pack) }
             }
             else -> {

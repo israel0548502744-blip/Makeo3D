@@ -27,6 +27,7 @@ Status 2026-10-24. Items marked ✅ are done in the app; the rest need the owner
 
 ## Play Console forms (answers prepared)
 - **Data safety:** "No data collected", "No data shared". Crash logs stay on the device and are only shared manually by the user. Data is encrypted in transit (HTTPS downloads). Users can delete data: yes (in-app clear + uninstall).
+- **Privacy as a selling point (16.11.2026):** say it in the short description, the first screenshot set and the website: "Everything runs on your phone. Your photos are never uploaded." This matches the data safety answers above (no server, no collection).
 - **Content rating (IARC):** no violence, no user-to-user communication, no ads. Expect rating 3+/Everyone.
 - **Target audience:** 13+ (avoid the "Designed for Families" requirements).
 - **Ads:** none.

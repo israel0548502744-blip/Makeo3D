@@ -579,7 +579,7 @@ private fun RenameDialog(p: Project, onDone: () -> Unit) {
 }
 
 @Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = C.Violet, unfocusedBorderColor = C.Stroke, focusedTextColor = C.Text,
     unfocusedTextColor = C.Text, cursorColor = C.Violet, focusedContainerColor = C.veil(0x14),
     unfocusedContainerColor = C.veil(0x0D))
@@ -819,6 +819,10 @@ fun SettingsScreen() {
                 RowDivider()
                 ToggleRow(tr("הסרת רקע אוטומטית"), null, removeBg) { removeBg = it; Settings.setRemoveBackground(ctx, it) }
                 ToggleRow(tr("החלקת משטח"), null, smooth) { smooth = it; Settings.setSmooth(ctx, it) }
+                var wifiOnly by remember { mutableStateOf(Settings.wifiOnly(ctx)) }
+                ToggleRow(tr("להוריד מודלים רק בוויי־פיי"), tr("כדי לא לגמור את חבילת הגלישה. אפשר תמיד להוריד בנתונים בלחיצה"), wifiOnly) {
+                    wifiOnly = it; Settings.setWifiOnly(ctx, it)
+                }
                 ToggleRow(tr("צביעה חדה (טקסטורה)"), tr("פנים, בגדים והדפסים חדים יותר · מוסיף כמה שניות"), texture) {
                     texture = it; Settings.setBakeTexture(ctx, it)
                 }

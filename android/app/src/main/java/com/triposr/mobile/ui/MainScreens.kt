@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -453,7 +454,7 @@ fun ModelCard(status: ModelStore.Status, compact: Boolean = true) {
         error = null
         scope.launch {
             runCatching { ModelStore.startDownload(ctx) }
-                .onFailure { CrashLog.error("model download", it); error = tr("לא הצלחתי להתחיל הורדה: {0}", it.message) }
+                .onFailure { CrashLog.error("model download", it); error = if (it is ModelStore.UserError) it.message else tr("לא הצלחתי להתחיל הורדה: {0}", it.message) }
         }
     }
     when (status) {
@@ -469,7 +470,7 @@ fun ModelCard(status: ModelStore.Status, compact: Boolean = true) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(tr("הורדת מודל ה-AI"), color = C.Text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(tr("פעם אחת, כ-1.6GB. ממשיך ברקע, מומלץ ב-Wi-Fi"), color = C.Sub, fontSize = 12.sp)
+                    Text(tr("פעם אחת, כ-1.7GB. ממשיך ברקע, ובברירת מחדל מחכה לוויי־פיי"), color = C.Sub, fontSize = 12.sp)
                 }
             }
             GradientButton(tr("הורד מודל"), Modifier.fillMaxWidth(), icon = Icons.Rounded.CloudDownload) { startDownload() }
@@ -483,6 +484,7 @@ fun ModelCard(status: ModelStore.Status, compact: Boolean = true) {
             }
             GlowBar(pct, Modifier.fillMaxWidth(), C.Primary)
             Text(tr("{0} / {1} MB · אפשר לצאת מהאפליקציה", status.done shr 20, status.total shr 20), color = C.Sub, fontSize = 12.sp)
+            WifiWait(status, ModelStore.MAIN)
             SoftButton(tr("בטל הורדה"), Modifier.fillMaxWidth()) { ModelStore.cancel(ctx) }
         }
         is ModelStore.Status.Failed -> Section(title = tr("הורדת המודל נכשלה")) {
@@ -495,6 +497,7 @@ fun ModelCard(status: ModelStore.Status, compact: Boolean = true) {
 @Composable
 fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Unit) {
     val ctx = LocalContext.current
+    LaunchedEffect(Unit) { PhotoTips.showOnce(ctx) }
     val status = rememberModelStatus()
     var backend by remember { mutableStateOf(Settings.backendChoice(ctx)) }
     var quality by remember { mutableStateOf(Settings.quality(ctx)) }
@@ -588,10 +591,11 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
             }
             preview?.issues?.forEach { IssueCard(it) }
 
-            Row(Modifier.horizontalScroll(rememberScrollState()).enter(1), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (tip in listOf(tr("אובייקט אחד במרכז"), tr("תאורה טובה"), tr("רקע פשוט"), tr("האובייקט שלם"), tr("זווית מעט מלמעלה"))) {
-                    Chip(tip, C.Sub)
-                }
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).pressable { PhotoTips.show = true }.padding(vertical = 4.dp).enter(1),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Rounded.Lightbulb, null, tint = C.Violet, modifier = Modifier.size(18.dp))
+                Text(tr("4 טיפים לצילום שיוצא מושלם"), color = C.Violet, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = C.Violet, modifier = Modifier.size(18.dp))
             }
 
             if (generators.size > 1) Section(Modifier.enter(2), title = tr("מודל")) {
@@ -703,8 +707,10 @@ private fun AdvancedOptions(smoothOn: Boolean, generator: Generator) {
 /** A non-blocking warning about the chosen image. */
 @Composable
 fun IssueCard(issue: ImageIssue) {
-    Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(18.dp)).padding(14.dp), verticalAlignment = Alignment.Top) {
-        Icon(Icons.Rounded.Warning, null, tint = C.Amber, modifier = Modifier.size(20.dp))
+    // Stands out: a problem with the photo is the main reason a model comes out poor.
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.Amber.copy(alpha = 0.14f))
+        .border(1.dp, C.Amber.copy(alpha = 0.6f), RoundedCornerShape(18.dp)).padding(14.dp), verticalAlignment = Alignment.Top) {
+        Icon(Icons.Rounded.Warning, null, tint = C.Amber, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(issue.title, color = C.Amber, fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -863,6 +869,7 @@ fun NpuPackCard(status: ModelStore.Status) {
                 GradientText("${(pct * 100).toInt()}%", 20.sp, brush = C.Primary)
             }
             GlowBar(pct, Modifier.fillMaxWidth(), C.Primary)
+            WifiWait(status, ModelStore.NPU)
             SoftButton(tr("בטל"), Modifier.fillMaxWidth()) { ModelStore.cancel(ctx, ModelStore.NPU) }
         }
         else -> {

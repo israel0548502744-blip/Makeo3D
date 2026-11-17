@@ -165,6 +165,7 @@ class MainActivity : ComponentActivity() {
                 if (screen.isRoot) BottomNav(screen)
             }
             CreateMenu()
+            com.triposr.mobile.ui.PhotoTipsOverlay()
             LaunchedEffect(termsOk) { if (termsOk) com.triposr.mobile.ui.Tour.startOnce(ctx) }
             if (termsOk && retired == null) com.triposr.mobile.ui.TourOverlay()
             if (!termsOk && screen != Screen.Legal) TermsDialog { Settings.acceptTerms(ctx); termsOk = true }
