@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
@@ -151,13 +152,13 @@ fun KeyringPicture(name: String, style: Templates.TagStyle, modifier: Modifier =
                         Templates.TagStyle.OUTLINE -> drawText(text, brush = color, topLeft = textAt + Offset(dx, dy),
                             drawStyle = Stroke(pad * 2.2f, join = StrokeJoin.Round))
                     }
-                    if (style == Templates.TagStyle.OUTLINE) drawText(text, brush = color, topLeft = textAt + Offset(dx, dy))
+                    if (style == Templates.TagStyle.OUTLINE) drawText(text, brush = color, topLeft = textAt + Offset(dx, dy), drawStyle = Fill)
                 }
                 // A darker copy under it for depth, then the light top.
                 shape(Brush.linearGradient(listOf(Color(0xFF6B6F88), Color(0xFF4A4E64))), pad * 0.25f, pad * 0.45f)
                 shape(Brush.verticalGradient(listOf(Color(0xFFD7DAEA), Color(0xFF9CA1BC)), 0f, baseH), 0f, 0f)
                 drawCircle(Color(0xFF0B0820), holeR, Offset(ringR, cy))
-                drawText(text, color = letters, topLeft = textAt)
+                drawText(text, color = letters, topLeft = textAt, drawStyle = Fill)
             }
         }
     }
