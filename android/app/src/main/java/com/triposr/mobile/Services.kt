@@ -134,7 +134,7 @@ enum class Generator(val label: String, val hint: String, val stages: List<Stage
         TRIPOSG -> ModelStore.TRIPOSG
     }
 
-    fun ready(ctx: Context) = ModelStore.isReady(ctx, pack)
+    fun ready(ctx: Context) = if (this == TRIPOSR) ModelStore.triposrReady(ctx) else ModelStore.isReady(ctx, pack)
 
     companion object {
         fun available(ctx: Context) = entries.filter { it.ready(ctx) }
@@ -156,8 +156,36 @@ class Pack(val key: String, val title: String, val tag: String = ModelStore.RELE
 object ModelStore {
     const val RELEASE_TAG = "models-v1"
     val FILES = listOf(TripoEngine.ENCODER, TripoEngine.DECODER)
-    val MAIN = Pack("models", tr("TripoSR — מודל תלת־ממד")) { FILES }
     val NPU = Pack("npu", tr("TripoSR — חבילת NPU")) { NpuPack.files() }
+    /** TripoSR on a phone with an NPU pack: the small decoder plus the NPU files (~0.85 GB instead of 2.5 GB). */
+    private val LITE = Pack("models_lite", tr("TripoSR — מודל תלת־ממד"), reuse = NPU) { listOf(TripoEngine.DECODER) + NpuPack.files() }
+    /**
+     * TripoSR for the CPU and GPU (the 1.6 GB float encoder). On a phone with a pre-compiled NPU pack
+     * it is only a backup, downloaded when the user asks for the CPU/GPU or the NPU fails.
+     */
+    val FULL = Pack("models", tr("TripoSR — גיבוי למעבד רגיל"), reuse = LITE) { FILES }
+    /** The TripoSR download this phone needs. */
+    val MAIN: Pack get() = if (NpuPack.chip() != null) LITE else FULL
+    /** The NPU files are ready, from the TripoSR download or from the older separate NPU pack. */
+    fun npuReady(ctx: Context) = NpuPack.chip() != null && (isReady(ctx, LITE) || isReady(ctx, NPU))
+    /** The CPU/GPU encoder is on the phone. */
+    fun fullReady(ctx: Context) = isReady(ctx, FULL)
+    /** TripoSR can run in some way. */
+    fun triposrReady(ctx: Context) = isReady(ctx, MAIN) || isReady(ctx, FULL)
+
+    /**
+     * Phones that downloaded the full model and the NPU pack separately (older builds) get the
+     * small TripoSR download marked as done, so the 1.6 GB backup can be deleted without losing TripoSR.
+     */
+    fun migrate(ctx: Context) {
+        if (NpuPack.chip() == null || isReady(ctx, LITE)) return
+        if (!isReady(ctx, FULL) || !isReady(ctx, NPU)) return
+        val e = prefs(ctx, LITE).edit()
+        e.putLong("size_${TripoEngine.DECODER}", prefs(ctx, FULL).getLong("size_${TripoEngine.DECODER}", -1))
+        NpuPack.files().forEach { e.putLong("size_${it}", prefs(ctx, NPU).getLong("size_${it}", -1)) }
+        e.putBoolean("complete", true).commit()
+        CrashLog.log("Models: TripoSR on the NPU marked ready from the full model + NPU pack (lite ${isReady(ctx, LITE)})")
+    }
     /** Smaller variants of the first TripoSG part, only to find what fits in the NPU's memory. */
     val SG_PROBE = Pack("sg_probe", tr("TripoSG — קבצי בדיקה"), "triposg-probe") {
         NpuPack.chip()?.let { c -> SgEngine.PROBES.flatMap { listOf("sg_probe_${it}_${c}_ctx.onnx", "sg_probe_${it}_${c}_ctx_qnn.bin") } } ?: emptyList()
@@ -374,16 +402,21 @@ object ModelStore {
     }
 
     fun delete(ctx: Context, pack: Pack = MAIN) {
+        // A file another installed pack still uses (the decoder, the NPU files) stays.
+        // Deleting TripoSR on an NPU phone also drops the older separate NPU pack (same files).
+        if (pack === LITE) { cancel(ctx, NPU); prefs(ctx, NPU).edit().clear().commit() }
+        val shared = listOf(FULL, LITE, NPU).filter { it !== pack && isReady(ctx, it) }.flatMap { it.files() }.toSet()
         cancel(ctx, pack)
-        pack.files().forEach { file(ctx, it).delete() }
-        if (pack === MAIN) ctx.filesDir.listFiles { f -> f.name.endsWith("_qnn_ctx.onnx") }?.forEach { it.delete() }
+        pack.files().filter { it !in shared }.forEach { file(ctx, it).delete() }
+        CrashLog.log("Models: deleted ${pack.key}${if (shared.isNotEmpty()) ", kept shared ${pack.files().filter { it in shared }}" else ""}")
+        if (pack === FULL) ctx.filesDir.listFiles { f -> f.name.endsWith("_qnn_ctx.onnx") }?.forEach { it.delete() }
         prefs(ctx, pack).edit().clear().apply()
     }
 
     fun sizeOnDisk(ctx: Context, pack: Pack = MAIN) = pack.files().sumOf { file(ctx, it).length() }
 
     fun describe(ctx: Context) = buildString {
-        for (pack in listOf(MAIN, NPU, TRIPOSG) + Extras.all.map { it.pack }) {
+        for (pack in listOf(LITE, FULL, NPU, TRIPOSG).distinct() + Extras.all.map { it.pack }) {
             append("${pack.key}: ${if (isReady(ctx, pack)) "ready" else "not ready"}")
             pack.files().forEach { append(", ${it}=${file(ctx, it).length() shr 20}MB/${prefs(ctx, pack).getLong("size_${it}", -1) shr 20}MB") }
             append("; ")
@@ -434,7 +467,7 @@ object NpuPack {
 
     fun encoder(ctx: Context): File? = chip()?.let { ModelStore.file(ctx, "triposr_encoder_${it}_ctx.onnx") }
     fun decoder(ctx: Context): File? = chip()?.let { ModelStore.file(ctx, "triposr_decoder_${it}_ctx.onnx") }
-    fun isReady(ctx: Context) = ModelStore.isReady(ctx, ModelStore.NPU)
+    fun isReady(ctx: Context) = ModelStore.npuReady(ctx)
 }
 
 /**

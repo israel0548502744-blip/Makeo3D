@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.GridView
@@ -432,7 +433,7 @@ fun ModelCard(status: ModelStore.Status, compact: Boolean = true) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(tr("הורדת מודל ה-AI"), color = C.Text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(tr("פעם אחת, כ-1.7GB. ממשיך ברקע, ובברירת מחדל מחכה לוויי־פיי"), color = C.Sub, fontSize = 12.sp)
+                    Text(tr("פעם אחת, כ-{0}. ממשיך ברקע, ובברירת מחדל מחכה לוויי־פיי", if (com.triposr.mobile.NpuPack.chip() != null) "0.9GB" else "1.7GB"), color = C.Sub, fontSize = 12.sp)
                 }
             }
             GradientButton(tr("הורד מודל"), Modifier.fillMaxWidth(), icon = Icons.Rounded.CloudDownload) { startDownload() }
@@ -723,7 +724,11 @@ fun ProcessingScreen() {
                     GradientButton(tr("העתק פרטי שגיאה"), Modifier.fillMaxWidth(), icon = Icons.Rounded.ContentCopy) {
                         Actions.copy(ctx, CrashLog.lastError ?: CrashLog.diagnostics(), tr("פרטי השגיאה"))
                     }
-                    if (job.backend != Backend.CPU) {
+                    if (job.backend != Backend.CPU && !ModelStore.fullReady(ctx)) {
+                        SoftButton(tr("למסך המודלים"), Modifier.fillMaxWidth(), Icons.Rounded.CloudDownload) {
+                            AppState.navigate(Screen.Models)
+                        }
+                    } else if (job.backend != Backend.CPU) {
                         val next = Backend.entries[job.backend.ordinal + 1]
                         SoftButton(tr("נסה שוב עם {0}", next.short), Modifier.fillMaxWidth()) {
                             Settings.setBackendChoice(ctx, next)
@@ -789,7 +794,13 @@ fun BackendPicker(choice: Backend?, onChoice: (Backend?) -> Unit) {
     val ctx = LocalContext.current
     val results = remember(ProbeUi.tick, ProbeUi.running) { Capabilities.results(ctx) }
     val options = listOf<Backend?>(null) + Backend.entries
-    ChoiceCards(options, choice, { it?.short ?: tr("אוטומטי") }, onChoice, columns = 4,
+    var askBackup by remember { mutableStateOf<Backend?>(null) }
+    // CPU and GPU need the 1.6 GB backup model; without it, explain before switching.
+    val pick: (Backend?) -> Unit = { b ->
+        if (b != null && b != Backend.NPU && !ModelStore.fullReady(ctx)) askBackup = b else onChoice(b)
+    }
+    askBackup?.let { b -> BackupDialog(b, onDismiss = { askBackup = null }) }
+    ChoiceCards(options, choice, { it?.short ?: tr("אוטומטי") }, pick, columns = 4,
         subtitle = { b -> if (b == null) tr("המהיר") else results[b]?.support?.label ?: tr("לא נבדק") },
         icon = { b -> when (b) { null -> Icons.Rounded.AutoAwesome; Backend.NPU -> Icons.Rounded.Bolt
             Backend.GPU -> Icons.Rounded.ViewInAr; Backend.CPU -> Icons.Rounded.Memory } },
@@ -804,60 +815,94 @@ fun BackendPicker(choice: Backend?, onChoice: (Backend?) -> Unit) {
     }
 }
 
+/** Explains why the CPU/GPU needs another download, and offers it. */
+@Composable
+fun BackupDialog(b: Backend, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss, containerColor = C.CardHigh,
+        title = { Text(tr("צריך קובץ נוסף"), color = C.Text, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tr("{0} צריך קובץ גיבוי של כ־1.6GB, שלא הורד כדי לחסוך מקום.", b.label), color = C.Text, fontSize = 14.sp)
+                Text(tr("הטלפון שלך יוצר מודלים עם מעבד הבינה המלאכותית (NPU), שהוא המהיר ביותר, ולכן בדרך כלל אין צורך בקובץ הזה. ") +
+                    tr("מומלץ להשאיר \"אוטומטי\"."), color = C.Sub, fontSize = 13.sp)
+                error?.let { Text(it, color = C.Red, fontSize = 13.sp) }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                error = null
+                scope.launch {
+                    runCatching { ModelStore.startDownload(ctx, ModelStore.FULL) }
+                        .onSuccess { onDismiss(); AppState.navigate(Screen.Models) }
+                        .onFailure { CrashLog.error("backup model download", it); error = it.message }
+                }
+            }) { Text(tr("הורד את הגיבוי"), color = C.Violet) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tr("השאר אוטומטי"), color = C.Sub) } },
+    )
+}
+
 /**
- * Offers the NPU pack (models pre-compiled for this phone's Snapdragon) in Settings once the main
- * model is installed. Shows nothing on chips without a pack or when the pack isn't published.
+ * The CPU/GPU backup of TripoSR (1.6 GB), shown on phones whose TripoSR runs from the NPU pack:
+ * what it is for, download or delete.
  */
 @Composable
-fun NpuPackCard(status: ModelStore.Status) {
+fun BackupCard(status: ModelStore.Status) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     if (com.triposr.mobile.NpuPack.chip() == null) return
-    var size by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        size = runCatching { ModelStore.availableSize(ModelStore.NPU) }.getOrNull()
-    }
-    when (status) {
-        ModelStore.Status.Ready -> Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.CheckCircle, null, tint = C.Green, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(tr("חבילת NPU מותקנת · {0} MB", ModelStore.sizeOnDisk(ctx, ModelStore.NPU) shr 20), color = C.Green)
-        }
-        is ModelStore.Status.Downloading -> Section {
-            val pct = status.done.toFloat() / status.total
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("מוריד חבילת NPU"), color = C.Text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                GradientText("${(pct * 100).toInt()}%", 20.sp, brush = C.Primary)
-            }
-            GlowBar(pct, Modifier.fillMaxWidth(), C.Primary)
-            WifiWait(status, ModelStore.NPU)
-            SoftButton(tr("בטל"), Modifier.fillMaxWidth()) { ModelStore.cancel(ctx, ModelStore.NPU) }
-        }
-        else -> {
-            val s = size
-            if (s == null) return
-            Section {
+    var confirm by remember { mutableStateOf(false) }
+    Section(title = tr("גיבוי למעבד רגיל (CPU / GPU)")) {
+        Text(tr("לא חובה. הטלפון שלך יוצר עם מעבד הבינה המלאכותית (NPU). הגיבוי צריך רק אם תרצה ליצור על המעבד הרגיל, או אם ה-NPU מפסיק לעבוד."),
+            color = C.Sub, fontSize = 12.sp)
+        when (status) {
+            ModelStore.Status.Ready -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTile(Icons.Rounded.Memory, 44.dp, C.Primary)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(tr("האצה עם ה-NPU"), color = C.Text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(tr("מודל שהוכן מראש לשבב של הטלפון · {0} MB", s shr 20), color = C.Sub, fontSize = 12.sp)
-                    }
+                    Icon(Icons.Rounded.CheckCircle, null, tint = C.Green, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(tr("מותקן · {0} MB", ModelStore.sizeOnDisk(ctx, ModelStore.FULL) shr 20), color = C.Green)
                 }
+                if (!AppState.isRunning) SoftButton(tr("מחק את הגיבוי ופנה מקום"), Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = C.Red) { confirm = true }
+            }
+            is ModelStore.Status.Downloading -> {
+                val pct = status.done.toFloat() / status.total
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("מוריד את הגיבוי"), color = C.Text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    GradientText("${(pct * 100).toInt()}%", 20.sp, brush = C.Primary)
+                }
+                GlowBar(pct, Modifier.fillMaxWidth(), C.Primary)
+                WifiWait(status, ModelStore.FULL)
+                SoftButton(tr("בטל"), Modifier.fillMaxWidth()) { ModelStore.cancel(ctx, ModelStore.FULL) }
+            }
+            else -> {
                 if (status is ModelStore.Status.Failed) Text(status.message, color = C.Red, fontSize = 13.sp)
-                GradientButton(tr("הורד חבילת NPU"), Modifier.fillMaxWidth(), icon = Icons.Rounded.CloudDownload) {
+                SoftButton(tr("הורד גיבוי · כ־1.6GB"), Modifier.fillMaxWidth(), Icons.Rounded.CloudDownload) {
                     error = null
                     scope.launch {
-                        runCatching { ModelStore.startDownload(ctx, ModelStore.NPU) }
-                            .onFailure { CrashLog.error("NPU pack download", it); error = it.message }
+                        runCatching { ModelStore.startDownload(ctx, ModelStore.FULL) }
+                            .onFailure { CrashLog.error("backup model download", it); error = it.message }
                     }
                 }
-                error?.let { Text(it, color = C.Red, fontSize = 13.sp) }
             }
         }
+        error?.let { Text(it, color = C.Red, fontSize = 13.sp) }
     }
+    if (confirm) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirm = false }, containerColor = C.CardHigh,
+        title = { Text(tr("למחוק את הגיבוי?"), color = C.Text, fontWeight = FontWeight.Bold) },
+        text = { Text(tr("היצירה תמשיך לעבוד עם ה-NPU. אם תצטרך את המעבד הרגיל, אפשר להוריד אותו שוב מכאן."), color = C.Sub, fontSize = 14.sp) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = {
+            confirm = false
+            AppState.resetEngine()
+            ModelStore.delete(ctx, ModelStore.FULL)
+        }) { Text(tr("מחק"), color = C.Red) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirm = false }) { Text(tr("ביטול"), color = C.Sub) } },
+    )
 }
 
 /** Detail level as cards with a speed hint. */

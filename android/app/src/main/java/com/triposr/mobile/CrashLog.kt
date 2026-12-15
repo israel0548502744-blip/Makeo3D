@@ -270,6 +270,7 @@ class TripoApp : Application() {
         I18n.init(this)
         CrashLog.init(this)
         AppState.init(this)
+        runCatching { ModelStore.migrate(this) }.onFailure { CrashLog.log("Models migrate failed: ${it}") }
         CrashLog.startMemoryWatch()
         Thermal.init(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {

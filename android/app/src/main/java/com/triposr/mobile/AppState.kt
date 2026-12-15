@@ -356,7 +356,7 @@ object AppState {
                     return@launch
                 }
                 stage(Stage.LOAD, 0f)
-                if (!ModelStore.isReady(app)) throw IllegalStateException(tr("צריך להוריד את המודל קודם (מסך הבית)"))
+                if (!ModelStore.triposrReady(app)) throw IllegalStateException(tr("צריך להוריד את המודל קודם (מסך הבית)"))
                 if (choice == null && !Capabilities.probed(app)) {
                     Capabilities.probe(app) { stage(Stage.LOAD, 0.2f, it) }
                 }

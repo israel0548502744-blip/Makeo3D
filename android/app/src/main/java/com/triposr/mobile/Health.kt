@@ -100,20 +100,22 @@ object Health {
     }
 
     private fun models(ctx: Context) {
-        val packs = listOf(ModelStore.MAIN, ModelStore.NPU, ModelStore.TRIPOSG) + Extras.all.map { it.pack }
+        val packs = listOf(ModelStore.MAIN, ModelStore.FULL, ModelStore.TRIPOSG).distinct() + Extras.all.map { it.pack }
         for (p in packs) {
             when (val s = ModelStore.status(ctx, p)) {
                 is ModelStore.Status.Failed -> report(tr("מודלים"), "${p.title}: ${s.message}")
                 ModelStore.Status.Missing -> {
                     // Half-downloaded files that no longer match: the user sees "download" again.
-                    val partial = p.files().filter { ModelStore.file(ctx, it).exists() }
+                    // (files another installed pack uses, like TripoSR's decoder, don't count)
+                    val owned = packs.filter { it !== p && ModelStore.isReady(ctx, it) }.flatMap { it.files() }.toSet()
+                    val partial = p.files().filter { it !in owned && ModelStore.file(ctx, it).exists() }
                     if (partial.isNotEmpty() && !ModelStore.isReady(ctx, p)) report(tr("מודלים"),
                         tr("{0}: {1} קבצים קיימים אבל החבילה לא שלמה", p.title, partial.size), Level.WARNING)
                 }
                 else -> {}
             }
         }
-        if (!ModelStore.isReady(ctx)) report(tr("מודלים"), tr("המודל הראשי עוד לא הורד"), Level.WARNING)
+        if (!ModelStore.triposrReady(ctx)) report(tr("מודלים"), tr("המודל הראשי עוד לא הורד"), Level.WARNING)
     }
 
     private fun processors(ctx: Context) {

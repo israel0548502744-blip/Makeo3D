@@ -226,12 +226,15 @@ fun CreateMenuContent() {
 fun ModelsScreen() {
     val ctx = LocalContext.current
     val status = rememberModelStatus()
-    val npu = rememberModelStatus(ModelStore.NPU)
+    val npu = rememberModelStatus(ModelStore.FULL)
     val sg = rememberModelStatus(ModelStore.TRIPOSG)
     var confirmDelete by remember { mutableStateOf(false) }
     var crashTick by remember { mutableIntStateOf(0) }
-    val packs = listOf(ModelStore.MAIN, ModelStore.NPU, ModelStore.TRIPOSG) + Extras.all.map { it.pack }
-    val usedMb = remember(status, npu, sg) { packs.sumOf { runCatching { ModelStore.sizeOnDisk(ctx, it) }.getOrDefault(0L) } shr 20 }
+    // On NPU phones the NPU files are part of MAIN; files two packs share are counted once.
+    val packs = (listOf(ModelStore.MAIN, ModelStore.FULL, ModelStore.TRIPOSG).distinct() + Extras.all.map { it.pack })
+    val usedMb = remember(status, npu, sg) {
+        runCatching { packs.flatMap { it.files() }.distinct().sumOf { ModelStore.file(ctx, it).length() } }.getOrDefault(0L) shr 20
+    }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(tr("מודלים ומעבדים"), onBack = if (AppState.backStack.size > 1) ({ AppState.back() }) else null)
@@ -262,7 +265,7 @@ fun ModelsScreen() {
             Section(Modifier.enter(2), title = tr("TripoSR · המודל הראשי")) {
                 Text(tr("תמונה לתלת־ממד עם צבעים. עובד על כל טלפון."), color = C.Sub, fontSize = 12.sp)
                 ModelCard(status, compact = false)
-                if (status is ModelStore.Status.Ready) NpuPackCard(npu)
+                if (status is ModelStore.Status.Ready) BackupCard(npu)
                 if (status is ModelStore.Status.Ready && !AppState.isRunning) SoftButton(tr("מחק · {0} MB", ModelStore.sizeOnDisk(ctx) shr 20),
                     Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = C.Red) { confirmDelete = true }
             }
@@ -454,7 +457,7 @@ fun RecommendCard(advice: com.triposr.mobile.DeviceTier.Advice, modifier: Modifi
     class Option(val pack: com.triposr.mobile.Pack, val name: String, val size: String, val tag: String?)
     val sg = Option(ModelStore.TRIPOSG, tr("TripoSG · מדויק"), tr("כ־2.7GB"),
         when (advice.tier) { Tier.STRONG -> tr("מומלץ"); Tier.WEAK -> tr("פחות מומלץ"); else -> null })
-    val sr = Option(ModelStore.MAIN, tr("TripoSR · מהיר"), tr("כ־1.7GB"), if (advice.tier == Tier.STRONG) null else if (advice.sgPossible && advice.tier == Tier.MEDIUM) null else tr("מומלץ"))
+    val sr = Option(ModelStore.MAIN, tr("TripoSR · מהיר"), if (com.triposr.mobile.NpuPack.chip() != null) tr("כ־0.9GB") else tr("כ־1.7GB"), if (advice.tier == Tier.STRONG) null else if (advice.sgPossible && advice.tier == Tier.MEDIUM) null else tr("מומלץ"))
     val options = when {
         !advice.sgPossible -> listOf(sr)
         advice.tier == Tier.STRONG -> listOf(sg, sr)

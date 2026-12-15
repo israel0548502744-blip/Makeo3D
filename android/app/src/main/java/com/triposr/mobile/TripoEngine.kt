@@ -36,6 +36,8 @@ enum class Stage(val label: String, val weight: Float) {
  */
 class TripoEngine(private val context: Context) : AutoCloseable {
     companion object {
+        /** What the user reads when the CPU/GPU is needed and its model isn't downloaded. */
+        fun NEEDS_BACKUP() = tr("כדי ליצור על המעבד הרגיל צריך להוריד קובץ גיבוי (כ־1.6GB). בדרך כלל לא צריך אותו, כי הטלפון שלך יוצר עם מעבד הבינה המלאכותית. אפשר להוריד אותו במסך \"מודלים ומעבדים\".")
         const val ENCODER = "triposr_encoder.onnx"
         const val DECODER = "triposr_decoder.onnx"
         const val SEGMENTER = "u2netp.onnx"
@@ -83,6 +85,8 @@ class TripoEngine(private val context: Context) : AutoCloseable {
                     encoder = npuSession(NpuPack.encoder(context)!!)
                     decoder = npuSession(NpuPack.decoder(context)!!)
                 } else {
+                    // On a phone with an NPU pack the CPU/GPU encoder is an optional 1.6 GB backup.
+                    if (!ModelStore.fullReady(context)) throw ModelStore.UserError(NEEDS_BACKUP())
                     encoder = createSession(ModelStore.file(context, ENCODER), b, "encoder")
                     decoder = createSession(ModelStore.file(context, DECODER), b, "decoder")
                 }
@@ -97,6 +101,7 @@ class TripoEngine(private val context: Context) : AutoCloseable {
                 if (e is OutOfMemoryError) System.gc()
             }
         }
+        if (last is ModelStore.UserError) throw last
         throw IllegalStateException(tr("לא הצלחתי לטעון את המודל על אף מעבד: {0}", last?.message), last)
     }
 
