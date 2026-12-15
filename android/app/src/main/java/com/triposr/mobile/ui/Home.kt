@@ -236,7 +236,7 @@ private fun Showcase() {
 @Composable
 private fun SlideCard(s: Slide) {
     val glow = Brush.linearGradient(listOf(Color(0xCC7C5CFF), Color(0x55D946EF), Color(0x337C5CFF)))
-    Box(Modifier.fillMaxWidth().height(214.dp).clip(RoundedCornerShape(26.dp)).background(glow).padding(1.dp)) {
+    Box(Modifier.fillMaxWidth().height(250.dp).clip(RoundedCornerShape(26.dp)).background(glow).padding(1.dp)) {
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(25.dp))
             .background(Brush.linearGradient(listOf(C.CardHigh, C.Card)))) {
             // The picture sits on the far side, behind the words.
@@ -249,15 +249,13 @@ private fun SlideCard(s: Slide) {
                 }
             }
             Column(Modifier.fillMaxWidth(0.62f).fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(s.eyebrow, color = C.Violet, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                }
+                Text(s.eyebrow, color = C.Violet, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text(s.badge, color = C.Text, fontSize = 11.sp, maxLines = 1,
                     modifier = Modifier.clip(CircleShape).background(C.veil(0x14)).border(1.dp, C.Stroke, CircleShape)
                         .padding(horizontal = 9.dp, vertical = 3.dp))
-                Text(s.title, color = C.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp, maxLines = 2)
+                Text(s.title, color = C.Text, fontSize = 19.sp, fontWeight = FontWeight.Bold, lineHeight = 23.sp, maxLines = 2)
                 Text(s.text, color = C.Sub, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2)
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.weight(1f).height(4.dp))
                 Row(Modifier.clip(CircleShape).background(C.Accent).pressable(onClick = s.open)
                     .padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(16.dp))
