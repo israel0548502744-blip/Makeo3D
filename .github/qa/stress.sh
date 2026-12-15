@@ -60,6 +60,13 @@ else
   note "stress test did not finish (alive: $(alive && echo yes || echo no))"
 fi
 adb logcat -d -s TripoSR:I | grep "STRESS" > "$OUT/stress_steps.txt"
+# What stays in memory after the test (back on the projects screen): a heap dump, summarized.
+adb shell am dumpheap $PKG /data/local/tmp/after.hprof; sleep 8
+adb pull /data/local/tmp/after.hprof "$OUT/after_raw.hprof" >/dev/null 2>&1 && \
+  "$ANDROID_HOME/platform-tools/hprof-conv" "$OUT/after_raw.hprof" "$OUT/after.hprof" && \
+  python3 .github/qa/hprof_stats.py "$OUT/after.hprof" > "$OUT/heap_after_stress.txt" 2>&1
+rm -f "$OUT"/*.hprof
+adb shell dumpsys meminfo $PKG > "$OUT/meminfo_after_stress.txt"
 check_crash stress
 
 for seed in 11 22 33 44 55 66; do
