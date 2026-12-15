@@ -61,10 +61,12 @@ else
 fi
 adb logcat -d -s TripoSR:I | grep "STRESS" > "$OUT/stress_steps.txt"
 # What stays in memory after the test (back on the projects screen): a heap dump, summarized.
+adb logcat -d -s TripoSR:I | grep "Screen:\|Back to" | tail -5 > "$OUT/screen_at_dump.txt"
 adb shell am dumpheap $PKG /data/local/tmp/after.hprof; sleep 8
 adb pull /data/local/tmp/after.hprof "$OUT/after_raw.hprof" >/dev/null 2>&1 && \
   "$ANDROID_HOME/platform-tools/hprof-conv" "$OUT/after_raw.hprof" "$OUT/after.hprof" && \
-  python3 .github/qa/hprof_stats.py "$OUT/after.hprof" > "$OUT/heap_after_stress.txt" 2>&1
+  python3 .github/qa/hprof_stats.py "$OUT/after.hprof" > "$OUT/heap_after_stress.txt" 2>&1; \
+  python3 .github/qa/hprof_stats.py "$OUT/after.hprof" paths > "$OUT/heap_paths.txt" 2>&1
 rm -f "$OUT"/*.hprof
 adb shell dumpsys meminfo $PKG > "$OUT/meminfo_after_stress.txt"
 check_crash stress
