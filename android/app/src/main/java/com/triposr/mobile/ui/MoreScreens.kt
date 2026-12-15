@@ -384,45 +384,62 @@ fun ResultScreen() {
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             when (tab) {
                 0 -> {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        ViewToggle(Icons.Rounded.Grid4x4, tr("רשת"), wire) { wire = !wire }
-                        ViewToggle(Icons.Rounded.Palette, tr("צבע"), colors) { colors = !colors }
-                        ViewToggle(Icons.Rounded.Lightbulb, tr("תאורה"), light) { light = !light }
-                        ViewToggle(Icons.Rounded.GridOn, tr("רצפה"), grid) { grid = !grid }
-                        ViewToggle(Icons.Rounded.Autorenew, tr("סיבוב"), rotate) { rotate = !rotate }
-                        ViewToggle(Icons.Rounded.CenterFocusStrong, tr("איפוס"), false) { view?.resetView() }
+                    // How the model is shown: six equal switches in one panel, nothing cut off.
+                    Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp)).padding(vertical = 12.dp, horizontal = 6.dp)) {
+                        ViewToggle(Icons.Rounded.Palette, tr("צבע"), colors, Modifier.weight(1f)) { colors = !colors }
+                        ViewToggle(Icons.Rounded.Lightbulb, tr("תאורה"), light, Modifier.weight(1f)) { light = !light }
+                        ViewToggle(Icons.Rounded.GridOn, tr("רצפה"), grid, Modifier.weight(1f)) { grid = !grid }
+                        ViewToggle(Icons.Rounded.Grid4x4, tr("רשת"), wire, Modifier.weight(1f)) { wire = !wire }
+                        ViewToggle(Icons.Rounded.Autorenew, tr("סיבוב"), rotate, Modifier.weight(1f)) { rotate = !rotate }
+                        ViewToggle(Icons.Rounded.CenterFocusStrong, tr("איפוס"), false, Modifier.weight(1f)) { view?.resetView() }
                     }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(project.name, C.Text)
-                Chip(tr("{0} פוליגונים", "%,d".format(mesh.triangleCount)))
-                Chip(tr("{0} קודקודים", "%,d".format(mesh.vertexCount)))
-                Chip(tr("%.1f שניות").format(project.seconds), C.Green)
-                if (project.geometrySeconds > 0) Chip(tr("גאומטריה %.1f ש׳").format(project.geometrySeconds), C.Violet)
-                project.textureSeconds?.let { Chip(tr("טקסטורה %.1f ש׳").format(it), C.Violet) }
-                if (mesh.texture != null) Chip(tr("טקסטורה {0}px", mesh.texture!!.size), C.Green)
-                exportTime?.let { Chip(it, C.Orange) }
-                Chip(project.backend, C.Orange)
-            }
-            SoftButton(video?.let { tr("מכין סרטון… {0}%", (it * 100).toInt()) } ?: tr("שתף סרטון (טיקטוק, אינסטגרם)"),
-                Modifier.fillMaxWidth(), Icons.Rounded.Movie, enabled = video == null) {
-                video = 0f
-                scope.launch {
-                    runCatching {
-                        withContext(Dispatchers.Default) {
-                            File(ctx.cacheDir, "export/Sculpzy.mp4").also {
-                                it.parentFile?.mkdirs()
-                                TurntableVideo.render(ctx, mesh, it) { p -> video = p }
+                    // What the model is, in one card: name, kind, then the numbers in one quiet line.
+                    var details by remember { mutableStateOf(false) }
+                    Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp)).pressable { details = !details }.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(project.name, color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Text(projectKind(project), color = C.Violet, fontSize = 12.sp)
+                            }
+                            Text(if (details) tr("פחות") else tr("פרטים"), color = C.Sub, fontSize = 13.sp)
+                        }
+                        Text(listOf(tr("{0} פוליגונים", shortCount(mesh.triangleCount)), tr("{0} קודקודים", shortCount(mesh.vertexCount)),
+                            tr("%.1f שניות").format(project.seconds)).joinToString("  ·  "), color = C.Sub, fontSize = 13.sp)
+                        if (details) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (project.geometrySeconds > 0) Chip(tr("גאומטריה %.1f ש׳").format(project.geometrySeconds), C.Violet)
+                            project.textureSeconds?.let { Chip(tr("טקסטורה %.1f ש׳").format(it), C.Violet) }
+                            if (mesh.texture != null) Chip(tr("טקסטורה {0}px", mesh.texture!!.size), C.Green)
+                            exportTime?.let { Chip(it, C.Orange) }
+                            Chip(project.backend, C.Orange)
+                        }
+                    }
+                    // Sharing: a short turning video for social apps, or the model in another viewer / AR.
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SoftButton(video?.let { tr("מכין… {0}%", (it * 100).toInt()) } ?: tr("סרטון לרשתות"),
+                            Modifier.weight(1f), Icons.Rounded.Movie, enabled = video == null) {
+                            video = 0f
+                            scope.launch {
+                                runCatching {
+                                    withContext(Dispatchers.Default) {
+                                        File(ctx.cacheDir, "export/Sculpzy.mp4").also {
+                                            it.parentFile?.mkdirs()
+                                            TurntableVideo.render(ctx, mesh, it) { p -> video = p }
+                                        }
+                                    }
+                                }.onSuccess { Actions.shareVideo(ctx, it) }
+                                    .onFailure {
+                                        CrashLog.error("turntable video", it)
+                                        android.widget.Toast.makeText(ctx, tr("יצירת הסרטון נכשלה: {0}", it.message), android.widget.Toast.LENGTH_LONG).show()
+                                    }
+                                video = null
                             }
                         }
-                    }.onSuccess { Actions.shareVideo(ctx, it) }
-                        .onFailure {
-                            CrashLog.error("turntable video", it)
-                            android.widget.Toast.makeText(ctx, tr("יצירת הסרטון נכשלה: {0}", it.message), android.widget.Toast.LENGTH_LONG).show()
+                        SoftButton(tr("צפייה ב־AR"), Modifier.weight(1f), Icons.AutoMirrored.Rounded.OpenInNew, enabled = !busy) {
+                            export(ExportFormat.GLB) { Actions.openExternal(ctx, it) }
                         }
-                    video = null
-                }
-            }
-
+                    }
                 }
                 1 -> {
                     if (project.group == "craft" && project.params.isNotEmpty())
@@ -555,15 +572,15 @@ internal fun sliderColors() = SliderDefaults.colors(thumbColor = if (C.dark) Col
     inactiveTrackColor = C.veil(0x22), activeTickColor = Color(0x66FFFFFF), inactiveTickColor = C.veil(0x33))
 
 @Composable
-private fun ViewToggle(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp))
+private fun ViewToggle(icon: ImageVector, label: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
             .background(if (on) C.Accent else Brush.verticalGradient(listOf(C.veil(0x33), C.veil(0x14))))
             .border(1.dp, if (on) Color(0x55FFFFFF) else C.veil(0x22), RoundedCornerShape(14.dp))
             .pressable(onClick = onClick), contentAlignment = Alignment.Center) {
             Icon(icon, label, tint = if (on) Color.White else C.Text, modifier = Modifier.size(20.dp))
         }
-        Text(label, color = if (on) C.Text else C.Sub, fontSize = 10.sp)
+        Text(label, color = if (on) C.Text else C.Sub, fontSize = 11.sp, maxLines = 1)
     }
 }
 

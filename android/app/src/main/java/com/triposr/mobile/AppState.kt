@@ -115,6 +115,9 @@ data class Project(
     fun dir(ctx: Context) = File(File(ctx.filesDir, "projects"), id)
     fun thumb(ctx: Context): Bitmap? = File(dir(ctx), "thumb.png").takeIf { it.exists() }
         ?.let { BitmapFactory.decodeFile(it.absolutePath) }
+    /** The model itself, drawn from the front-right ([MeshRender]); null until drawn. */
+    fun render(ctx: Context): Bitmap? = File(dir(ctx), "render.png").takeIf { it.exists() }
+        ?.let { BitmapFactory.decodeFile(it.absolutePath) }
     val date: String get() = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.US).format(Date(created))
 }
 
@@ -216,7 +219,7 @@ object AppState {
                     tr("מעכשיו המצב האוטומטי ידלג עליו. אפשר לאפס בהגדרות, ודוח הקריסה זמין להעתקה.")
             }
         }
-        scope.launch { reloadProjects() }
+        scope.launch { reloadProjects(); drawMissingRenders() }
         scope.launch(Dispatchers.IO) { Health.runStartupChecks(app) }
     }
 
@@ -511,6 +514,7 @@ object AppState {
             Bitmap.createScaledBitmap(thumb, 256, 256, true).compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         writeMeta(p)
+        scope.launch { drawRender(p, mesh) }
         scope.launch(Dispatchers.Main) { projects.add(0, p); prune(p) }
         CreateWidget.refresh(app)
         return p
@@ -608,5 +612,26 @@ object AppState {
         if (i >= 0) projects[i] = n
         project = n
         originalMesh = m
+        scope.launch { drawRender(n, m) }
+    }
+
+    /** Bumped when a project card's picture of the model is (re)drawn. */
+    var renders by mutableIntStateOf(0)
+
+    /** Draws the card picture of [p]'s model; TripoSG models stay clay-colored, as they open. */
+    fun drawRender(p: Project, m: Mesh) {
+        runCatching {
+            val b = MeshRender.render(m, colors = p.group != "sg")
+            File(p.dir(app), "render.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            renders++
+        }.onFailure { CrashLog.error("render ${p.id}", it) }
+    }
+
+    /** Projects saved before cards showed the model: draw them once, newest first, in the background. */
+    private fun drawMissingRenders() {
+        for (p in projects.toList()) {
+            if (File(p.dir(app), "render.png").exists()) continue
+            runCatching { drawRender(p, MeshTools.load(File(p.dir(app), "mesh.bin"))) }
+        }
     }
 }

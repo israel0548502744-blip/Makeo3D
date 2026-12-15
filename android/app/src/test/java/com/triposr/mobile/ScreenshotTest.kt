@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -226,6 +227,24 @@ class ScreenshotTest {
             com.triposr.mobile.ui.Logo(176)
             for (s in com.triposr.mobile.Templates.TagStyle.entries)
                 com.triposr.mobile.ui.KeyringPicture("ישראל", s, Modifier.fillMaxWidth().height(140.dp))
+        }
+    }
+
+    @Test fun meshRender() {
+        // The project-card picture drawn on the CPU: a cylinder in clay, and a cube colored by its height.
+        val cyl = com.triposr.mobile.Sculpt.shape(com.triposr.mobile.Sculpt.Shape.CYLINDER, 60f).first
+        val cube = com.triposr.mobile.Sculpt.shape(com.triposr.mobile.Sculpt.Shape.CUBE, 60f).first
+        for (v in 0 until cube.vertexCount) {
+            val y = cube.positions[v * 3 + 1]
+            cube.colors[v * 3] = 0.9f; cube.colors[v * 3 + 1] = 0.4f + y * 0.01f; cube.colors[v * 3 + 2] = 0.3f
+        }
+        val a = com.triposr.mobile.MeshRender.render(cyl, colors = false)
+        val b = com.triposr.mobile.MeshRender.render(cube)
+        shot("39_render") {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(24.dp)) {
+                androidx.compose.foundation.Image(a.asImageBitmap(), null, Modifier.fillMaxWidth().height(300.dp))
+                androidx.compose.foundation.Image(b.asImageBitmap(), null, Modifier.fillMaxWidth().height(300.dp))
+            }
         }
     }
 

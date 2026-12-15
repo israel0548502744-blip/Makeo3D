@@ -182,71 +182,6 @@ fun Logo(size: Int = 56) {
 }
 
 @Composable
-fun HomeScreen() {
-    val ctx = LocalContext.current
-    val status = rememberModelStatus()
-    val npuStatus = rememberModelStatus(ModelStore.NPU)
-    LaunchedEffect(status, npuStatus) {
-        if (status is ModelStore.Status.Ready && npuStatus !is ModelStore.Status.Downloading && !Capabilities.probed(ctx)) startProbe(ctx)
-    }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Spacer(Modifier.height(18.dp))
-        Text(tr("מה ניצור היום?"), color = C.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-
-        CrashCard()
-        AppState.notice?.let { NoticeCard(it) { AppState.notice = null } }
-        UpdateCard()
-        if (status !is ModelStore.Status.Ready) ModelCard(status)
-
-        // A model being made, or one that just finished, stays one tap away.
-        val job = AppState.job
-        if (job != null && AppState.isRunning) FeatureCard(Icons.Rounded.ViewInAr, tr("יוצר מודל…"), job.status,
-            onClick = { AppState.navigate(Screen.Processing) }) {
-            PreviewPanel(AppState.framed ?: AppState.input, job.overall, "${(job.overall * 100).toInt()}%")
-        } else if (job?.done == true && AppState.mesh != null) FeatureCard(Icons.Rounded.CheckCircle, tr("המודל מוכן!"), tr("לחץ לצפייה"),
-            onClick = { AppState.showResult() }) {
-            PreviewPanel(AppState.framed, 1f, "100%")
-        }
-
-        PhotoHero(Modifier.tourTarget("hero"))
-        // Search and the full list live under "Create"; home stays four big doors.
-        Column(Modifier.tourTarget("cards"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (pair in Category.entries.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (c in pair) CategoryCard(c, Modifier.weight(1f))
-            }
-        }
-        run {
-            if (AppState.projects.isNotEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(tr("המשך מאיפה שעצרת"), color = C.Sub, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text(tr("הכל"), color = C.Violet, fontSize = 14.sp, modifier = Modifier.pressable { AppState.navigateRoot(Screen.Projects) })
-                }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().tourTarget("recent")) {
-                    items(AppState.projects.take(10), key = { it.id }) { p -> ProjectThumb(p, Modifier.width(132.dp)) }
-                }
-                val keep = Settings.keepProjects(ctx)
-                Text(if (keep > 0) tr("נשמרים {0} הפרויקטים האחרונים. ישנים יותר נמחקים לבד, חוץ מאלה שסימנת בלב. אפשר לשנות בהגדרות.", keep)
-                    else tr("כל הפרויקטים נשמרים. אפשר לשנות בהגדרות."), color = C.Faint, fontSize = 12.sp, lineHeight = 17.sp)
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-    }
-}
-
-/** One of the four doors on the home screen: icon, name and how many things are inside. */
-@Composable
-private fun CategoryCard(c: Category, modifier: Modifier) {
-    Column(modifier.glass(RoundedCornerShape(24.dp)).pressable { AppState.openCategory(c.name) }.padding(16.dp)) {
-        IconTile(c.icon, 46.dp, if (c.warm) C.Primary else C.Accent)
-        Spacer(Modifier.height(14.dp))
-        Text(c.label, color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height(4.dp))
-        Text(tr("{0} יצירות", Catalog.entries(c).size), color = C.Sub, fontSize = 13.sp)
-    }
-}
-
-@Composable
 private fun processorSummary(ctx: android.content.Context): String {
     if (ProbeUi.running) return tr("בודק את המעבדים…")
     if (!Capabilities.probed(ctx)) return tr("ייבדק אחרי הורדת המודל")
@@ -341,24 +276,35 @@ private fun ProcessorPanel() {
     }
 }
 
+/** The card picture: the model itself when drawn ([MeshRender]), else the photo it came from. */
 @Composable
 fun rememberThumb(p: Project): android.graphics.Bitmap? {
     val ctx = LocalContext.current
-    return remember(p.id) { p.thumb(ctx) }
+    val tick = AppState.renders
+    return remember(p.id, p.triangles, tick) { p.render(ctx) ?: p.thumb(ctx) }
 }
 
+/** A project card: the model on a faint floor, its name, what it is and how detailed. */
 @Composable
 fun ProjectThumb(p: Project, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
     val bmp = rememberThumb(p)
+    val drawn = remember(p.id, AppState.renders) { java.io.File(p.dir(ctx), "render.png").exists() }
     Column(modifier.glass(RoundedCornerShape(22.dp)).pressable { AppState.open(p) }.padding(8.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(C.Sink)) {
-            if (bmp != null) Image(bmp.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            HeartButton(p, Modifier.align(Alignment.TopStart).padding(6.dp))
+        Box(Modifier.fillMaxWidth().aspectRatio(1.15f).clip(RoundedCornerShape(16.dp)).background(C.Sink)) {
+            if (drawn) FloorGrid(Modifier.fillMaxSize())
+            if (bmp != null) Image(bmp.asImageBitmap(), null, contentScale = if (drawn) ContentScale.Fit else ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().padding(if (drawn) 6.dp else 0.dp))
         }
         Spacer(Modifier.height(8.dp))
-        Text(p.name, color = C.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-            modifier = Modifier.padding(horizontal = 4.dp))
-        Text(p.date, color = C.Faint, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                Text(p.name, color = C.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(projectKind(p) + " · " + tr("{0} פוליגונים", shortCount(p.triangles)), color = C.Faint, fontSize = 11.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 2.dp))
+            }
+            HeartButton(p)
+        }
     }
 }
 
