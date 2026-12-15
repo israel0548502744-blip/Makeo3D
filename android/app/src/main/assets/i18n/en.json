@@ -850,5 +850,6 @@
 "ניסיוני: מהיר, עם צבעים, של Stability AI": "Experimental: fast, with colors, by Stability AI",
 "ניסיוני: צורה מדויקת ממודל קטן של Tencent, צבעים מהתמונה. NPU בלבד": "Experimental: accurate shape from a small Tencent model, colors from the picture. NPU only",
 "צורה מדויקת, מודל קטן": "Accurate shape, small model",
-"צריך להוריד קודם את {0} (הגדרות › מודלים ומעבדים)": "Download {0} first (Settings › Models and processors)"
+"צריך להוריד קודם את {0} (הגדרות › מודלים ומעבדים)": "Download {0} first (Settings › Models and processors)",
+"המודל הזה רץ רק על ה-NPU": "This model runs only on the NPU"
 }

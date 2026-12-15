@@ -55,12 +55,52 @@ class TriplaneConfig(
     /** Optional per-channel normalisation of the input: (x - mean) / std. */
     val mean: FloatArray? = null,
     val std: FloatArray? = null,
-    /** Pre-compiled NPU graphs (encoder, decoder) for this phone, or null when there are none. */
+    /** The encoder as a chain of graphs (Stable Fast 3D); empty = the one [encoder] graph. */
+    val encoderParts: List<EncoderPart> = emptyList(),
+    /** Tensors the chain starts with besides "image", read from files in the pack. */
+    val constants: List<Constant> = emptyList(),
+    /** Positions of the density and color outputs of the decoder. */
+    val densityOutput: Int = 0,
+    val colorOutput: Int = 1,
+    /** Pre-compiled NPU graphs (encoder, decoder) for this phone, or null when there are none.
+     *  With [encoderParts], the first is the first part (the others sit next to it). */
     val npu: (Context) -> Pair<File, File>? = { c ->
         if (NpuPack.isReady(c)) NpuPack.encoder(c)!! to NpuPack.decoder(c)!! else null
     },
 ) {
+    /**
+     * One graph of an encoder chain. Its inputs are read from the chain's name -> tensor map by name,
+     * and its outputs ([outputs]: graph output name to map name) written back. With [sliceInput], the
+     * graph runs once per equal slice of that input along [sliceAxis], and each output is joined
+     * from the slices' outputs along the same axis.
+     */
+    class EncoderPart(val file: String, val inputs: List<String>, val outputs: List<Pair<String, String>>,
+                      val sliceInput: String? = null, val sliceCount: Int = 1, val sliceAxis: Int = 1) {
+        val stem get() = file.removeSuffix(".onnx")
+    }
+
+    /** A float32 little-endian tensor stored as a file in the pack. */
+    class Constant(val name: String, val file: String, val shape: LongArray)
+
     companion object {
+        /** encoder_parts / encoder_constants as written by convert/export_sf3d.py. */
+        private fun parts(o: JSONObject): List<EncoderPart> = o.optJSONArray("encoder_parts")?.let { a ->
+            (0 until a.length()).map { i ->
+                val p = a.getJSONObject(i)
+                val ins = p.getJSONArray("inputs").let { n -> (0 until n.length()).map { n.getString(it) } }
+                val outs = p.getJSONObject("outputs").let { m -> m.keys().asSequence().map { it to m.getString(it) }.toList() }
+                val sl = p.optJSONObject("slices")
+                EncoderPart(p.getString("file"), ins, outs, sl?.getString("input"), sl?.optInt("count", 1) ?: 1, sl?.optInt("axis", 1) ?: 1)
+            }
+        } ?: emptyList()
+
+        private fun constants(o: JSONObject): List<Constant> = o.optJSONArray("encoder_constants")?.let { a ->
+            (0 until a.length()).map { i ->
+                val c = a.getJSONObject(i)
+                Constant(c.getString("name"), c.getString("file"), c.getJSONArray("shape").let { s -> LongArray(s.length()) { s.getLong(it) } })
+            }
+        } ?: emptyList()
+
         /**
          * The config of [g]'s pack. Every field is optional; missing ones take TripoSR's value:
          * encoder, decoder (file names), image_size, query_chunk, scene_codes_shape, radius,
@@ -73,25 +113,43 @@ class TriplaneConfig(
             val o = JSONObject(ModelStore.file(ctx, "${prefix}_config.json").readText())
             fun floats(k: String) = o.optJSONArray(k)?.let { a -> FloatArray(a.length()) { a.getDouble(it).toFloat() } }
             val chip = NpuPack.chip()
+            val encParts = parts(o)
+            // Stable Fast 3D: "decoder" is an object (file, chunk, outputs), "image" holds the size,
+            // "density" the surface level (on the logit when the graph stops before the activation).
+            val dec = o.optJSONObject("decoder")
+            val decNames = dec?.optJSONArray("outputs")?.let { n -> (0 until n.length()).map { n.getString(it) } } ?: emptyList()
+            val dens = o.optJSONObject("density")
+            val densLogit = dens?.optBoolean("exported_before_activation", false) == true
             return TriplaneConfig(
                 encoder = o.optString("encoder", "${prefix}_encoder.onnx"),
-                decoder = o.optString("decoder", "${prefix}_decoder.onnx"),
-                imageSize = o.optInt("image_size", TripoEngine.IMAGE_SIZE),
-                chunk = o.optInt("query_chunk", TripoEngine.CHUNK),
+                decoder = dec?.optString("file")?.takeIf { it.isNotEmpty() } ?: o.optString("decoder", "${prefix}_decoder.onnx"),
+                imageSize = o.optJSONObject("image")?.optInt("size", 0)?.takeIf { it > 0 } ?: o.optInt("image_size", TripoEngine.IMAGE_SIZE),
+                chunk = dec?.optInt("chunk", 0)?.takeIf { it > 0 } ?: o.optInt("query_chunk", TripoEngine.CHUNK),
                 sceneShape = o.optJSONArray("scene_codes_shape")?.let { a -> LongArray(a.length()) { a.getLong(it) } }
                     ?: longArrayOf(3, 40, 64, 64),
                 radius = o.optDouble("radius", TripoEngine.RADIUS.toDouble()).toFloat(),
-                densityThreshold = o.optDouble("density_threshold", TripoEngine.DENSITY_THRESHOLD.toDouble()).toFloat(),
-                logDensity = o.optString("density_output", "log") != "linear",
+                densityThreshold = (if (dens == null) o.optDouble("density_threshold", TripoEngine.DENSITY_THRESHOLD.toDouble())
+                    else if (densLogit) dens.getDouble("threshold_logit") else dens.getDouble("threshold")).toFloat(),
+                logDensity = dens == null && o.optString("density_output", "log") != "linear",
                 zUp = o.optString("up_axis", "z") != "y",
                 mean = floats("image_mean"),
                 std = floats("image_std"),
+                encoderParts = encParts,
+                constants = constants(o),
+                densityOutput = decNames.indexOfFirst { it.startsWith("density") }.takeIf { it >= 0 } ?: 0,
+                colorOutput = decNames.indexOf("color").takeIf { it >= 0 } ?: 1,
                 npu = { c ->
                     chip?.let { ch ->
                         val names = g.pack.files()
-                        val e = "${prefix}_encoder_${ch}_ctx.onnx"
-                        val d = "${prefix}_decoder_${ch}_ctx.onnx"
-                        if (e in names && d in names) ModelStore.file(c, e) to ModelStore.file(c, d) else null
+                        fun ctx(stem: String) = "${stem}_${ch}_ctx.onnx"
+                        val d = ctx((dec?.optString("file")?.takeIf { it.isNotEmpty() } ?: "${prefix}_decoder.onnx").removeSuffix(".onnx"))
+                        if (encParts.isNotEmpty()) {
+                            val es = encParts.map { ctx(it.stem) }
+                            if (es.all { it in names } && d in names) ModelStore.file(c, es.first()) to ModelStore.file(c, d) else null
+                        } else {
+                            val e = ctx("${prefix}_encoder")
+                            if (e in names && d in names) ModelStore.file(c, e) to ModelStore.file(c, d) else null
+                        }
                     }
                 },
             )
@@ -138,7 +196,7 @@ class TripoEngine(private val context: Context, val cfg: TriplaneConfig = Tripla
      * [onAttempt] is called before each try, so a native crash can be traced to the backend.
      */
     fun load(chain: List<Backend>, onStatus: (String) -> Unit, onAttempt: (Backend) -> Unit) {
-        if (backend == chain.first() && encoder != null) return
+        if (backend == chain.first() && decoder != null) return
         closeSessions()
         var last: Throwable? = null
         for (b in chain) {
@@ -150,9 +208,11 @@ class TripoEngine(private val context: Context, val cfg: TriplaneConfig = Tripla
                     // Compiling the 1.6 GB encoder for the NPU on the phone takes too long and too much
                     // memory (the system kills the app), so the NPU only uses the pack compiled in CI.
                     val npu = cfg.npu(context) ?: throw IllegalStateException("NPU pack not installed")
-                    encoder = npuSession(npu.first)
+                    // An encoder in parts is opened part by part in encode(), so they never all sit in memory.
+                    if (cfg.encoderParts.isEmpty()) encoder = npuSession(npu.first)
                     decoder = npuSession(npu.second)
                 } else {
+                    if (cfg.encoderParts.isNotEmpty()) throw IllegalStateException(tr("המודל הזה רץ רק על ה-NPU"))
                     encoder = createSession(ModelStore.file(context, cfg.encoder), b, "encoder")
                     decoder = createSession(ModelStore.file(context, cfg.decoder), b, "decoder")
                 }
@@ -177,8 +237,86 @@ class TripoEngine(private val context: Context, val cfg: TriplaneConfig = Tripla
         cpuSession(f).also { segmenter = it }
     }
 
+    /** A tensor of the encoder chain: values and shape. */
+    private class Tens(val data: FloatArray, val shape: LongArray)
+
+    /**
+     * The encoder as a chain of NPU graphs ([TriplaneConfig.encoderParts]): each part is opened,
+     * run (once per slice when it has slices) and closed. Returns the "scene_codes" tensor.
+     */
+    private fun encodeParts(image: FloatArray): FloatArray {
+        val chip = NpuPack.chip() ?: throw IllegalStateException(tr("המודל הזה רץ רק על ה-NPU"))
+        val m = HashMap<String, Tens>()
+        m["image"] = Tens(image, longArrayOf(1, 3, cfg.imageSize.toLong(), cfg.imageSize.toLong()))
+        for (c in cfg.constants) {
+            val f = ModelStore.file(context, c.file)
+            val bb = ByteBuffer.wrap(f.readBytes()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+            m[c.name] = Tens(FloatArray(bb.remaining()).also { bb.get(it) }, c.shape)
+        }
+        for (p in cfg.encoderParts) {
+            val t0 = System.nanoTime()
+            npuSession(ModelStore.file(context, "${p.stem}_${chip}_ctx.onnx")).use { s ->
+                val slices = if (p.sliceInput == null) 1 else p.sliceCount
+                val got = p.outputs.associate { it.second to ArrayList<Tens>() }
+                for (k in 0 until slices) {
+                    val feeds = HashMap<String, OnnxTensor>()
+                    try {
+                        for (name in p.inputs) {
+                            val t = m[name] ?: throw IllegalStateException("${p.file}: no input ${name}")
+                            val v = if (name == p.sliceInput) slice(t, p.sliceAxis, k, slices) else t
+                            feeds[name] = OnnxTensor.createTensor(env, FloatBuffer.wrap(v.data), v.shape)
+                        }
+                        s.run(feeds).use { r ->
+                            for ((graphName, mapName) in p.outputs) {
+                                val o = r.get(graphName).orElseThrow { IllegalStateException("${p.file}: no output ${graphName}") } as OnnxTensor
+                                val fb = o.floatBuffer
+                                got[mapName]!! += Tens(FloatArray(fb.remaining()).also { fb.get(it) }, o.info.shape)
+                            }
+                        }
+                    } finally {
+                        feeds.values.forEach { it.close() }
+                    }
+                }
+                for ((name, list) in got) m[name] = if (list.size == 1) list[0] else join(list, p.sliceAxis)
+            }
+            CrashLog.log("Encoder part ${p.file} in %.2fs".format((System.nanoTime() - t0) / 1e9))
+        }
+        return (m["scene_codes"] ?: throw IllegalStateException("encoder chain made no scene_codes")).data
+    }
+
+    /** Slice [k] of [n] equal slices of [t] along [axis]. */
+    private fun slice(t: Tens, axis: Int, k: Int, n: Int): Tens {
+        val outer = (0 until axis).fold(1L) { a, i -> a * t.shape[i] }.toInt()
+        val len = t.shape[axis].toInt()
+        val inner = (axis + 1 until t.shape.size).fold(1L) { a, i -> a * t.shape[i] }.toInt()
+        require(len % n == 0) { "axis ${axis} of ${len} does not split in ${n}" }
+        val part = len / n
+        val out = FloatArray(outer * part * inner)
+        for (o in 0 until outer) System.arraycopy(t.data, (o * len + k * part) * inner, out, o * part * inner, part * inner)
+        return Tens(out, t.shape.copyOf().also { it[axis] = part.toLong() })
+    }
+
+    /** Joins tensors along [axis] (the inverse of [slice]). */
+    private fun join(ts: List<Tens>, axis: Int): Tens {
+        val shape = ts[0].shape.copyOf().also { s -> s[axis] = ts.sumOf { it.shape[axis] } }
+        val outer = (0 until axis).fold(1L) { a, i -> a * shape[i] }.toInt()
+        val inner = (axis + 1 until shape.size).fold(1L) { a, i -> a * shape[i] }.toInt()
+        val len = shape[axis].toInt()
+        val out = FloatArray(outer * len * inner)
+        for (o in 0 until outer) {
+            var at = 0
+            for (t in ts) {
+                val l = t.shape[axis].toInt()
+                System.arraycopy(t.data, o * l * inner, out, (o * len + at) * inner, l * inner)
+                at += l
+            }
+        }
+        return Tens(out, shape)
+    }
+
     /** image: CHW float RGB in 0..1, 3 x 512 x 512, background already grey. Returns scene codes [3,40,64,64]. */
     fun encode(image: FloatArray): FloatArray {
+        if (cfg.encoderParts.isNotEmpty()) return encodeParts(image)
         val shape = longArrayOf(1, 3, cfg.imageSize.toLong(), cfg.imageSize.toLong())
         OnnxTensor.createTensor(env, FloatBuffer.wrap(image), shape).use { input ->
             encoder!!.run(mapOf("image" to input)).use { out ->
@@ -217,7 +355,7 @@ class TripoEngine(private val context: Context, val cfg: TriplaneConfig = Tripla
                 pts.rewind()
                 OnnxTensor.createTensor(env, pts, longArrayOf(chunk.toLong(), 3)).use { pt ->
                     decoder!!.run(mapOf("scene_codes" to codes, "points" to pt)).use { out ->
-                        sink(start, n, (out[0] as OnnxTensor).floatBuffer, (out[1] as OnnxTensor).floatBuffer)
+                        sink(start, n, (out[cfg.densityOutput] as OnnxTensor).floatBuffer, (out[cfg.colorOutput] as OnnxTensor).floatBuffer)
                     }
                 }
                 start += n
@@ -243,7 +381,7 @@ class TripoEngine(private val context: Context, val cfg: TriplaneConfig = Tripla
         cancelled: () -> Boolean,
     ): Output {
         val timings = LinkedHashMap<Stage, Double>()
-        fun <T> timed(stage: Stage, block: () -> T): T {
+        fun <T> timed(stage: Stage, block: () -> T): Tens {
             if (cancelled()) throw CancellationException()
             progress(stage, 0f)
             CrashLog.log("Stage ${stage.name} start")

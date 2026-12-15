@@ -243,7 +243,9 @@ object ModelStore {
      *  The CPU reference outputs ("hn_ref_…") stay in the release. */
     val HUNYUAN_MINI = Pack("hunyuan_mini", tr("Hunyuan3D-2mini — ניסיוני"), "hunyuan-mini-v1",
         match = { n -> !n.startsWith("hn_ref_") && (prefixed("hn")(n) || n.startsWith("hunyuan_")) }) { emptyList() }
-    val SF3D = Pack("sf3d", tr("Stable Fast 3D — ניסיוני"), "sf3d-v1", match = prefixed("sf3d")) { emptyList() }
+    /** Stable Fast 3D runs only from its NPU graphs: the float ONNX files in the release are left out. */
+    val SF3D = Pack("sf3d", tr("Stable Fast 3D — ניסיוני"), "sf3d-v1",
+        match = { n -> prefixed("sf3d")(n) && !(n.endsWith(".onnx") && "_ctx" !in n) && !n.endsWith(".onnx.data") }) { emptyList() }
 
     sealed interface Status {
         data object Missing : Status

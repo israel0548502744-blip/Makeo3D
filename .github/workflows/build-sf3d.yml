@@ -127,8 +127,8 @@ jobs:
       - name: License files for the pack
         if: steps.mode.outputs.real == '1'
         run: |
-          cp /mnt/w/weights/LICENSE.md /mnt/w/pack/LICENSE.md
-          cat > /mnt/w/pack/NOTICE.txt <<EOF
+          cp /mnt/w/weights/LICENSE.md /mnt/w/pack/sf3d_LICENSE.md
+          cat > /mnt/w/pack/sf3d_NOTICE.txt <<EOF
           This Stability AI Model is licensed under the Stability AI Community License, Copyright © Stability AI Ltd. All Rights Reserved
 
           Powered by Stability AI
@@ -140,7 +140,7 @@ jobs:
           baking, material and illumination estimators and the normal-map head were left out. The
           computation of the remaining parts is unchanged.
           EOF
-          cat /mnt/w/pack/NOTICE.txt
+          cat /mnt/w/pack/sf3d_NOTICE.txt
 
       - name: Publish
         if: steps.mode.outputs.real == '1'
@@ -149,7 +149,7 @@ jobs:
         run: |
           gh release view $PACK_TAG >/dev/null 2>&1 || gh release create $PACK_TAG --prerelease --latest=false \
             --title "SF3D NPU pack (test only)" \
-            --notes "Stable Fast 3D (Stability AI Community License) converted for the Snapdragon 8 Elite NPU. Test only: not for the app until the license is decided. Powered by Stability AI. See LICENSE.md and NOTICE.txt."
+            --notes "Stable Fast 3D (Stability AI Community License) converted for the Snapdragon 8 Elite NPU. Test only: not for the app until the license is decided. Powered by Stability AI. See sf3d_LICENSE.md and sf3d_NOTICE.txt."
           gh release upload $PACK_TAG /mnt/w/pack/* /mnt/w/npu/* --clobber
 
       - name: Smoke test summary

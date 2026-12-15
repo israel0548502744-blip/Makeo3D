@@ -536,7 +536,7 @@ def write_config(out_dir, cfg, head, parts_info, decoder_names, scene_shape, tet
         "engine": ENGINE_ID,
         "pack_version": PACK_VERSION,
         "test_only": True,
-        "license": "Stability AI Community License (see LICENSE.md and NOTICE.txt in this pack)",
+        "license": "Stability AI Community License (see sf3d_LICENSE.md and sf3d_NOTICE.txt in this pack)",
         "attribution": "Powered by Stability AI",
         "image": {"size": int(cfg.cond_image_size), "layout": "NCHW float32 RGB 0..1",
                   "background": list(cfg.get("background_color", [0.5, 0.5, 0.5])),
