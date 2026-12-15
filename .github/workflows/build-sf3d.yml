@@ -67,7 +67,7 @@ jobs:
           pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
           # Only what the exported graphs need; the desktop extras (texture baker, UV unwrapper,
           # background removal, CLIP) are not installed: export_sf3d.py doesn't use them.
-          pip install "numpy<2" onnx onnxruntime transformers==4.42.3 omegaconf==2.3.0 einops==0.7.0 \
+          pip install "numpy<2" onnx onnxruntime==1.29.0 transformers==4.42.3 omegaconf==2.3.0 einops==0.7.0 \
             jaxtyping==0.2.31 safetensors "huggingface_hub>=0.23" pillow
 
       - name: Official SF3D code
@@ -104,7 +104,7 @@ jobs:
 
       - name: Compile for the NPU (Snapdragon 8 Elite, SM8750)
         run: |
-          pip install onnxruntime-qnn==2.7.0
+          pip install onnxruntime-qnn==2.7.0 onnxruntime==1.29.0
           mkdir -p /mnt/w/npu
           (while true; do echo "mem: $(free -m | awk '/Mem/{print $3"MB used, "$7"MB avail"}')"; sleep 60; done) &
           # One line per graph in the report: compiled or the QNN error. A failure doesn't stop the
