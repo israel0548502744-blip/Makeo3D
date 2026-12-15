@@ -47,6 +47,12 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
         const val KEEP_FREE_MB = 1600
         const val LEVELS = 2
 
+        fun filePrefix(model: Generator) = when (model) {
+            Generator.TRIPOSG -> "sg"
+            Generator.HUNYUAN_MINI -> "hn"
+            else -> model.id
+        }
+
         fun files(chip: String) = listOf(CONFIG) + GRAPHS.flatMap { listOf("${it}_${chip}_ctx.onnx", "${it}_${chip}_ctx_qnn.bin") }
     }
 
@@ -72,10 +78,25 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
         /** Sigma range in which the guidance pass runs when the "smart guidance" option is on. */
         val guidanceInterval = o.optJSONArray("guidance_interval")?.let { it.getDouble(0) to it.getDouble(1) } ?: (0.1 to 0.8)
         val defaultSteps = o.getInt("default_steps")
-        val shift = o.getJSONObject("scheduler").getDouble("shift")
-        val timestepScale = o.getJSONObject("scheduler").optDouble("timestep_scale", 1000.0)
-        val flipSinCos = o.getJSONObject("scheduler").optBoolean("flip_sin_to_cos", false)
-        val velocitySign = o.optDouble("velocity_sign", 1.0).toFloat()
+        private val sched = o.getJSONObject("scheduler")
+        val shift = sched.getDouble("shift")
+        /**
+         * Time runs from 0 (noise) up to 1 (shape), as in Hunyuan3D-2 (hn_config.json): sigmas are
+         * linspace(0, 1, steps) then 1, and latents += (sigma_i+1 − sigma_i)·v.
+         */
+        val ascending = sched.optBoolean("ascending", sched.optString("sigmas").startsWith("linspace(0, 1"))
+        /** The schedule's last step does nothing (1 → 1): steps − 1 denoiser calls. */
+        val skipLast = sched.optBoolean("skip_last_step", false)
+        /** Optional "time_embedding" block (Hunyuan): its own size, factor and [cos, sin] order. */
+        private val te = o.optJSONObject("time_embedding")
+        val timeDim = te?.optInt("dim", 0)?.takeIf { it > 0 } ?: o.getInt("width")
+        val timestepScale = te?.optDouble("factor", Double.NaN)?.takeUnless { it.isNaN() } ?: sched.optDouble("timestep_scale", 1000.0)
+        val flipSinCos = te?.optString("order")?.trim()?.startsWith("cos") ?: sched.optBoolean("flip_sin_to_cos", false)
+        val velocitySign = o.optDouble("velocity_sign", if (ascending) -1.0 else 1.0).toFloat()
+        /** "cfg": with and without the image, mixed by guidance_scale. "embedded": one call, the scale goes in as gemb. */
+        val embeddedGuidance = o.optString("guidance_mode", "cfg") == "embedded"
+        /** DINOv2 split into parts (Hunyuan): graph names in order; empty = one "<prefix>_dino" graph. */
+        val dinoParts = o.optJSONArray("dino_parts")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("file") } } ?: emptyList()
         private val dino = o.getJSONObject("dino")
         val resize = dino.getInt("resize_shortest")
         val crop = dino.getInt("crop")
@@ -89,7 +110,12 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
         val includePi = vae.optBoolean("embed_include_pi", false)
         val insidePositive = vae.optBoolean("inside_positive", false)
         val latentScale = vae.optDouble("latent_scale", 1.0).toFloat()
-        val padding = o.getJSONObject("preprocess").getDouble("padding_ratio").toFloat()
+        /** Margin on each side of the object, as a fraction of its longer side. Hunyuan gives border_ratio
+         *  instead: the object fills (1 − border) of the square, so the margin is border / (2·(1 − border)). */
+        val padding = o.getJSONObject("preprocess").let { p ->
+            if (p.has("padding_ratio")) p.getDouble("padding_ratio").toFloat()
+            else p.getDouble("border_ratio").let { b -> (b / (2 * (1 - b))).toFloat() }
+        }
         /** Per DiT part: input and output names in order. */
         val parts = o.getJSONArray("dit_parts").let { a ->
             (0 until a.length()).map { i ->
@@ -99,23 +125,28 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
             }
         }
 
-        /** Flow-matching sigmas for [steps] steps (shifted linear schedule), plus a final 0. */
-        fun sigmas(steps: Int) = DoubleArray(steps + 1) { i ->
+        /** Flow-matching sigmas for [steps] steps (shifted linear schedule), plus a final 0; ascending: linspace(0, 1, steps) plus 1. */
+        fun sigmas(steps: Int) = if (ascending) DoubleArray(steps + 1) { i -> if (i >= steps - 1) 1.0 else i.toDouble() / (steps - 1) }
+        else DoubleArray(steps + 1) { i ->
             if (i == steps) 0.0 else (1.0 - i.toDouble() / steps).let { t -> shift * t / (1 + (shift - 1) * t) }
         }
+
+        /** Denoiser evaluations per run. */
+        fun calls(steps: Int) = if (skipLast) steps - 1 else steps
     }
 
     private val env = OrtEnvironment.getEnvironment()
     /** Name in logs and messages ("TripoSG" for TripoSG, so its logs read as before). */
     private val tag = model.label
-    /** File prefix: "sg" for TripoSG, the engine id for the others. */
-    private val prefix = if (model == Generator.TRIPOSG) "sg" else model.id
+    /** File prefix: "sg" for TripoSG, "hn" for Hunyuan3D-2mini (export_hunyuan_mini.py), the engine id for the others. */
+    private val prefix = filePrefix(model)
     private fun g(name: String) = "${prefix}_${name}"
     private val chip = NpuPack.chip() ?: throw IllegalStateException(tr("{0} צריך מעבד Snapdragon 8 Elite", tag))
     val config = Config(JSONObject(ModelStore.file(context, if (model == Generator.TRIPOSG) CONFIG else g("config.json")).readText()))
     /** DiT parts in this pack (TripoSG: always [DIT_PARTS]). */
     private val nParts = config.parts.size
-    private val graphs = listOf(g("dino")) + (0 until nParts).map { g("dit${it}") } + listOf(g("vae_kv"), g("vae_query"))
+    private val dinoGraphs = config.dinoParts.ifEmpty { listOf(g("dino")) }
+    private val graphs = dinoGraphs + (0 until nParts).map { g("dit${it}") } + listOf(g("vae_kv"), g("vae_query"))
     /** Inputs some exports take besides temb: the raw timestep and the guidance scale. */
     private val ditInputs = config.parts.flatMap { it.first }.toSet()
 
@@ -124,9 +155,12 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
             throw IllegalStateException(tr("חבילת {0} לא תואמת לגרסת האפליקציה, עדכן אחד מהם", tag))
     }
 
-    /** "timestep" ([batch]: sigma·timestep_scale) and "guidance" ([batch]) feeds, for the exports that take them. */
+    /** "timestep" ([batch]: sigma·timestep_scale), "guidance" ([batch]) and "gemb" (the guidance scale's
+     *  time embedding, [batch, timeDim]) feeds, for the exports that take them. */
     private fun extraFeeds(sigma: Double, batch: Int): Map<String, OnnxTensor> {
         val m = HashMap<String, OnnxTensor>()
+        if ("gemb" in ditInputs) m["gemb"] = tensor(timestepEmbedding(config.guidance * config.timestepScale).copyOf(batch * config.timeDim),
+            batch.toLong(), config.timeDim.toLong())
         if ("timestep" in ditInputs) m["timestep"] = tensor(FloatArray(batch) { (sigma * config.timestepScale).toFloat() }, batch.toLong())
         if ("guidance" in ditInputs) m["guidance"] = tensor(FloatArray(batch) { config.guidance }, batch.toLong())
         return m
@@ -240,7 +274,7 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
 
     /** diffusers Timesteps(width, flip_sin_to_cos=False, shift 0): [sin, cos], twice (batch 2). */
     private fun timestepEmbedding(t: Double): FloatArray {
-        val dim = config.width; val half = dim / 2
+        val dim = config.timeDim; val half = dim / 2
         val out = FloatArray(2 * dim)
         for (i in 0 until half) {
             val a = t * exp(-ln(10000.0) * i / half)
@@ -284,11 +318,22 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
         }
 
         val cond = timed(Stage.ENCODE) {
-            open(g("dino")).use { s ->
-                tensor(prepare(cut), 1, 3, c.crop.toLong(), c.crop.toLong()).use { x ->
-                    s.run(mapOf("image" to x)).use { it.floats() }
+            // One graph (TripoSG) or a chain of parts (Hunyuan: "image" -> "hidden" -> "hidden_in" ... -> "cond").
+            var x = prepare(cut)
+            var shape = longArrayOf(1, 3, c.crop.toLong(), c.crop.toLong())
+            for ((k, name) in dinoGraphs.withIndex()) {
+                open(name).use { s ->
+                    tensor(x, *shape).use { t ->
+                        s.run(mapOf((if (k == 0) "image" else "hidden_in") to t)).use { r ->
+                            val o = r.get(0) as OnnxTensor
+                            shape = o.info.shape
+                            x = o.floatBuffer.let { b -> FloatArray(b.remaining()).also { b.get(it) } }
+                        }
+                    }
                 }
+                progress(Stage.ENCODE, (k + 1f) / dinoGraphs.size)
             }
+            x
         }
 
         val latents = timed(Stage.DENOISE) {
@@ -339,12 +384,13 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
         try {
             tensor(cond2, 2, condTokens.toLong(), c.condDim.toLong()).use { condT ->
                 val both = FloatArray(2 * n)
-                for (i in 0 until steps) {
+                val calls = c.calls(steps)
+                for (i in 0 until calls) {
                     if (cancelled()) throw CancellationException()
                     val t0 = System.nanoTime()
                     System.arraycopy(lat, 0, both, 0, n); System.arraycopy(lat, 0, both, n, n)
                     val v = tensor(both, 2, c.tokens.toLong(), c.channels.toLong()).use { latT ->
-                        tensor(timestepEmbedding(sig[i] * c.timestepScale), 2, c.width.toLong()).use { tembT ->
+                        tensor(timestepEmbedding(sig[i] * c.timestepScale), 2, c.timeDim.toLong()).use { tembT ->
                             val extra = extraFeeds(sig[i], 2)
                             try { runDit(sessions, latT, tembT, condT, extra) } finally { extra.values.forEach { it.close() } }
                         }
@@ -353,7 +399,7 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
                     val dt = (sig[i] - sig[i + 1]).toFloat() * c.velocitySign
                     for (k in 0 until n) lat[k] += dt * (v[k] + c.guidance * (v[n + k] - v[k]))
                     if (i == 0) CrashLog.log("${tag} step 1 in %.2fs".format((System.nanoTime() - t0) / 1e9))
-                    progress(Stage.DENOISE, (i + 1f) / steps)
+                    progress(Stage.DENOISE, (i + 1f) / calls)
                 }
             }
         } finally {
@@ -417,14 +463,16 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
         try {
             tensor(FloatArray(cond.size), 1, condTokens, c.condDim.toLong()).use { uncondT ->
                 tensor(cond, 1, condTokens, c.condDim.toLong()).use { condT ->
-                    for (i in 0 until steps) {
+                    val calls = c.calls(steps)
+                    for (i in 0 until calls) {
                         if (cancelled()) throw CancellationException()
                         val t0 = System.nanoTime()
                         // Outside the interval only the image branch runs (no guidance on this step).
-                        val guided = !guidanceInterval || sig[i] in c.guidanceInterval.first..c.guidanceInterval.second
+                        // Embedded guidance (gemb): one call per step, never a second branch.
+                        val guided = !c.embeddedGuidance && (!guidanceInterval || sig[i] in c.guidanceInterval.first..c.guidanceInterval.second)
                         if (guided) guidedSteps++
                         val v = tensor(lat.copyOf(), 1, c.tokens.toLong(), c.channels.toLong()).use { latT ->
-                            tensor(timestepEmbedding(sig[i] * c.timestepScale).copyOf(c.width), 1, c.width.toLong()).use { tembT ->
+                            tensor(timestepEmbedding(sig[i] * c.timestepScale).copyOf(c.timeDim), 1, c.timeDim.toLong()).use { tembT ->
                                 val extra = extraFeeds(sig[i], 1)
                                 try { runDitSingle(::session, latT, tembT, if (guided) listOf(uncondT, condT) else listOf(condT), extra) }
                                 finally { extra.values.forEach { it.close() } }
@@ -441,14 +489,14 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
                         if (i == 0) CrashLog.log("${tag} step 1 velocity ${stats(v.last())}")
                         if (i == 0) CrashLog.log("${tag} step 1 in %.2fs, %d of %d parts kept loaded".format(
                             (System.nanoTime() - t0) / 1e9, cached.count { it != null }, parts))
-                        progress(Stage.DENOISE, (i + 1f) / steps)
+                        progress(Stage.DENOISE, (i + 1f) / calls)
                     }
                 }
             }
         } finally {
             cached.forEach { it?.close() }
         }
-        CrashLog.log("${tag}: guidance on ${guidedSteps} of ${steps} steps")
+        CrashLog.log("${tag}: guidance on ${guidedSteps} of ${c.calls(steps)} denoiser steps")
         return lat
     }
 
@@ -479,7 +527,8 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
                         // valid after a per-step part is closed (copying them ran out of Java heap).
                         results += r
                         for ((k, name) in outputs.withIndex()) {
-                            if (name == "hidden") hidden[b] = r[k] as OnnxTensor else named[b][name] = r[k] as OnnxTensor
+                            if (name == "hidden") hidden[b] = r[k] as OnnxTensor
+                            else { named[b][name] = r[k] as OnnxTensor; named[b]["${name}_in"] = r[k] as OnnxTensor }
                         }
                     }
                 } finally {
@@ -516,7 +565,8 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
                 if (i == s.size - 1) return r.use { it.floats() }
                 results += r
                 for ((k, name) in outputs.withIndex()) {
-                    if (name == "hidden") hidden = r[k] as OnnxTensor else named[name] = r[k] as OnnxTensor
+                    if (name == "hidden") hidden = r[k] as OnnxTensor
+                    else { named[name] = r[k] as OnnxTensor; named["${name}_in"] = r[k] as OnnxTensor }
                 }
             }
             throw IllegalStateException("DiT has no final part")

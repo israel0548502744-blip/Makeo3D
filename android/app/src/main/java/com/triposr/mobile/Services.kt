@@ -239,7 +239,10 @@ object ModelStore {
     private fun prefixed(prefix: String): (String) -> Boolean = { n ->
         n.startsWith("${prefix}_") && ("_ctx" !in n || NpuPack.chip()?.let { "_${it}_ctx" in n } == true)
     }
-    val HUNYUAN_MINI = Pack("hunyuan_mini", tr("Hunyuan3D-2mini — ניסיוני"), "hunyuan-mini-v1", match = prefixed("hunyuan_mini")) { emptyList() }
+    /** Hunyuan's graphs are named "hn_…" (export_hunyuan_mini.py); its license files "hunyuan_…" go with them.
+     *  The CPU reference outputs ("hn_ref_…") stay in the release. */
+    val HUNYUAN_MINI = Pack("hunyuan_mini", tr("Hunyuan3D-2mini — ניסיוני"), "hunyuan-mini-v1",
+        match = { n -> !n.startsWith("hn_ref_") && (prefixed("hn")(n) || n.startsWith("hunyuan_")) }) { emptyList() }
     val SF3D = Pack("sf3d", tr("Stable Fast 3D — ניסיוני"), "sf3d-v1", match = prefixed("sf3d")) { emptyList() }
 
     sealed interface Status {
