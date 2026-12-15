@@ -58,8 +58,10 @@ jobs:
 
       - name: Disk and swap
         run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
           sudo mkdir -p /mnt/w && sudo chown $USER /mnt/w
-          sudo fallocate -l 16G /mnt/swap && sudo chmod 600 /mnt/swap && sudo mkswap /mnt/swap && sudo swapon /mnt/swap
+          avail=$(df --output=avail -BG /mnt | tail -1 | tr -dc 0-9); sw=$(( avail > 36 ? 16 : avail - 20 ))
+          if [ "$sw" -ge 4 ]; then sudo fallocate -l ${sw}G /mnt/swap && sudo chmod 600 /mnt/swap && sudo mkswap /mnt/swap && sudo swapon /mnt/swap; fi
           free -g; df -h / /mnt
 
       - name: Install
