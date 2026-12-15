@@ -1,0 +1,61 @@
+name: Copy model packs to the public repo
+
+# The app downloads model packs from makeo3d-public. The pack workflows publish to this
+# (private) repo; this copies the releases listed in .github/qa/public_packs.txt across,
+# as prereleases that are never "latest" (the in-app updater reads releases/latest).
+on:
+  push:
+    paths: [".github/qa/public_packs.txt", ".github/workflows/publish-packs-public.yml"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to copy (empty = every tag in public_packs.txt)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-packs-public
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      SRC: ${{ github.repository }}
+      DST: israel0548502744-blip/makeo3d-public
+      PUBLIC_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [ -n "$PUBLIC_TOKEN" ] || { echo "PUBLIC_REPO_TOKEN secret is missing"; exit 1; }
+          if [ -n "${INPUT_TAG:-}" ]; then tags="$INPUT_TAG"; else tags=$(grep -v '^\s*#' .github/qa/public_packs.txt | tr -d ' \r' | grep . || true); fi
+          mkdir -p /mnt/copy && sudo chown $USER /mnt/copy 2>/dev/null || true
+          for tag in $tags; do
+            echo "== $tag"
+            gh api "repos/$SRC/releases/tags/$tag" > src.json
+            jq -r '.assets[] | "\(.name)\t\(.size)"' src.json > src.tsv
+            title=$(jq -r '.name' src.json); body=$(jq -r '.body // ""' src.json)
+            if ! GH_TOKEN=$PUBLIC_TOKEN gh release view "$tag" -R "$DST" >/dev/null 2>&1; then
+              GH_TOKEN=$PUBLIC_TOKEN gh release create "$tag" -R "$DST" --prerelease --latest=false \
+                --title "$title" --notes "$body"
+            fi
+            GH_TOKEN=$PUBLIC_TOKEN gh api "repos/$DST/releases/tags/$tag" --jq '.assets[] | "\(.name)\t\(.size)"' > dst.tsv || true
+            while IFS=$'\t' read -r name size; do
+              if grep -qxF "$name"$'\t'"$size" dst.tsv; then echo "skip $name"; continue; fi
+              echo "copy $name ($((size / 1048576)) MB)"
+              rm -f "/mnt/copy/$name"
+              gh release download "$tag" -R "$SRC" -p "$name" -D /mnt/copy
+              GH_TOKEN=$PUBLIC_TOKEN gh release upload "$tag" -R "$DST" "/mnt/copy/$name" --clobber
+              rm -f "/mnt/copy/$name"
+            done < src.tsv
+            echo "$tag: $(wc -l < src.tsv) assets in the source release"
+          done
