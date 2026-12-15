@@ -11,6 +11,11 @@ on:
 permissions:
   contents: write
 
+# Results of the main branch go to the "ui-screenshots" branch, as before; a run from any other branch
+# writes "ui-screenshots--<branch>" instead, so it never overwrites the main branch's latest results.
+env:
+  MAIN_BRANCH: ccr-755aee2e-0wbwnj
+
 jobs:
   screenshots:
     runs-on: ubuntu-latest
@@ -43,7 +48,9 @@ jobs:
           ls android/app/build/screenshots/ || exit 0
           mkdir out && cp android/app/build/screenshots/*.png out/
           cd out
-          git init -q -b ui-screenshots
+          RB=ui-screenshots; [ "$GITHUB_REF_NAME" = "$MAIN_BRANCH" ] || RB="ui-screenshots--${GITHUB_REF_NAME//\//-}"
+          git init -q -b "$RB"
           git add .
           git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -qm "Screenshots for ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" ui-screenshots
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" "$RB"
+          echo "Published to the $RB branch"

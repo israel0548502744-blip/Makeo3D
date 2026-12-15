@@ -11,6 +11,13 @@ on:
 permissions:
   contents: write
 
+# Only builds of this branch become the "latest" release, which the installed app's self-updater
+# offers (Updater.check reads releases/latest of makeo3d-public). Builds of any other branch are
+# published as pre-releases with "experimental" in the title: GitHub never returns a pre-release
+# as "latest", so they reach a phone only when someone opens their link and installs them.
+env:
+  MAIN_BRANCH: ccr-755aee2e-0wbwnj
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -57,14 +64,26 @@ jobs:
       # artifact storage quota filled up with a copy of every build (build 103 failed on it).
 
       # gh CLI instead of softprops/action-gh-release: its current v2 fails here with a 403.
-      - name: Publish as the latest release
+      - name: Publish the release (latest only from the main branch)
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: apk-${{ github.run_number }}
+          BRANCH: ${{ github.ref_name }}
         run: |
-          printf 'Install Makeo3D.apk on the phone (allow installing from unknown sources).\nThe AI models are downloaded from inside the app.\nBuilt from %s @ %s.\n' "${{ github.ref_name }}" "${{ github.sha }}" > notes.txt
-          gh release create "$TAG" Makeo3D.apk $(ls Makeo3D-play.aab 2>/dev/null) --target "${{ github.sha }}" --title "Sculpzy build ${{ github.run_number }}" \
-            --notes-file notes.txt --latest
+          if [ "$BRANCH" = "$MAIN_BRANCH" ]; then
+            REL_FLAGS="--latest"
+            REL_TITLE="Sculpzy build ${{ github.run_number }}"
+            : > notes.txt
+          else
+            REL_FLAGS="--prerelease --latest=false"
+            REL_TITLE="Sculpzy build ${{ github.run_number }} (experimental, ${BRANCH})"
+            printf 'EXPERIMENTAL build from branch %s: the in-app updater does not offer it.\nInstalling it replaces the installed app (same package id, higher build number).\n\n' "$BRANCH" > notes.txt
+          fi
+          printf 'Install Makeo3D.apk on the phone (allow installing from unknown sources).\nThe AI models are downloaded from inside the app.\nBuilt from %s @ %s.\n' "$BRANCH" "${{ github.sha }}" >> notes.txt
+          { echo "REL_FLAGS=$REL_FLAGS"; echo "REL_TITLE=$REL_TITLE"; } >> "$GITHUB_ENV"
+          # shellcheck disable=SC2086  # REL_FLAGS holds several flags on purpose
+          gh release create "$TAG" Makeo3D.apk $(ls Makeo3D-play.aab 2>/dev/null) --target "${{ github.sha }}" \
+            --title "$REL_TITLE" --notes-file notes.txt $REL_FLAGS
 
       - name: Publish to the public repository (where the app looks for updates)
         if: env.PUBLIC_TOKEN != ''
@@ -72,5 +91,6 @@ jobs:
           GH_TOKEN: ${{ env.PUBLIC_TOKEN }}
           TAG: apk-${{ github.run_number }}
         run: |
+          # shellcheck disable=SC2086
           gh release create "$TAG" Makeo3D.apk -R israel0548502744-blip/makeo3d-public \
-            --title "Sculpzy build ${{ github.run_number }}" --notes-file notes.txt --latest
+            --title "$REL_TITLE" --notes-file notes.txt $REL_FLAGS

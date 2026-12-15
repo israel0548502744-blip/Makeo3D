@@ -5,7 +5,9 @@ name: Export optional enhancement models
 on:
   workflow_dispatch:
   push:
-    branches: ["**"]
+    # Not from the experimental model-swap branch: these upload --clobber into the model releases
+    # the installed app downloads (run them there by hand if that is really meant).
+    branches: ["**", "!sculpzy-model-swap"]
     paths: ["convert/export_extras.py", ".github/workflows/build-extras.yml"]
 
 permissions:

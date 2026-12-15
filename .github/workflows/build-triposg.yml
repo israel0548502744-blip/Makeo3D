@@ -13,7 +13,9 @@ on:
         description: "Denoising steps for the CPU reference run (0 = skip)"
         default: "25"
   push:
-    branches: ["**"]
+    # Not from the experimental model-swap branch: these upload --clobber into the model releases
+    # the installed app downloads (run them there by hand if that is really meant).
+    branches: ["**", "!sculpzy-model-swap"]
     paths: ["convert/export_triposg.py", "convert/sg_model.py", ".github/workflows/build-triposg.yml"]
 
 permissions:

@@ -6,6 +6,9 @@ name: TripoSG NPU memory probe
 on:
   workflow_dispatch:
   push:
+    # Not from the experimental model-swap branch: these upload --clobber into the model releases
+    # the installed app downloads (run them there by hand if that is really meant).
+    branches: ["**", "!sculpzy-model-swap"]
     paths: [".github/workflows/triposg-probe.yml"]
 
 permissions:

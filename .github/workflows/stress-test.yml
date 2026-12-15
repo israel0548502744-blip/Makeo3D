@@ -3,8 +3,17 @@ name: Stress test (emulator)
 # Builds a test APK with an x86_64 copy of the native libraries, then on an Android emulator:
 # seeds dense projects, runs the in-app stress test (open every project again and again) and
 # several monkey runs (thousands of random taps). Results go to the "stress-results" branch.
+# Engines: "Run workflow" with models (e.g. "triposr,sf3d"), or a commit message with the tag
+# [stress:triposr,sf3d], also runs the in-app stress test once per engine (intent extra "model"),
+# results in model_<id>/. Engines with no pack the x86 emulator can download are skipped with a
+# note (.github/qa/model_packs.txt, pick_models.sh). Without either, the run is the usual one.
 on:
   workflow_dispatch:
+    inputs:
+      models:
+        description: "Engines to stress, comma separated (triposr,triposg,hunyuan_mini,sf3d); empty = the usual run only"
+        required: false
+        default: ""
   push:
     branches: ["**"]
     paths: ["android/**", ".github/workflows/stress-test.yml", ".github/qa/**"]
@@ -12,10 +21,16 @@ on:
 permissions:
   contents: write
 
+# Results of the main branch go to the "stress-results" branch, as before; a run from any other branch
+# writes "stress-results--<branch>" instead, so it never overwrites the main branch's latest results.
+env:
+  MAIN_BRANCH: ccr-755aee2e-0wbwnj
+
 jobs:
   stress:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # More time when engines are asked for (each may download its pack and run for up to 40 min).
+    timeout-minutes: ${{ (github.event.inputs.models != '' || contains(github.event.head_commit.message, '[stress:')) && 200 || 90 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -30,6 +45,22 @@ jobs:
 
       - name: Build the test APK (arm64 + x86_64)
         run: gradle -p android :app:assembleGithubDebug -PqaAbi=x86_64 --no-daemon
+
+      - name: Pick the engines to stress
+        id: models
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_MODELS: ${{ github.event.inputs.models }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          M="$INPUT_MODELS"
+          [ -n "$M" ] || M=$(printf '%s' "$COMMIT_MSG" | grep -o '\[stress:[^]]*\]' | head -1 | sed 's/^\[stress:\(.*\)\]$/\1/')
+          MODELS="$M" APK=android/app/build/outputs/apk/github/debug/app-github-debug.apk \
+            RUN_FILE="$RUNNER_TEMP/run_models.txt" SKIP_FILE="$RUNNER_TEMP/skip_models.txt" \
+            bash .github/qa/pick_models.sh
+          echo "run=$(tr '\n' ' ' < "$RUNNER_TEMP/run_models.txt" | sed 's/ *$//')" >> "$GITHUB_OUTPUT"
+          # The engines' packs need room on the emulator's disk.
+          if [ -s "$RUNNER_TEMP/run_models.txt" ]; then echo "disk=8000M" >> "$GITHUB_OUTPUT"; else echo "disk=4000M" >> "$GITHUB_OUTPUT"; fi
 
       - name: Free disk space for the emulator
         run: |
@@ -52,11 +83,11 @@ jobs:
           arch: x86_64
           target: google_apis
           ram-size: 4096M
-          disk-size: 4000M
+          disk-size: ${{ steps.models.outputs.disk || '4000M' }}
           cores: 4
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: APK=$RUNNER_TEMP/app.apk bash .github/qa/stress.sh
+          script: APK=$RUNNER_TEMP/app.apk MODELS="${{ steps.models.outputs.run }}" SKIP_FILE=$RUNNER_TEMP/skip_models.txt bash .github/qa/stress.sh
 
       - name: Publish to the stress-results branch
         if: always()
@@ -64,7 +95,9 @@ jobs:
           [ -d out ] || exit 0
           cat out/summary.txt || true
           cd out
-          git init -q -b stress-results
+          RB=stress-results; [ "$GITHUB_REF_NAME" = "$MAIN_BRANCH" ] || RB="stress-results--${GITHUB_REF_NAME//\//-}"
+          git init -q -b "$RB"
           git add .
           git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -qm "Stress test for ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" stress-results
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" "$RB"
+          echo "Published to the $RB branch"

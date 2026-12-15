@@ -11,6 +11,11 @@ on:
 permissions:
   contents: write
 
+# Results of the main branch go to the "qa-results" branch, as before; a run from any other branch
+# writes "qa-results--<branch>" instead, so it never overwrites the main branch's latest results.
+env:
+  MAIN_BRANCH: ccr-755aee2e-0wbwnj
+
 jobs:
   qa:
     runs-on: ubuntu-latest
@@ -47,7 +52,9 @@ jobs:
           done
           echo "${{ job.status }}" > out/status.txt
           cd out
-          git init -q -b qa-results
+          RB=qa-results; [ "$GITHUB_REF_NAME" = "$MAIN_BRANCH" ] || RB="qa-results--${GITHUB_REF_NAME//\//-}"
+          git init -q -b "$RB"
           git add .
           git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -qm "QA for ${GITHUB_SHA}" --allow-empty
-          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" qa-results
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" "$RB"
+          echo "Published to the $RB branch"
