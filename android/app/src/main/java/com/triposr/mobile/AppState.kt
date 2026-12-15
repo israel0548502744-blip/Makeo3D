@@ -390,7 +390,7 @@ object AppState {
                 val out = eng.reconstruct(Preprocess.toChw(frame), quality.resolution, smooth, textureSize,
                     smoothIterations, density,
                     progress = { s, p -> stage(s, p) },
-                    cancelled = { cancelRequested })
+                    cancelled = { heatGate(); cancelRequested })
                 val seconds = (System.nanoTime() - t0) / 1e9
 
                 val timings = LinkedHashMap<String, Double>()
@@ -431,6 +431,9 @@ object AppState {
         }
     }
 
+    /** Between heavy steps: waits while the phone is too hot (see Thermal), showing why. */
+    private fun heatGate() = Thermal.gate({ cancelRequested }) { w -> if (w != null) job = job?.copy(status = w) }
+
     /** TripoSG on the NPU: background removal as usual, then its own framing and pipeline. */
     private suspend fun runTripoSG(image: Bitmap, removeBackground: Boolean, smooth: Boolean, stage: (Stage, Float) -> Unit) {
         stage(Stage.SEGMENT, 0f)
@@ -443,7 +446,7 @@ object AppState {
         val t0 = System.nanoTime()
         val out = SgEngine(app).use { sg ->
             sg.generate(pv.cut!!, steps, seed = 0L, smoothIterations = if (smooth) Settings.smoothStrength(app) else 0,
-                guidanceInterval = Settings.sgGuidanceInterval(app), texture = Settings.bakeTexture(app), progress = stage, cancelled = { cancelRequested })
+                guidanceInterval = Settings.sgGuidanceInterval(app), texture = Settings.bakeTexture(app), progress = stage, cancelled = { heatGate(); cancelRequested })
         }
         val timings = LinkedHashMap<String, Double>()
         timings[Stage.SEGMENT.name] = segSeconds

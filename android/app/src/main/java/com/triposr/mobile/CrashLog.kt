@@ -177,6 +177,7 @@ object CrashLog {
         val mem = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
         appendLine("RAM: ${mem.availMem shr 20} MB free of ${mem.totalMem shr 20} MB, heap limit ${am.largeMemoryClass} MB")
         appendLine("Memory now: ${runCatching { mem() }.getOrDefault("?")}; peak this run: heap ${peakHeap} MB, native ${peakNative} MB, pss ${peakPss} MB")
+        appendLine("Heat: ${runCatching { Thermal.describe(Thermal.read()) + "; " + Thermal.summary() }.getOrDefault("?")}")
         appendLine("Model: ${runCatching { ModelStore.describe(app) }.getOrDefault("?")}")
         appendLine("Settings: ${runCatching { Settings.describe(app) }.getOrDefault("?")}")
         appendLine("Extras: ${runCatching { Extras.describe(app) }.getOrDefault("?")}")
@@ -270,6 +271,7 @@ class TripoApp : Application() {
         CrashLog.init(this)
         AppState.init(this)
         CrashLog.startMemoryWatch()
+        Thermal.init(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) = CrashLog.log("Window opened: ${a.javaClass.simpleName}")
             override fun onActivityStarted(a: android.app.Activity) {}

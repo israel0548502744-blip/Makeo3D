@@ -35,6 +35,7 @@ object StressTest {
                 for (r in 1..rounds) {
                     val rapid = r == rounds
                     for ((i, p) in list.withIndex()) {
+                        Thermal.gateSuspend()
                         status = tr("סבב {0}/{1} · פרויקט {2}/{3}", r, rounds, i + 1, list.size) + if (rapid) " ⚡" else ""
                         AppState.open(p)
                         if (rapid) delay(300) else {
@@ -62,7 +63,7 @@ object StressTest {
                 summary = tr("עבר: {0} פתיחות ב־{1} שניות, בלי קריסה.", steps, (System.currentTimeMillis() - t0) / 1000) + "\n" +
                     tr("שיא זיכרון: Java {0} MB · native {1} MB · סה״כ {2} MB", CrashLog.peakHeap, CrashLog.peakNative, CrashLog.peakPss) +
                     "\n" + tr("עכשיו: {0}", memFull())
-                CrashLog.log("STRESS done: ${steps} opens, peak heap ${CrashLog.peakHeap} MB, native ${CrashLog.peakNative} MB, pss ${CrashLog.peakPss} MB")
+                CrashLog.log("STRESS done: ${steps} opens, peak heap ${CrashLog.peakHeap} MB, native ${CrashLog.peakNative} MB, pss ${CrashLog.peakPss} MB · heat ${Thermal.summary()}")
             } catch (e: kotlinx.coroutines.CancellationException) {
                 summary = tr("הבדיקה נעצרה אחרי {0} פתיחות", steps)
                 CrashLog.log("STRESS stopped after ${steps} opens")

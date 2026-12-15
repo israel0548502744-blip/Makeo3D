@@ -820,5 +820,20 @@
 "עבר: {0} פתיחות ב־{1} שניות, בלי קריסה.": "Passed: {0} opens in {1} s, no crash.",
 "שיא זיכרון: Java {0} MB · native {1} MB · סה״כ {2} MB": "Peak memory: Java {0} MB · native {1} MB · total {2} MB",
 "עכשיו: {0}": "Now: {0}",
-"הבדיקה נעצרה אחרי {0} פתיחות": "Test stopped after {0} opens"
+"הבדיקה נעצרה אחרי {0} פתיחות": "Test stopped after {0} opens",
+"הטלפון בטעינה ומתחמם. עדיף לנתק מהמטען בזמן יצירת מודל, כדי לשמור על הסוללה.": "The phone is charging and getting warm. Unplug it while a model is being made, to protect the battery.",
+"הטלפון חם ({0}). עוצר רגע כדי לשמור על הסוללה וימשיך לבד כשיתקרר.": "The phone is hot ({0}). Pausing to protect the battery; it will continue by itself once it cools down.",
+"חום וסוללה": "Heat and battery",
+"האפליקציה בודקת כל הזמן את חום הטלפון והסוללה. אם הטלפון מתחמם מדי בזמן יצירת מודל, ": "The app keeps checking the phone and battery temperature. If the phone gets too hot while a model is being made, ",
+"העבודה נעצרת לבד עד שהוא מתקרר, כדי לא לפגוע בסוללה.": "the work pauses by itself until it cools down, so the battery is not harmed.",
+"קורא...": "Reading...",
+"תקין": "Normal",
+"חמים": "Warm",
+"חם, העבודה נעצרת": "Hot, work pauses",
+"חם מאוד": "Very hot",
+"מצב: {0}": "State: {0}",
+"סוללה: {0} · {1}%{2}": "Battery: {0} · {1}%{2}",
+"בטעינה": "charging",
+"מערכת: {0} · מרווח לפני האטה: {1}": "System: {0} · room before slowdown: {1}",
+"שיא בהפעלה הזו: סוללה {0} · הפסקות קירור: {1} ({2} שניות)": "Peak this run: battery {0} · cooling pauses: {1} ({2} seconds)"
 }

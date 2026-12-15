@@ -905,6 +905,7 @@ fun DiagnosticsScreen() {
                     Actions.copy(ctx, (crash?.let { it + "\n\n" } ?: "") + report, tr("הדוח"))
                 }
             }
+            HeatSection()
             Section(title = tr("בדיקת עומס")) {
                 Text(tr("פותחת את כל הפרויקטים שוב ושוב (בסבב האחרון מהר, כמו לחיצות רצופות) ורושמת זיכרון אחרי כל צעד. ") +
                     tr("אם האפליקציה נסגרת באמצע, בהפעלה הבאה יופיע כאן דוח עם הצעד האחרון."), color = C.Sub, fontSize = 13.sp)
@@ -975,3 +976,41 @@ private fun ReportSection(title: String, text: String, color: Color) {
 
 private const val PRINT_CHECK_MAX_TRIANGLES = 300_000
 private val printCheckLock = kotlinx.coroutines.sync.Mutex()
+
+
+/** Live heat and battery readings, with the peaks of this run (see Thermal). */
+@Composable
+private fun HeatSection() {
+    var r by remember { mutableStateOf(com.triposr.mobile.Thermal.last) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.triposr.mobile.Thermal.read() }.getOrNull() }
+            kotlinx.coroutines.delay(2000)
+        }
+    }
+    val th = com.triposr.mobile.Thermal
+    Section(title = tr("חום וסוללה")) {
+        Text(tr("האפליקציה בודקת כל הזמן את חום הטלפון והסוללה. אם הטלפון מתחמם מדי בזמן יצירת מודל, ") +
+            tr("העבודה נעצרת לבד עד שהוא מתקרר, כדי לא לפגוע בסוללה."), color = C.Sub, fontSize = 13.sp)
+        val x = r
+        if (x == null) Text(tr("קורא..."), color = C.Sub, fontSize = 13.sp)
+        else {
+            val lv = th.level(x)
+            val (word, color) = when (lv) {
+                com.triposr.mobile.Thermal.Level.OK -> tr("תקין") to C.Green
+                com.triposr.mobile.Thermal.Level.WARM -> tr("חמים") to C.Text
+                com.triposr.mobile.Thermal.Level.HOT -> tr("חם, העבודה נעצרת") to C.Red
+                com.triposr.mobile.Thermal.Level.CRITICAL -> tr("חם מאוד") to C.Red
+            }
+            Text(tr("מצב: {0}", word), color = color, fontWeight = FontWeight.SemiBold)
+            Text(tr("סוללה: {0} · {1}%{2}",
+                if (x.batteryC.isNaN()) "?" else "%.1f°C".format(x.batteryC), x.level,
+                if (x.charging) " · " + tr("בטעינה") else ""), color = C.Text, fontSize = 13.sp)
+            Text(tr("מערכת: {0} · מרווח לפני האטה: {1}", th.statusName(x.status),
+                if (x.headroom.isNaN()) "?" else "%.0f%%".format((1f - x.headroom).coerceAtLeast(0f) * 100)), color = C.Text, fontSize = 13.sp)
+        }
+        Text(tr("שיא בהפעלה הזו: סוללה {0} · הפסקות קירור: {1} ({2} שניות)",
+            if (th.peakBattery.isNaN()) "?" else "%.1f°C".format(th.peakBattery), th.pauses, th.pausedMs / 1000), color = C.Sub, fontSize = 12.sp)
+        th.waiting?.let { Text(it, color = C.Red, fontSize = 13.sp) }
+    }
+}
