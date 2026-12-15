@@ -1,0 +1,127 @@
+package com.triposr.mobile.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.triposr.mobile.AppState
+import com.triposr.mobile.CrashLog
+import com.triposr.mobile.Family
+import com.triposr.mobile.Generator
+import com.triposr.mobile.ModelStore
+import com.triposr.mobile.Settings
+import com.triposr.mobile.tr
+import kotlinx.coroutines.launch
+
+/** Megabytes or gigabytes, for pack sizes. */
+private fun sizeText(bytes: Long): String =
+    if (bytes >= (1L shl 30)) "%.1f GB".format(bytes / (1024.0 * 1024.0 * 1024.0)) else "${maxOf(1L, bytes shr 20)} MB"
+
+/**
+ * Settings > models: every image-to-3D model this phone can run, whether its pack is installed
+ * and how big it is, and which one "create" uses. The experimental ones are downloaded from here;
+ * TripoSR's and TripoSG's downloads stay in their own sections below.
+ */
+@Composable
+fun EnginePickerSection(modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val models = remember { Generator.entries.filter { it.offered(ctx) } }
+    var selected by remember { mutableStateOf(Settings.generator(ctx)) }
+    Section(modifier, title = tr("מודל ליצירה")) {
+        Text(tr("איזה מודל בונה את התלת־ממד מהתמונה. אפשר להחליף בכל רגע, והפרויקטים שכבר נוצרו נשארים."),
+            color = C.Sub, fontSize = 12.sp)
+        for (g in models) EngineRow(g, g == selected) {
+            Settings.setGenerator(ctx, g)
+            selected = Settings.generator(ctx)
+        }
+    }
+}
+
+@Composable
+private fun EngineRow(g: Generator, selected: Boolean, onSelect: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val status = rememberModelStatus(g.pack)
+    var size by remember { mutableStateOf<Long?>(null) }
+    var looked by remember { mutableStateOf(false) }
+    var err by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        size = runCatching { ModelStore.availableSize(g.pack) }.getOrNull()
+        looked = true
+    }
+    val ready = status is ModelStore.Status.Ready
+    val shape = RoundedCornerShape(18.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).background(C.veil(0x14))
+        .then(if (selected) Modifier.border(1.6.dp, C.Violet, shape) else Modifier).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(if (g.family == Family.TRIPLANE) Icons.Rounded.Bolt else Icons.Rounded.ViewInAr, 36.dp, C.Accent)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(g.displayName, color = C.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(g.hint, color = C.Sub, fontSize = 12.sp)
+            }
+            if (selected) Chip(tr("בשימוש"), C.Green)
+        }
+        val state = when (status) {
+            ModelStore.Status.Ready -> tr("מותקן · {0}", sizeText(ModelStore.sizeOnDisk(ctx, g.pack)))
+            is ModelStore.Status.Downloading -> tr("מוריד… {0}%", (status.done * 100 / status.total.coerceAtLeast(1)).toInt())
+            is ModelStore.Status.Failed -> status.message
+            ModelStore.Status.Missing -> size?.let { tr("לא מותקן · {0}", sizeText(it)) }
+                ?: if (looked) tr("החבילה עוד לא פורסמה לטלפון הזה") else tr("לא מותקן")
+        }
+        Text(state, color = if (status is ModelStore.Status.Failed) C.Red else C.Faint, fontSize = 12.sp)
+        when {
+            ready && !selected -> SoftButton(tr("השתמש במודל הזה"), Modifier.fillMaxWidth(), Icons.Rounded.CheckCircle) { onSelect() }
+            status is ModelStore.Status.Downloading -> {
+                GlowBar(status.done.toFloat() / status.total, Modifier.fillMaxWidth(), C.Primary)
+                WifiWait(status, g.pack)
+                if (g.experimental) SoftButton(tr("בטל"), Modifier.fillMaxWidth()) { ModelStore.cancel(ctx, g.pack) }
+            }
+            !ready && g.experimental -> SoftButton(tr("הורד") + (size?.let { " · ${sizeText(it)}" } ?: ""), Modifier.fillMaxWidth(),
+                Icons.Rounded.CloudDownload, enabled = size != null) {
+                err = null
+                scope.launch {
+                    runCatching { ModelStore.startDownload(ctx, g.pack) }
+                        .onFailure { CrashLog.error("model download ${g.id}", it); err = it.message }
+                }
+            }
+            !ready -> Text(tr("ההורדה בהמשך המסך"), color = C.Faint, fontSize = 12.sp)
+        }
+        if (ready && g.experimental && !AppState.isRunning) SoftButton(tr("מחק · {0}", sizeText(ModelStore.sizeOnDisk(ctx, g.pack))),
+            Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = C.Red) {
+            if (Settings.generator(ctx) == g) Settings.setGenerator(ctx, Generator.TRIPOSR)
+            AppState.resetEngine()
+            ModelStore.delete(ctx, g.pack)
+        }
+        err?.let { Text(it, color = C.Red, fontSize = 12.sp) }
+        Text(tr("רישיון: {0}", g.license), color = C.Faint, fontSize = 11.sp)
+    }
+}

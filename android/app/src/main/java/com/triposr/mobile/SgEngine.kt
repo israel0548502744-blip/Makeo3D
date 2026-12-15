@@ -25,8 +25,12 @@ import kotlin.math.sin
  * tokens over [steps] flow-matching steps (with and without the image, for guidance), and the
  * VAE's occupancy field is sampled coarse-to-fine: a 64³ grid, then only near the surface at
  * 128³ and 256³. Geometry only, no colors.
+ *
+ * Other models built the same way (DINOv2-style encoder, DiT in parts, VAE kv + query) run here too
+ * ([model], e.g. Hunyuan3D-2mini): their graphs are named "<engine id>_dino", "<id>_dit0".."<id>_ditN",
+ * "<id>_vae_kv", "<id>_vae_query" and their config is "<id>_config.json" (see [Config]).
  */
-class SgEngine(private val context: Context) : AutoCloseable {
+class SgEngine(private val context: Context, val model: Generator = Generator.TRIPOSG) : AutoCloseable {
     companion object {
         const val CONFIG = "sg_config.json"
         /** The DiT is split into this many parts (3 blocks each), see DIT_PARTS in export_triposg.py. */
@@ -46,6 +50,17 @@ class SgEngine(private val context: Context) : AutoCloseable {
         fun files(chip: String) = listOf(CONFIG) + GRAPHS.flatMap { listOf("${it}_${chip}_ctx.onnx", "${it}_${chip}_ctx_qnn.bin") }
     }
 
+    /**
+     * The pack's config. Required: tokens, latent_channels, width, cond_dim, guidance_scale,
+     * default_steps, scheduler.shift, dino.{resize_shortest, crop, rescale, mean, std},
+     * vae.{query_chunk, embed_freqs, bounds}, preprocess.padding_ratio, dit_parts[{inputs, outputs}].
+     * Optional (TripoSG's value when missing): batch (2), guidance_interval ([0.1, 0.8]),
+     * velocity_sign (1: latents += dt·v, with dt = sigma_i − sigma_i+1 > 0; −1 for the opposite sign),
+     * scheduler.timestep_scale (1000: the DiT gets sigma·1000), scheduler.flip_sin_to_cos (false),
+     * vae.embed_include_pi (false: sin(2^k·x), true: sin(2^k·π·x)), vae.inside_positive (false: the
+     * query graph is positive outside, as TripoSG's), vae.latent_scale (1: latents are divided by it
+     * before vae_kv).
+     */
     class Config(o: JSONObject) {
         val tokens = o.getInt("tokens")
         val channels = o.getInt("latent_channels")
@@ -58,6 +73,9 @@ class SgEngine(private val context: Context) : AutoCloseable {
         val guidanceInterval = o.optJSONArray("guidance_interval")?.let { it.getDouble(0) to it.getDouble(1) } ?: (0.1 to 0.8)
         val defaultSteps = o.getInt("default_steps")
         val shift = o.getJSONObject("scheduler").getDouble("shift")
+        val timestepScale = o.getJSONObject("scheduler").optDouble("timestep_scale", 1000.0)
+        val flipSinCos = o.getJSONObject("scheduler").optBoolean("flip_sin_to_cos", false)
+        val velocitySign = o.optDouble("velocity_sign", 1.0).toFloat()
         private val dino = o.getJSONObject("dino")
         val resize = dino.getInt("resize_shortest")
         val crop = dino.getInt("crop")
@@ -68,6 +86,9 @@ class SgEngine(private val context: Context) : AutoCloseable {
         val chunk = vae.getInt("query_chunk")
         val freqs = vae.getInt("embed_freqs")
         val bounds = vae.getDouble("bounds").toFloat()
+        val includePi = vae.optBoolean("embed_include_pi", false)
+        val insidePositive = vae.optBoolean("inside_positive", false)
+        val latentScale = vae.optDouble("latent_scale", 1.0).toFloat()
         val padding = o.getJSONObject("preprocess").getDouble("padding_ratio").toFloat()
         /** Per DiT part: input and output names in order. */
         val parts = o.getJSONArray("dit_parts").let { a ->
@@ -85,8 +106,31 @@ class SgEngine(private val context: Context) : AutoCloseable {
     }
 
     private val env = OrtEnvironment.getEnvironment()
-    private val chip = NpuPack.chip() ?: throw IllegalStateException(tr("TripoSG צריך מעבד Snapdragon 8 Elite"))
-    val config = Config(JSONObject(ModelStore.file(context, CONFIG).readText()))
+    /** Name in logs and messages ("TripoSG" for TripoSG, so its logs read as before). */
+    private val tag = model.label
+    /** File prefix: "sg" for TripoSG, the engine id for the others. */
+    private val prefix = if (model == Generator.TRIPOSG) "sg" else model.id
+    private fun g(name: String) = "${prefix}_${name}"
+    private val chip = NpuPack.chip() ?: throw IllegalStateException(tr("{0} צריך מעבד Snapdragon 8 Elite", tag))
+    val config = Config(JSONObject(ModelStore.file(context, if (model == Generator.TRIPOSG) CONFIG else g("config.json")).readText()))
+    /** DiT parts in this pack (TripoSG: always [DIT_PARTS]). */
+    private val nParts = config.parts.size
+    private val graphs = listOf(g("dino")) + (0 until nParts).map { g("dit${it}") } + listOf(g("vae_kv"), g("vae_query"))
+    /** Inputs some exports take besides temb: the raw timestep and the guidance scale. */
+    private val ditInputs = config.parts.flatMap { it.first }.toSet()
+
+    private fun checkParts() {
+        if (nParts == 0 || (model == Generator.TRIPOSG && nParts != DIT_PARTS))
+            throw IllegalStateException(tr("חבילת {0} לא תואמת לגרסת האפליקציה, עדכן אחד מהם", tag))
+    }
+
+    /** "timestep" ([batch]: sigma·timestep_scale) and "guidance" ([batch]) feeds, for the exports that take them. */
+    private fun extraFeeds(sigma: Double, batch: Int): Map<String, OnnxTensor> {
+        val m = HashMap<String, OnnxTensor>()
+        if ("timestep" in ditInputs) m["timestep"] = tensor(FloatArray(batch) { (sigma * config.timestepScale).toFloat() }, batch.toLong())
+        if ("guidance" in ditInputs) m["guidance"] = tensor(FloatArray(batch) { config.guidance }, batch.toLong())
+        return m
+    }
 
     private val activity = context.getSystemService(android.app.ActivityManager::class.java)
     private fun freeMb() = android.app.ActivityManager.MemoryInfo().also { activity.getMemoryInfo(it) }.availMem shr 20
@@ -94,12 +138,12 @@ class SgEngine(private val context: Context) : AutoCloseable {
 
     private fun open(graph: String): OrtSession {
         val f = ModelStore.file(context, "${graph}_${chip}_ctx.onnx")
-        if (!f.exists()) throw IllegalStateException(tr("חבילת TripoSG לא הורדה ({0})", f.name))
+        if (!f.exists()) throw IllegalStateException(tr("חבילת {0} לא הורדה ({1})", tag, f.name))
         val opts = OrtSession.SessionOptions()
         opts.addQnn(TripoEngine.qnnOptions(Backend.NPU))
         val t0 = System.nanoTime()
         return env.createSession(f.absolutePath, opts).also {
-            CrashLog.log("TripoSG: opened ${graph} in %.1fs".format((System.nanoTime() - t0) / 1e9))
+            CrashLog.log("${tag}: opened ${graph} in %.1fs".format((System.nanoTime() - t0) / 1e9))
         }
     }
 
@@ -111,12 +155,12 @@ class SgEngine(private val context: Context) : AutoCloseable {
         val am = context.getSystemService(android.app.ActivityManager::class.java)
         fun freeMb() = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.availMem shr 20
         val lines = ArrayList<String>()
-        fun line(t: String) { lines += t; CrashLog.log("TripoSG load test: ${t}") }
+        fun line(t: String) { lines += t; CrashLog.log("${tag} load test: ${t}") }
         line("free RAM ${freeMb()} MB")
         val open = ArrayList<OrtSession>()
         var failed: String? = null
         try {
-            for (g in GRAPHS) {
+            for (g in graphs) {
                 val size = ModelStore.file(context, "${g}_${chip}_ctx_qnn.bin").length() shr 20
                 if (freeMb() - size < MIN_FREE_MB) { line("${g} (${size} MB): not tried, only ${freeMb()} MB RAM free"); break }
                 val r = runCatching { open(g) }
@@ -133,7 +177,7 @@ class SgEngine(private val context: Context) : AutoCloseable {
                 .onSuccess { line("${g} alone: OK") }
                 .onFailure { line("${g} alone: FAILED: ${it.message?.take(160)}") }
         }
-        if (ModelStore.isReady(context, ModelStore.SG_PROBE)) for (p in PROBES) {
+        if (model == Generator.TRIPOSG && ModelStore.isReady(context, ModelStore.SG_PROBE)) for (p in PROBES) {
             val g = "sg_probe_${p}"
             val size = ModelStore.file(context, "${g}_${chip}_ctx_qnn.bin").length() shr 20
             runCatching { open(g).close() }
@@ -200,7 +244,8 @@ class SgEngine(private val context: Context) : AutoCloseable {
         val out = FloatArray(2 * dim)
         for (i in 0 until half) {
             val a = t * exp(-ln(10000.0) * i / half)
-            out[i] = sin(a).toFloat(); out[half + i] = cos(a).toFloat()
+            if (config.flipSinCos) { out[i] = cos(a).toFloat(); out[half + i] = sin(a).toFloat() }
+            else { out[i] = sin(a).toFloat(); out[half + i] = cos(a).toFloat() }
         }
         System.arraycopy(out, 0, out, dim, dim)
         return out
@@ -209,15 +254,16 @@ class SgEngine(private val context: Context) : AutoCloseable {
     /** [x, sin(2^k x), cos(2^k x)] per point, as in FrequencyPositionalEmbedding. */
     private fun embedPoint(x: Float, y: Float, z: Float, out: FloatArray, at: Int) {
         val f = config.freqs
+        val pi = if (config.includePi) Math.PI else 1.0
         out[at] = x; out[at + 1] = y; out[at + 2] = z
         var o = at + 3
         for (k in 0..2) {
             val p = (if (k == 0) x else if (k == 1) y else z).toDouble()
-            for (j in 0 until f) out[o++] = sin(p * (1 shl j)).toFloat()
+            for (j in 0 until f) out[o++] = sin(p * (1 shl j) * pi).toFloat()
         }
         for (k in 0..2) {
             val p = (if (k == 0) x else if (k == 1) y else z).toDouble()
-            for (j in 0 until f) out[o++] = cos(p * (1 shl j)).toFloat()
+            for (j in 0 until f) out[o++] = cos(p * (1 shl j) * pi).toFloat()
         }
     }
 
@@ -233,12 +279,12 @@ class SgEngine(private val context: Context) : AutoCloseable {
             val t0 = System.nanoTime()
             val r = block()
             timings[stage] = (System.nanoTime() - t0) / 1e9
-            CrashLog.log("TripoSG ${stage.name} done in %.2fs".format(timings[stage]))
+            CrashLog.log("${tag} ${stage.name} done in %.2fs".format(timings[stage]))
             return r
         }
 
         val cond = timed(Stage.ENCODE) {
-            open("sg_dino").use { s ->
+            open(g("dino")).use { s ->
                 tensor(prepare(cut), 1, 3, c.crop.toLong(), c.crop.toLong()).use { x ->
                     s.run(mapOf("image" to x)).use { it.floats() }
                 }
@@ -250,29 +296,29 @@ class SgEngine(private val context: Context) : AutoCloseable {
             else denoise(cond, steps, seed, progress, cancelled)
         }
 
-        CrashLog.log("TripoSG cond ${stats(cond)}; latents ${stats(latents)}")
+        CrashLog.log("${tag} cond ${stats(cond)}; latents ${stats(latents)}")
         val res = COARSE shl LEVELS
         val field = timed(Stage.FIELD) { field(latents, progress, cancelled) }
-        CrashLog.log("TripoSG field ${stats(field)}, inside ${"%.1f".format(field.count { it > 0 } * 100.0 / field.size)}%")
+        CrashLog.log("${tag} field ${stats(field)}, inside ${"%.1f".format(field.count { it > 0 } * 100.0 / field.size)}%")
 
         var mesh = timed(Stage.SURFACE) { SurfaceNets.extract(field, res + 1, c.bounds) }
-        if (mesh.vertexCount == 0) throw IllegalStateException(tr("TripoSG לא מצא צורה. נסה תמונה אחרת."))
-        CrashLog.log("TripoSG surface: ${mesh.vertexCount} vertices, ${mesh.triangleCount} triangles")
+        if (mesh.vertexCount == 0) throw IllegalStateException(tr("{0} לא מצא צורה. נסה תמונה אחרת.", tag))
+        CrashLog.log("${tag} surface: ${mesh.vertexCount} vertices, ${mesh.triangleCount} triangles")
         var projection: MeshColor.Projection? = null
         mesh = timed(Stage.COLOR) {
             var m = if (smoothIterations > 0) MeshTools.smooth(mesh, smoothIterations) else mesh
             // Above ~600k triangles the viewer and the print check run out of Java heap.
             if (m.triangleCount > MAX_TRIANGLES) m = MeshTools.simplify(m, 1f - MAX_TRIANGLES.toFloat() / m.triangleCount)
             m.colors = runCatching { MeshColor.project(m, cut).also { projection = it }.let { MeshColor.paint(m, it) } }
-                .onFailure { CrashLog.error("TripoSG colors", it) }
+                .onFailure { CrashLog.error("${tag} colors", it) }
                 .getOrElse { FloatArray(m.positions.size) { 0.82f } }
             m
         }
         // Sharp colors: a texture sampled from the full-size picture.
         val proj = projection
         if (texture && proj != null) mesh = timed(Stage.TEXTURE) {
-            runCatching { MeshColor.bake(mesh, proj) }.onFailure { CrashLog.error("TripoSG texture", it) }.getOrNull()
-                ?: mesh.also { CrashLog.log("TripoSG texture skipped: mesh too dense") }
+            runCatching { MeshColor.bake(mesh, proj) }.onFailure { CrashLog.error("${tag} texture", it) }.getOrNull()
+                ?: mesh.also { CrashLog.log("${tag} texture skipped: mesh too dense") }
         }
         return TripoEngine.Output(mesh, timings)
     }
@@ -287,9 +333,9 @@ class SgEngine(private val context: Context) : AutoCloseable {
         val condTokens = cond.size / c.condDim
         // Batch 2: [no image, image]. The unconditional branch sees zeros.
         val cond2 = FloatArray(2 * cond.size).also { System.arraycopy(cond, 0, it, cond.size, cond.size) }
-        if (c.parts.size != DIT_PARTS) throw IllegalStateException(tr("חבילת TripoSG לא תואמת לגרסת האפליקציה, עדכן אחד מהם"))
+        checkParts()
         val sessions = ArrayList<OrtSession>()
-        try { for (i in 0 until DIT_PARTS) sessions += open("sg_dit${i}") } catch (e: Throwable) { sessions.forEach { it.close() }; throw e }
+        try { for (i in 0 until nParts) sessions += open(g("dit${i}")) } catch (e: Throwable) { sessions.forEach { it.close() }; throw e }
         try {
             tensor(cond2, 2, condTokens.toLong(), c.condDim.toLong()).use { condT ->
                 val both = FloatArray(2 * n)
@@ -298,14 +344,15 @@ class SgEngine(private val context: Context) : AutoCloseable {
                     val t0 = System.nanoTime()
                     System.arraycopy(lat, 0, both, 0, n); System.arraycopy(lat, 0, both, n, n)
                     val v = tensor(both, 2, c.tokens.toLong(), c.channels.toLong()).use { latT ->
-                        tensor(timestepEmbedding(sig[i] * 1000), 2, c.width.toLong()).use { tembT ->
-                            runDit(sessions, latT, tembT, condT)
+                        tensor(timestepEmbedding(sig[i] * c.timestepScale), 2, c.width.toLong()).use { tembT ->
+                            val extra = extraFeeds(sig[i], 2)
+                            try { runDit(sessions, latT, tembT, condT, extra) } finally { extra.values.forEach { it.close() } }
                         }
                     }
                     // Guidance, then one Euler step along the predicted flow.
-                    val dt = (sig[i] - sig[i + 1]).toFloat()
+                    val dt = (sig[i] - sig[i + 1]).toFloat() * c.velocitySign
                     for (k in 0 until n) lat[k] += dt * (v[k] + c.guidance * (v[n + k] - v[k]))
-                    if (i == 0) CrashLog.log("TripoSG step 1 in %.2fs".format((System.nanoTime() - t0) / 1e9))
+                    if (i == 0) CrashLog.log("${tag} step 1 in %.2fs".format((System.nanoTime() - t0) / 1e9))
                     progress(Stage.DENOISE, (i + 1f) / steps)
                 }
             }
@@ -328,38 +375,39 @@ class SgEngine(private val context: Context) : AutoCloseable {
         val lat = FloatArray(n) { rnd.nextGaussian().toFloat() }
         val sig = c.sigmas(steps)
         val condTokens = (cond.size / c.condDim).toLong()
-        if (c.parts.size != DIT_PARTS) throw IllegalStateException(tr("חבילת TripoSG לא תואמת לגרסת האפליקציה, עדכן אחד מהם"))
-        val cached = arrayOfNulls<OrtSession>(DIT_PARTS)
-        var budget = DIT_PARTS
+        checkParts()
+        val parts = nParts
+        val cached = arrayOfNulls<OrtSession>(parts)
+        var budget = parts
         var guidedSteps = 0
         /** The session for part i and whether it must be closed after use. */
         fun session(i: Int): Pair<OrtSession, Boolean> {
             cached[i]?.let { return it to false }
-            val need = partMb("sg_dit${i}")
+            val need = partMb(g("dit${i}"))
             // Each loaded part also takes its size in RAM, and Android kills the app when free
             // memory runs low: drop kept parts until this one fits with a margin.
             while (freeMb() - need < MIN_FREE_MB && cached.any { it != null }) {
                 val j = cached.indexOfLast { it != null }
                 cached[j]!!.close(); cached[j] = null
                 budget = minOf(budget, cached.count { it != null } + 1)
-                CrashLog.log("TripoSG: RAM low (${freeMb()} MB free), unloaded part ${j}, keeping ${budget - 1}")
+                CrashLog.log("${tag}: RAM low (${freeMb()} MB free), unloaded part ${j}, keeping ${budget - 1}")
             }
             while (true) {
                 val open = cached.count { it != null }
                 val roomy = freeMb() - need >= KEEP_FREE_MB
                 try {
-                    val s = open("sg_dit${i}")
+                    val s = open(g("dit${i}"))
                     // Keep it if there is room, leaving one slot for the parts loaded per step.
-                    val keep = roomy && (open < budget - 1 || (budget == DIT_PARTS && open < budget))
+                    val keep = roomy && (open < budget - 1 || (budget == parts && open < budget))
                     if (!keep && budget > open + 1) {
                         budget = open + 1
-                        CrashLog.log("TripoSG: keeping ${open} parts loaded (${freeMb()} MB RAM free), the rest per step")
+                        CrashLog.log("${tag}: keeping ${open} parts loaded (${freeMb()} MB RAM free), the rest per step")
                     }
                     return if (keep) { cached[i] = s; s to false } else s to true
                 } catch (e: Throwable) {
                     if (open == 0) throw e
                     budget = open
-                    CrashLog.log("TripoSG: NPU full with ${open} parts loaded, keeping ${budget - 1}")
+                    CrashLog.log("${tag}: NPU full with ${open} parts loaded, keeping ${budget - 1}")
                     for (j in cached.indices.reversed()) if (cached[j] != null && cached.count { it != null } > budget - 1) {
                         cached[j]!!.close(); cached[j] = null
                     }
@@ -376,11 +424,13 @@ class SgEngine(private val context: Context) : AutoCloseable {
                         val guided = !guidanceInterval || sig[i] in c.guidanceInterval.first..c.guidanceInterval.second
                         if (guided) guidedSteps++
                         val v = tensor(lat.copyOf(), 1, c.tokens.toLong(), c.channels.toLong()).use { latT ->
-                            tensor(timestepEmbedding(sig[i] * 1000).copyOf(c.width), 1, c.width.toLong()).use { tembT ->
-                                runDitSingle(::session, latT, tembT, if (guided) listOf(uncondT, condT) else listOf(condT))
+                            tensor(timestepEmbedding(sig[i] * c.timestepScale).copyOf(c.width), 1, c.width.toLong()).use { tembT ->
+                                val extra = extraFeeds(sig[i], 1)
+                                try { runDitSingle(::session, latT, tembT, if (guided) listOf(uncondT, condT) else listOf(condT), extra) }
+                                finally { extra.values.forEach { it.close() } }
                             }
                         }
-                        val dt = (sig[i] - sig[i + 1]).toFloat()
+                        val dt = (sig[i] - sig[i + 1]).toFloat() * c.velocitySign
                         if (guided) {
                             val (vu, vc) = v
                             for (k in 0 until n) lat[k] += dt * (vu[k] + c.guidance * (vc[k] - vu[k]))
@@ -388,9 +438,9 @@ class SgEngine(private val context: Context) : AutoCloseable {
                             val vc = v[0]
                             for (k in 0 until n) lat[k] += dt * vc[k]
                         }
-                        if (i == 0) CrashLog.log("TripoSG step 1 velocity ${stats(v.last())}")
-                        if (i == 0) CrashLog.log("TripoSG step 1 in %.2fs, %d of %d parts kept loaded".format(
-                            (System.nanoTime() - t0) / 1e9, cached.count { it != null }, DIT_PARTS))
+                        if (i == 0) CrashLog.log("${tag} step 1 velocity ${stats(v.last())}")
+                        if (i == 0) CrashLog.log("${tag} step 1 in %.2fs, %d of %d parts kept loaded".format(
+                            (System.nanoTime() - t0) / 1e9, cached.count { it != null }, parts))
                         progress(Stage.DENOISE, (i + 1f) / steps)
                     }
                 }
@@ -398,19 +448,19 @@ class SgEngine(private val context: Context) : AutoCloseable {
         } finally {
             cached.forEach { it?.close() }
         }
-        CrashLog.log("TripoSG: guidance on ${guidedSteps} of ${steps} steps")
+        CrashLog.log("${tag}: guidance on ${guidedSteps} of ${steps} steps")
         return lat
     }
 
     /** One DiT evaluation per condition, part by part; each part runs all conditions while loaded. */
     private fun runDitSingle(session: (Int) -> Pair<OrtSession, Boolean>, latT: OnnxTensor, tembT: OnnxTensor,
-                             conds: List<OnnxTensor>): List<FloatArray> {
+                             conds: List<OnnxTensor>, extra: Map<String, OnnxTensor> = emptyMap()): List<FloatArray> {
         val results = ArrayList<OrtSession.Result>()
         val named = conds.map { HashMap<String, OnnxTensor>() }
         val hidden = arrayOfNulls<OnnxTensor>(conds.size)
         val out = arrayOfNulls<FloatArray>(conds.size)
         try {
-            for (i in 0 until DIT_PARTS) {
+            for (i in 0 until nParts) {
                 val (sess, temporary) = session(i)
                 try {
                     val (inputs, outputs) = config.parts[i]
@@ -421,10 +471,10 @@ class SgEngine(private val context: Context) : AutoCloseable {
                             "temb" -> tembT
                             "cond" -> conds[b]
                             "hidden_in" -> hidden[b] ?: throw IllegalStateException("no hidden state for part ${i}")
-                            else -> named[b][name] ?: throw IllegalStateException("missing ${name} for part ${i}")
+                            else -> named[b][name] ?: extra[name] ?: throw IllegalStateException("missing ${name} for part ${i}")
                         }
                         val r = sess.run(feeds)
-                        if (i == DIT_PARTS - 1) { out[b] = r.use { it.floats() }; continue }
+                        if (i == nParts - 1) { out[b] = r.use { it.floats() }; continue }
                         // Outputs are ORT-owned CPU buffers, independent of the session, so they stay
                         // valid after a per-step part is closed (copying them ran out of Java heap).
                         results += r
@@ -446,7 +496,8 @@ class SgEngine(private val context: Context) : AutoCloseable {
      * One DiT evaluation through the parts in order. Each part's outputs stay open until the end
      * (U-Net skips made early are consumed by late parts), and are fed by name.
      */
-    private fun runDit(s: List<OrtSession>, latT: OnnxTensor, tembT: OnnxTensor, condT: OnnxTensor): FloatArray {
+    private fun runDit(s: List<OrtSession>, latT: OnnxTensor, tembT: OnnxTensor, condT: OnnxTensor,
+                       extra: Map<String, OnnxTensor> = emptyMap()): FloatArray {
         val results = ArrayList<OrtSession.Result>()
         try {
             val named = HashMap<String, OnnxTensor>()
@@ -459,7 +510,7 @@ class SgEngine(private val context: Context) : AutoCloseable {
                     "temb" -> tembT
                     "cond" -> condT
                     "hidden_in" -> hidden ?: throw IllegalStateException("no hidden state for part ${i}")
-                    else -> named[name] ?: throw IllegalStateException("missing ${name} for part ${i}")
+                    else -> named[name] ?: extra[name] ?: throw IllegalStateException("missing ${name} for part ${i}")
                 }
                 val r = sess.run(feeds)
                 if (i == s.size - 1) return r.use { it.floats() }
@@ -477,10 +528,11 @@ class SgEngine(private val context: Context) : AutoCloseable {
     /** Occupancy logits on a (res+1)³ grid over [-bounds, bounds]³, positive inside. */
     private fun field(latents: FloatArray, progress: (Stage, Float) -> Unit, cancelled: () -> Boolean): FloatArray {
         val c = config
-        val kv = open("sg_vae_kv").use { s ->
-            tensor(latents, 1, c.tokens.toLong(), c.channels.toLong()).use { t -> s.run(mapOf("latents" to t)).use { it.floats() } }
+        val scaled = if (c.latentScale == 1f) latents else FloatArray(latents.size) { latents[it] / c.latentScale }
+        val kv = open(g("vae_kv")).use { s ->
+            tensor(scaled, 1, c.tokens.toLong(), c.channels.toLong()).use { t -> s.run(mapOf("latents" to t)).use { it.floats() } }
         }
-        open("sg_vae_query").use { s ->
+        open(g("vae_query")).use { s ->
             tensor(kv, 1, c.tokens.toLong(), (kv.size / c.tokens).toLong()).use { kvT ->
                 val dim = 3 * (2 * c.freqs + 1)
                 // Two buffers: the next chunk's points are embedded on the CPU while the NPU runs this one.
@@ -518,7 +570,8 @@ class SgEngine(private val context: Context) : AutoCloseable {
                         waitNs += t1 - t0; runNs += System.nanoTime() - t1; chunks++
                         // The exported decoder is positive outside: a mug came out 83% "inside" (a
                         // closed box around it). Flipped so that inside is > 0 for SurfaceNets.
-                        for (q in 0 until m) out[idx[start + q]] = -logits[q]
+                        if (c.insidePositive) for (q in 0 until m) out[idx[start + q]] = logits[q]
+                        else for (q in 0 until m) out[idx[start + q]] = -logits[q]
                         start += m; done += m; cur = 1 - cur
                         // Each level's size is known only when it starts: never let the bar go back.
                         shown = maxOf(shown, (done.toFloat() / total.coerceAtLeast(1)).coerceAtMost(0.99f))
@@ -549,7 +602,7 @@ class SgEngine(private val context: Context) : AutoCloseable {
                         query(r2, idx, idx.size, fine)
                         vals = fine; r = r2; g = g2
                     }
-                    CrashLog.log("TripoSG field: query points per level ${counts}, ${chunks} chunks: NPU %.1fs, ".format(runNs / 1e9) +
+                    CrashLog.log("${tag} field: query points per level ${counts}, ${chunks} chunks: NPU %.1fs, ".format(runNs / 1e9) +
                         "embedding %.1fs (waited %.1fs)".format(embedNs / 1e9, waitNs / 1e9))
                     // Outer layer counts as outside, so the surface is always closed.
                     for (i in 0 until g) for (j in 0 until g) for (k in 0 until g)

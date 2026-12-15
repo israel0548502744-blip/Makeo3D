@@ -89,7 +89,19 @@ class MainActivity : ComponentActivity() {
                 Settings.acceptTerms(this); com.triposr.mobile.ui.Tour.finish(this, stay = true)
                 StressTest.seed(it)
             }
-            intent.getIntExtra("qa_stress", 0).takeIf { it > 0 }?.let { StressTest.start(it) { r -> CrashLog.log("QA stress result: ${r}") } }
+            // "model" (triposr, triposg, hunyuan_mini, sf3d): the stress test first makes a model with that
+            // engine and logs "QA bench: engine=… backend=… stages…"; alone, it only makes that model.
+            // "qa_adopt": take model files pushed into the models folder with adb as installed.
+            val model = intent.getStringExtra("model")?.let { id ->
+                Generator.byId(id).also { if (it == null) CrashLog.log("QA bench: unknown model \"${id}\"") }
+            }
+            if (model != null && intent.getBooleanExtra("qa_adopt", false)) ModelStore.adoptLocal(this, model.pack)
+            val rounds = intent.getIntExtra("qa_stress", 0)
+            if (rounds > 0) StressTest.start(rounds, model) { r -> CrashLog.log("QA stress result: ${r}") }
+            else if (model != null) {
+                Settings.acceptTerms(this); com.triposr.mobile.ui.Tour.finish(this, stay = true)
+                StressTest.benchmark(listOf(model)) { r -> CrashLog.log("QA bench result: ${r}") }
+            }
         }
         when (intent?.action) {
             Intent.ACTION_SEND -> {

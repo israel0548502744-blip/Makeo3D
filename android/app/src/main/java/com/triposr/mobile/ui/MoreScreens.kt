@@ -834,6 +834,8 @@ fun SettingsScreen() {
                 NavRow(Icons.Rounded.Memory, tr("מודלים ומעבדים"), tr("הורדה, מחיקה ובדיקת NPU/GPU")) { AppState.navigateRoot(Screen.Models) }
             }
             Section(Modifier.enter(1), title = tr("ברירות מחדל ליצירה")) {
+                NavRow(Icons.Rounded.Memory, tr("מודל"), remember { Settings.generator(ctx).displayName }) { AppState.navigateRoot(Screen.Models) }
+                RowDivider()
                 Text(tr("מעבד"), color = C.Sub, fontSize = 13.sp)
                 BackendPicker(backend) { backend = it; Settings.setBackendChoice(ctx, it) }
                 Text(tr("רמת פירוט"), color = C.Sub, fontSize = 13.sp)
@@ -913,6 +915,25 @@ fun DiagnosticsScreen() {
                 if (st.running) SoftButton(tr("עצור בדיקה"), Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = C.Red) { st.stop() }
                 else GradientButton(tr("הרץ בדיקת עומס ({0} פרויקטים)", AppState.projects.size), Modifier.fillMaxWidth(), Icons.Rounded.Refresh) {
                     st.start(3) { tick++ }
+                }
+            }
+            Section(title = tr("השוואת מודלים")) {
+                Text(tr("יוצר מודל מאותה תמונה (של הפרויקט האחרון) עם כל מודל מותקן, ורושם איזה מעבד רץ בפועל ") +
+                    tr("וכמה זמן לקח כל שלב. התוצאות נשמרות גם בדוח המלא."), color = C.Sub, fontSize = 13.sp)
+                val st = com.triposr.mobile.StressTest
+                val installed = remember(tick) { com.triposr.mobile.Generator.available(ctx) }
+                if (!st.running) GradientButton(tr("השווה {0} מודלים מותקנים", installed.size), Modifier.fillMaxWidth(), Icons.Rounded.Refresh,
+                    enabled = installed.isNotEmpty() && !AppState.isRunning) {
+                    st.benchmark(installed) { tick++ }
+                }
+                val runs = remember(tick, st.running) { com.triposr.mobile.Engines.recentRuns(ctx) }
+                if (runs.isNotEmpty()) androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                    SelectionContainer {
+                        Text(runs.asReversed().joinToString("\n"), color = C.Sub, fontSize = 10.sp, fontFamily = FontFamily.Monospace,
+                            lineHeight = 13.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .background(C.Bg).padding(10.dp))
+                    }
                 }
             }
             Section(title = if (problems.isEmpty()) null else tr("תקלות שזוהו ({0})", problems.size)) {
