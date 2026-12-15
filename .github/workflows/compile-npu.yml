@@ -6,9 +6,7 @@ name: Compile models for the NPU
 on:
   workflow_dispatch:
   push:
-    # Not from the experimental model-swap branch: these upload --clobber into the model releases
-    # the installed app downloads (run them there by hand if that is really meant).
-    branches: ["**", "!sculpzy-model-swap"]
+    branches: ["**"]
     paths: ["convert/compile_npu.py", ".github/workflows/compile-npu.yml"]
 
 permissions:

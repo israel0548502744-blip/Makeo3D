@@ -5,9 +5,7 @@ name: Export TripoSR models
 on:
   workflow_dispatch:
   push:
-    # Not from the experimental model-swap branch: these upload --clobber into the model releases
-    # the installed app downloads (run them there by hand if that is really meant).
-    branches: ["**", "!sculpzy-model-swap"]
+    branches: ["**"]
     paths: ["convert/export_onnx.py", "convert/requirements.txt", ".github/workflows/build-models.yml"]
 
 permissions:
