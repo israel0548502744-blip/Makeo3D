@@ -38,7 +38,7 @@ jobs:
           set -euo pipefail
           [ -n "$PUBLIC_TOKEN" ] || { echo "PUBLIC_REPO_TOKEN secret is missing"; exit 1; }
           if [ -n "${INPUT_TAG:-}" ]; then tags="$INPUT_TAG"; else tags=$(grep -v '^\s*#' .github/qa/public_packs.txt | tr -d ' \r' | grep . || true); fi
-          mkdir -p /mnt/copy && sudo chown $USER /mnt/copy 2>/dev/null || true
+          W="$RUNNER_TEMP/copy"; mkdir -p "$W"
           for tag in $tags; do
             echo "== $tag"
             gh api "repos/$SRC/releases/tags/$tag" > src.json
@@ -52,10 +52,10 @@ jobs:
             while IFS=$'\t' read -r name size; do
               if grep -qxF "$name"$'\t'"$size" dst.tsv; then echo "skip $name"; continue; fi
               echo "copy $name ($((size / 1048576)) MB)"
-              rm -f "/mnt/copy/$name"
-              gh release download "$tag" -R "$SRC" -p "$name" -D /mnt/copy
-              GH_TOKEN=$PUBLIC_TOKEN gh release upload "$tag" -R "$DST" "/mnt/copy/$name" --clobber
-              rm -f "/mnt/copy/$name"
+              rm -f "$W/$name"
+              gh release download "$tag" -R "$SRC" -p "$name" -D "$W"
+              GH_TOKEN=$PUBLIC_TOKEN gh release upload "$tag" -R "$DST" "$W/$name" --clobber
+              rm -f "$W/$name"
             done < src.tsv
             echo "$tag: $(wc -l < src.tsv) assets in the source release"
           done
