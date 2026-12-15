@@ -51,6 +51,11 @@ object StressTest {
                         delay(3000)
                         while (AppState.screen == Screen.Result && AppState.back()) delay(100)
                     }
+                    // What a collection gives back was only waiting for Java; what stays is a real leak.
+                    delay(1000)
+                    withContext(Dispatchers.IO) { System.gc(); System.runFinalization(); System.gc() }
+                    delay(1000)
+                    CrashLog.log("STRESS round ${r} after GC: ${memFull()}")
                 }
                 System.gc()
                 delay(1500)

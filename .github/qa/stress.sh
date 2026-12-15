@@ -11,6 +11,9 @@ note() { echo "$*" | tee -a "$OUT/summary.txt"; }
 
 adb install -r -g "${APK:-android/app/build/outputs/apk/github/debug/app-github-debug.apk}" || { note "FAIL: install"; exit 0; }
 adb logcat -b all -c
+adb root >/dev/null 2>&1; sleep 3
+# Let the freshly booted emulator settle, so its own start-up load is not blamed on the app.
+sleep 60
 
 wait_log() { # pattern timeout-seconds
   for _ in $(seq "$2"); do
@@ -26,6 +29,10 @@ check_crash() { # stage: the crash buffer, ANRs, and any death of the app during
   : > "$OUT/crash_$1.txt"
   grep -q "$PKG" "$OUT/crashbuf_$1.txt" && cat "$OUT/crashbuf_$1.txt" >> "$OUT/crash_$1.txt"
   grep -E "ANR in $PKG|Process $PKG \(pid [0-9]+\) has died|lowmemorykiller.*$PKG|lmkd.*$PKG" "$OUT/logcat_$1.txt" >> "$OUT/crash_$1.txt"
+  if grep -q "ANR in $PKG" "$OUT/crash_$1.txt"; then
+    mkdir -p "$OUT/anr_$1"; for f in $(adb shell ls /data/anr/ 2>/dev/null); do adb shell cat "/data/anr/$f" > "$OUT/anr_$1/$f" 2>/dev/null; done
+    adb shell rm -f "/data/anr/*" 2>/dev/null
+  fi
   if [ -s "$OUT/crash_$1.txt" ]; then
     note "FAIL [$1]: crash, ANR or the app died"; head -60 "$OUT/crash_$1.txt" | tee -a "$OUT/summary.txt"; fails=$((fails+1))
     note "last actions:"; grep "TripoSR" "$OUT/logcat_$1.txt" | tail -25 >> "$OUT/summary.txt"
