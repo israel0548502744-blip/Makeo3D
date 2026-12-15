@@ -281,7 +281,21 @@ private fun ProcessorPanel() {
 fun rememberThumb(p: Project): android.graphics.Bitmap? {
     val ctx = LocalContext.current
     val tick = AppState.renders
-    return remember(p.id, p.triangles, tick) { p.render(ctx) ?: p.thumb(ctx) }
+    // Keyed on this project's own picture, so drawing another project's picture reloads nothing.
+    val key = remember(p.id, p.triangles, tick) {
+        val f = java.io.File(p.dir(ctx), "render.png")
+        "${p.id}:${p.triangles}:${if (f.exists()) f.lastModified() else 0}"
+    }
+    // Decoded off the main thread: a list of cards decoding PNGs while drawing froze the app (ANR).
+    return androidx.compose.runtime.produceState(thumbCache.get(key), key) {
+        if (value == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { p.render(ctx) ?: p.thumb(ctx) }.getOrNull()?.also { thumbCache.put(key, it) }
+        }
+    }.value
+}
+
+private val thumbCache = object : android.util.LruCache<String, android.graphics.Bitmap>(24 * 1024) {
+    override fun sizeOf(key: String, value: android.graphics.Bitmap) = value.byteCount / 1024
 }
 
 /** A project card: the model on a faint floor, its name, what it is and how detailed. */
