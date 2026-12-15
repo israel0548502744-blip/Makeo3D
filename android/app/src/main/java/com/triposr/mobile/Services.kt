@@ -122,28 +122,87 @@ enum class Quality(val label: String, val resolution: Int, val hint: String) {
     MAX(tr("מקסימלית"), 320, tr("משטח חלק יותר, פי 2 זמן. מומלץ עם NPU/GPU")),
 }
 
-/** The image-to-3D models the user can choose from; each needs its pack downloaded. */
-enum class Generator(val label: String, val hint: String, val stages: List<Stage>) {
-    TRIPOSR("TripoSR", tr("מהיר, עם צבעים וטקסטורה"),
+/** How a model turns the picture into a shape; the models of one family share one pipeline. */
+enum class Family {
+    /** Image encoder to a triplane, then a field sampled at points ([TripoEngine]). Any processor. */
+    TRIPLANE,
+    /** Image features, a DiT denoising shape tokens, then a VAE occupancy field ([SgEngine]). NPU only. */
+    DIFFUSION,
+}
+
+/**
+ * The image-to-3D models (the engine registry, see Engines.kt); each needs its pack downloaded.
+ * [id] is the stable engine id (intent extra "model", reports); projects store [name] as their kind.
+ */
+enum class Generator(
+    val id: String,
+    val label: String,
+    val hint: String,
+    val family: Family,
+    /** The weights' license, shown next to the model. */
+    val license: String,
+    /** Added for comparison and not yet checked on the phone: marked so, and only in test builds. */
+    val experimental: Boolean,
+    val stages: List<Stage>,
+) {
+    TRIPOSR("triposr", "TripoSR", tr("מהיר, עם צבעים וטקסטורה"), Family.TRIPLANE, "MIT · Tripo AI, Stability AI", false,
         listOf(Stage.LOAD, Stage.SEGMENT, Stage.ENCODE, Stage.FIELD, Stage.SURFACE, Stage.COLOR, Stage.TEXTURE)),
-    TRIPOSG("TripoSG", tr("צורה מדויקת יותר, צבעים מהתמונה. NPU בלבד"),
-        listOf(Stage.SEGMENT, Stage.ENCODE, Stage.DENOISE, Stage.FIELD, Stage.SURFACE, Stage.COLOR, Stage.TEXTURE));
+    TRIPOSG("triposg", "TripoSG", tr("צורה מדויקת יותר, צבעים מהתמונה. NPU בלבד"), Family.DIFFUSION, "MIT · VAST-AI-Research", false,
+        listOf(Stage.SEGMENT, Stage.ENCODE, Stage.DENOISE, Stage.FIELD, Stage.SURFACE, Stage.COLOR, Stage.TEXTURE)),
+    HUNYUAN_MINI("hunyuan_mini", "Hunyuan3D-2mini", tr("ניסיוני: צורה מדויקת ממודל קטן של Tencent, צבעים מהתמונה. NPU בלבד"),
+        Family.DIFFUSION, "Tencent Hunyuan 3D 2.0 Community License", true,
+        listOf(Stage.SEGMENT, Stage.ENCODE, Stage.DENOISE, Stage.FIELD, Stage.SURFACE, Stage.COLOR, Stage.TEXTURE)),
+    SF3D("sf3d", "Stable Fast 3D", tr("ניסיוני: מהיר, עם צבעים, של Stability AI"), Family.TRIPLANE,
+        "Stability AI Community License", true,
+        listOf(Stage.LOAD, Stage.SEGMENT, Stage.ENCODE, Stage.FIELD, Stage.SURFACE, Stage.COLOR, Stage.TEXTURE));
 
     val pack: Pack get() = when (this) {
         TRIPOSR -> ModelStore.MAIN
         TRIPOSG -> ModelStore.TRIPOSG
+        HUNYUAN_MINI -> ModelStore.HUNYUAN_MINI
+        SF3D -> ModelStore.SF3D
     }
 
-    fun ready(ctx: Context) = ModelStore.isReady(ctx, pack)
+    /** Runs only on the NPU, with graphs compiled for this chip. */
+    val npuOnly: Boolean get() = family == Family.DIFFUSION
+
+    /** The name with the "experimental" mark where it applies. */
+    val displayName: String get() = if (experimental) tr("{0} · ניסיוני", label) else label
+
+    /** Installed and usable in this build. */
+    fun ready(ctx: Context) = (!experimental || !BuildConfig.STORE) && ModelStore.isReady(ctx, pack)
+
+    /** Worth showing on this phone (to download or use): the right chip, and a region its license allows. */
+    fun offered(ctx: Context): Boolean = when {
+        experimental && BuildConfig.STORE -> false
+        npuOnly && NpuPack.chip() == null -> false
+        // Tencent's license (which TripoSG's code partly follows) excludes these regions.
+        npuOnly && !Region.triposgAllowed(ctx) -> ModelStore.isReady(ctx, pack)
+        else -> true
+    }
 
     companion object {
         fun available(ctx: Context) = entries.filter { it.ready(ctx) }
+        /** By engine id ("triposr", "triposg", "hunyuan_mini", "sf3d"), any case. */
+        fun byId(id: String?): Generator? = id?.trim()?.let { v -> entries.firstOrNull { it.id.equals(v, ignoreCase = true) || it.name.equals(v, ignoreCase = true) } }
+        /** The model a project was made with (its kind), or null for prints and sculpts. */
+        fun ofKind(kind: String): Generator? = entries.firstOrNull { it.name == kind }
     }
 }
 
 /** A set of files downloaded together from the models release. */
 class Pack(val key: String, val title: String, val tag: String = ModelStore.RELEASE_TAG, val reuse: Pack? = null,
-           val files: () -> List<String>)
+           /**
+            * For model packs added later, whose file list the app does not fix: picks the pack's files among
+            * the release's assets when the download starts; the list is kept with the pack (ModelStore).
+            */
+           val match: ((String) -> Boolean)? = null,
+           private val fixed: () -> List<String>) {
+    /** A [match] pack's files as listed when its download started; null until read back. */
+    @Volatile var listed: List<String>? = null
+
+    fun files(): List<String> = if (match == null) fixed() else listed.orEmpty()
+}
 
 /**
  * The TripoSR ONNX models (~1.7 GB) are not inside the APK. They are published once as a
@@ -172,6 +231,17 @@ object ModelStore {
         NpuPack.chip()?.let { SgEngine.files(it) } ?: emptyList()
     }
 
+    /**
+     * Models added for comparison (experimental). A pack is every asset of its release named
+     * "<engine id>_…": files without "_ctx" (config, ONNX models) on any phone, and NPU graphs
+     * ("…_<chip>_ctx.onnx" / "…_<chip>_ctx_qnn.bin") only for this phone's chip.
+     */
+    private fun prefixed(prefix: String): (String) -> Boolean = { n ->
+        n.startsWith("${prefix}_") && ("_ctx" !in n || NpuPack.chip()?.let { "_${it}_ctx" in n } == true)
+    }
+    val HUNYUAN_MINI = Pack("hunyuan_mini", tr("Hunyuan3D-2mini — ניסיוני"), "hunyuan-mini-v1", match = prefixed("hunyuan_mini")) { emptyList() }
+    val SF3D = Pack("sf3d", tr("Stable Fast 3D — ניסיוני"), "sf3d-v1", match = prefixed("sf3d")) { emptyList() }
+
     sealed interface Status {
         data object Missing : Status
         /** [waitingForWifi]: paused until the phone is on Wi-Fi (see [Settings.wifiOnly]). */
@@ -184,12 +254,47 @@ object ModelStore {
     private fun dir(ctx: Context) = ctx.getExternalFilesDir("models")!!
     fun file(ctx: Context, name: String) = File(dir(ctx), name)
 
+    /** Reads a [Pack.match] pack's file list back from its prefs (once per process). */
+    private fun known(ctx: Context, pack: Pack) {
+        if (pack.match == null || pack.listed != null) return
+        pack.listed = prefs(ctx, pack).getString("files", null)?.split('\n')?.filter { it.isNotBlank() } ?: emptyList()
+    }
+
+    private fun setListed(ctx: Context, pack: Pack, names: List<String>) {
+        pack.listed = names
+        prefs(ctx, pack).edit().putString("files", names.joinToString("\n")).apply()
+    }
+
+    /** A [Pack.match] pack's files among a release's asset names; null for packs with a fixed list. */
+    private fun matching(pack: Pack, names: Collection<String>): List<String>? = pack.match?.let { m -> names.filter(m).sorted() }
+
+    /**
+     * Test builds (CI emulator): takes a pack whose files were pushed into the models folder with
+     * adb as installed, recording their sizes. Returns false when a file is missing or empty.
+     */
+    fun adoptLocal(ctx: Context, pack: Pack): Boolean {
+        known(ctx, pack)
+        val names = matching(pack, dir(ctx).list()?.toList().orEmpty()) ?: pack.files()
+        if (names.isEmpty() || names.any { file(ctx, it).length() <= 0 }) {
+            CrashLog.log("QA: ${pack.key} not adopted, files missing (${names.size} found)")
+            return false
+        }
+        if (pack.match != null) setListed(ctx, pack, names)
+        val edit = prefs(ctx, pack).edit()
+        names.forEach { edit.putLong("size_${it}", file(ctx, it).length()).remove("id_${it}") }
+        edit.putBoolean("complete", true).apply()
+        CrashLog.log("QA: adopted ${pack.key} from ${names.size} local files")
+        return true
+    }
+
     /**
      * Ready only after DownloadManager reported success. File size alone is not enough:
      * DownloadManager pre-allocates the full file size before the download finishes.
      */
-    fun isReady(ctx: Context, pack: Pack = MAIN) =
-        pack.files().isNotEmpty() && prefs(ctx, pack).getBoolean("complete", false) && sizesMatch(ctx, pack)
+    fun isReady(ctx: Context, pack: Pack = MAIN): Boolean {
+        known(ctx, pack)
+        return pack.files().isNotEmpty() && prefs(ctx, pack).getBoolean("complete", false) && sizesMatch(ctx, pack)
+    }
 
     private fun sizesMatch(ctx: Context, pack: Pack) = pack.files().all { name ->
         val f = file(ctx, name)
@@ -199,9 +304,10 @@ object ModelStore {
     /** Total size of the pack in the release, or null if the release doesn't have all its files. */
     suspend fun availableSize(pack: Pack): Long? {
         val assets = runCatching { githubJson("releases/tags/${pack.tag}").assets().associateBy { it.name } }
-            .onFailure { if (it !is kotlinx.coroutines.CancellationException) Health.report(tr("הורדת מודלים"), tr("{0}: לא הצלחתי לקרוא את רשימת הקבצים: {1}", pack.title, it), Health.Level.WARNING) }
+            // Experimental packs may not be published yet: that is not a problem worth reporting.
+            .onFailure { if (it !is kotlinx.coroutines.CancellationException && pack.match == null) Health.report(tr("הורדת מודלים"), tr("{0}: לא הצלחתי לקרוא את רשימת הקבצים: {1}", pack.title, it), Health.Level.WARNING) }
             .getOrThrow()
-        val files = pack.files()
+        val files = matching(pack, assets.keys) ?: pack.files()
         val missing = files.filter { it !in assets }
         if (files.isEmpty() || missing.isNotEmpty()) {
             CrashLog.log("${pack.key}: not available (${if (files.isEmpty()) "no chip" else "missing ${missing.joinToString()}"})")
@@ -223,7 +329,11 @@ object ModelStore {
         CrashLog.log("Download start: ${pack.key} (${pack.tag}), mobile data ${if (mobile) "allowed" else "no"}")
         val assets = try { githubJson("releases/tags/${pack.tag}").assets().associateBy { it.name } }
             catch (e: java.io.IOException) { throw UserError(tr("אין חיבור לאינטרנט. התחבר ונסה שוב.")) }
-        val needed = pack.files().filter { !reusable(ctx, pack, it, assets[it]?.size) }.sumOf { assets[it]?.size ?: 0L }
+        known(ctx, pack)
+        val listed = matching(pack, assets.keys)
+        if (listed != null && listed.isEmpty()) throw UserError(tr("החבילה עוד לא פורסמה לטלפון הזה"))
+        val files = listed ?: pack.files()
+        val needed = files.filter { !reusable(ctx, pack, it, assets[it]?.size) }.sumOf { assets[it]?.size ?: 0L }
         val free = android.os.StatFs(dir(ctx).path).availableBytes
         val margin = 300L shl 20  // room left for the app and the phone afterwards
         if (needed + margin > free) {
@@ -232,9 +342,10 @@ object ModelStore {
         }
         val dm = ctx.getSystemService(DownloadManager::class.java)
         cancel(ctx, pack)
+        if (listed != null) setListed(ctx, pack, listed)
         val edit = prefs(ctx, pack).edit()
         var kept = 0
-        for (name in pack.files()) {
+        for (name in files) {
             val asset = assets[name] ?: throw IllegalStateException("${name} missing from release ${pack.tag}")
             if (reusable(ctx, pack, name, asset.size)) {
                 edit.putLong("size_${name}", asset.size).remove("id_${name}")
@@ -250,8 +361,8 @@ object ModelStore {
                 .setAllowedOverMetered(mobile)
             edit.putLong("size_${name}", asset.size).putLong("id_${name}", dm.enqueue(req))
         }
-        edit.putBoolean("complete", kept == pack.files().size).apply()
-        CrashLog.log("Download ${pack.key} started: ${pack.files().sumOf { assets[it]?.size ?: 0 } shr 20} MB, ${kept} files kept from ${pack.reuse?.key}")
+        edit.putBoolean("complete", kept == files.size).apply()
+        CrashLog.log("Download ${pack.key} started: ${files.sumOf { assets[it]?.size ?: 0 } shr 20} MB, ${kept} files kept from ${pack.reuse?.key}")
     }
 
     /** What went wrong, and what to do about it, from DownloadManager's reason code. */
@@ -272,6 +383,7 @@ object ModelStore {
 
     fun status(ctx: Context, pack: Pack = MAIN): Status {
         if (isReady(ctx, pack)) return Status.Ready
+        known(ctx, pack)
         val files = pack.files()
         val dm = ctx.getSystemService(DownloadManager::class.java)
         val ids = files.map { prefs(ctx, pack).getLong("id_${it}", -1) }.filter { it >= 0 }
@@ -331,6 +443,11 @@ object ModelStore {
                 found[c.getString(1)] = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0)) to c.getLong(2)
             }
         }
+        known(ctx, pack)
+        matching(pack, expected?.keys ?: found.keys)?.let { names ->
+            if (names.isEmpty()) return@withContext listOf(tr("אין בתיקייה קבצים של החבילה"))
+            setListed(ctx, pack, names)
+        }
         val keep = pack.files().filter { it !in found && reusable(ctx, pack, it, expected?.get(it)) }.toSet()
         val bad = pack.files().filter { name ->
             if (name in keep) return@filter false
@@ -361,6 +478,7 @@ object ModelStore {
     }
 
     fun cancel(ctx: Context, pack: Pack = MAIN) {
+        known(ctx, pack)
         val dm = ctx.getSystemService(DownloadManager::class.java)
         val ready = isReady(ctx, pack)
         val edit = prefs(ctx, pack).edit()
@@ -378,12 +496,17 @@ object ModelStore {
         pack.files().forEach { file(ctx, it).delete() }
         if (pack === MAIN) ctx.filesDir.listFiles { f -> f.name.endsWith("_qnn_ctx.onnx") }?.forEach { it.delete() }
         prefs(ctx, pack).edit().clear().apply()
+        if (pack.match != null) pack.listed = emptyList()
     }
 
-    fun sizeOnDisk(ctx: Context, pack: Pack = MAIN) = pack.files().sumOf { file(ctx, it).length() }
+    fun sizeOnDisk(ctx: Context, pack: Pack = MAIN): Long {
+        known(ctx, pack)
+        return pack.files().sumOf { file(ctx, it).length() }
+    }
 
     fun describe(ctx: Context) = buildString {
-        for (pack in listOf(MAIN, NPU, TRIPOSG) + Extras.all.map { it.pack }) {
+        for (pack in listOf(MAIN, NPU, TRIPOSG, HUNYUAN_MINI, SF3D) + Extras.all.map { it.pack }) {
+            known(ctx, pack)
             append("${pack.key}: ${if (isReady(ctx, pack)) "ready" else "not ready"}")
             pack.files().forEach { append(", ${it}=${file(ctx, it).length() shr 20}MB/${prefs(ctx, pack).getLong("size_${it}", -1) shr 20}MB") }
             append("; ")

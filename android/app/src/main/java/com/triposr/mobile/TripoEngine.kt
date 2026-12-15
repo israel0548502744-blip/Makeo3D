@@ -4,6 +4,7 @@ import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.content.Context
+import org.json.JSONObject
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -30,11 +31,80 @@ enum class Stage(val label: String, val weight: Float) {
 }
 
 /**
+ * What differs between triplane models exported like TripoSR (an encoder from the picture to
+ * scene codes, and a decoder from scene codes and points to density and color): file names,
+ * input size, triplane shape, field scale. The defaults are TripoSR's; other models read theirs
+ * from "<engine id>_config.json" in their pack ([read]).
+ */
+class TriplaneConfig(
+    val encoder: String = TripoEngine.ENCODER,
+    val decoder: String = TripoEngine.DECODER,
+    /** Side of the square RGB input (CHW, 0..1, grey background), before [mean]/[std]. */
+    val imageSize: Int = TripoEngine.IMAGE_SIZE,
+    /** Points per decoder call; must match the export. */
+    val chunk: Int = TripoEngine.CHUNK,
+    val sceneShape: LongArray = longArrayOf(3, 40, 64, 64),
+    /** Half the side of the sampled cube. */
+    val radius: Float = TripoEngine.RADIUS,
+    /** The surface level; null = the user's setting (TripoSR's "thickness" slider). */
+    val densityThreshold: Float? = null,
+    /** The decoder's first output is log density (TripoSR) rather than density. */
+    val logDensity: Boolean = true,
+    /** The model's space is z-up (TripoSR) and is turned y-up for the viewer. */
+    val zUp: Boolean = true,
+    /** Optional per-channel normalisation of the input: (x - mean) / std. */
+    val mean: FloatArray? = null,
+    val std: FloatArray? = null,
+    /** Pre-compiled NPU graphs (encoder, decoder) for this phone, or null when there are none. */
+    val npu: (Context) -> Pair<File, File>? = { c ->
+        if (NpuPack.isReady(c)) NpuPack.encoder(c)!! to NpuPack.decoder(c)!! else null
+    },
+) {
+    companion object {
+        /**
+         * The config of [g]'s pack. Every field is optional; missing ones take TripoSR's value:
+         * encoder, decoder (file names), image_size, query_chunk, scene_codes_shape, radius,
+         * density_threshold, density_output ("log" or "linear"), up_axis ("z" or "y"),
+         * image_mean, image_std. NPU graphs are used when the pack has
+         * "<id>_encoder_<chip>_ctx.onnx" and "<id>_decoder_<chip>_ctx.onnx" (each with its _qnn.bin).
+         */
+        fun read(ctx: Context, g: Generator): TriplaneConfig {
+            val prefix = g.id
+            val o = JSONObject(ModelStore.file(ctx, "${prefix}_config.json").readText())
+            fun floats(k: String) = o.optJSONArray(k)?.let { a -> FloatArray(a.length()) { a.getDouble(it).toFloat() } }
+            val chip = NpuPack.chip()
+            return TriplaneConfig(
+                encoder = o.optString("encoder", "${prefix}_encoder.onnx"),
+                decoder = o.optString("decoder", "${prefix}_decoder.onnx"),
+                imageSize = o.optInt("image_size", TripoEngine.IMAGE_SIZE),
+                chunk = o.optInt("query_chunk", TripoEngine.CHUNK),
+                sceneShape = o.optJSONArray("scene_codes_shape")?.let { a -> LongArray(a.length()) { a.getLong(it) } }
+                    ?: longArrayOf(3, 40, 64, 64),
+                radius = o.optDouble("radius", TripoEngine.RADIUS.toDouble()).toFloat(),
+                densityThreshold = o.optDouble("density_threshold", TripoEngine.DENSITY_THRESHOLD.toDouble()).toFloat(),
+                logDensity = o.optString("density_output", "log") != "linear",
+                zUp = o.optString("up_axis", "z") != "y",
+                mean = floats("image_mean"),
+                std = floats("image_std"),
+                npu = { c ->
+                    chip?.let { ch ->
+                        val names = g.pack.files()
+                        val e = "${prefix}_encoder_${ch}_ctx.onnx"
+                        val d = "${prefix}_decoder_${ch}_ctx.onnx"
+                        if (e in names && d in names) ModelStore.file(c, e) to ModelStore.file(c, d) else null
+                    }
+                },
+            )
+        }
+    }
+}
+
+/**
  * Runs the two TripoSR graphs exported by convert/export_onnx.py with ONNX Runtime.
  * NPU/GPU go through the Qualcomm QNN execution provider; any operator QNN cannot take
  * falls back to the CPU automatically.
  */
-class TripoEngine(private val context: Context) : AutoCloseable {
+class TripoEngine(private val context: Context, val cfg: TriplaneConfig = TriplaneConfig()) : AutoCloseable {
     companion object {
         const val ENCODER = "triposr_encoder.onnx"
         const val DECODER = "triposr_decoder.onnx"
@@ -79,12 +149,12 @@ class TripoEngine(private val context: Context) : AutoCloseable {
                 if (b == Backend.NPU) {
                     // Compiling the 1.6 GB encoder for the NPU on the phone takes too long and too much
                     // memory (the system kills the app), so the NPU only uses the pack compiled in CI.
-                    if (!NpuPack.isReady(context)) throw IllegalStateException("NPU pack not installed")
-                    encoder = npuSession(NpuPack.encoder(context)!!)
-                    decoder = npuSession(NpuPack.decoder(context)!!)
+                    val npu = cfg.npu(context) ?: throw IllegalStateException("NPU pack not installed")
+                    encoder = npuSession(npu.first)
+                    decoder = npuSession(npu.second)
                 } else {
-                    encoder = createSession(ModelStore.file(context, ENCODER), b, "encoder")
-                    decoder = createSession(ModelStore.file(context, DECODER), b, "decoder")
+                    encoder = createSession(ModelStore.file(context, cfg.encoder), b, "encoder")
+                    decoder = createSession(ModelStore.file(context, cfg.decoder), b, "decoder")
                 }
                 encoderBackend = b
                 backend = chain.first()
@@ -109,7 +179,7 @@ class TripoEngine(private val context: Context) : AutoCloseable {
 
     /** image: CHW float RGB in 0..1, 3 x 512 x 512, background already grey. Returns scene codes [3,40,64,64]. */
     fun encode(image: FloatArray): FloatArray {
-        val shape = longArrayOf(1, 3, IMAGE_SIZE.toLong(), IMAGE_SIZE.toLong())
+        val shape = longArrayOf(1, 3, cfg.imageSize.toLong(), cfg.imageSize.toLong())
         OnnxTensor.createTensor(env, FloatBuffer.wrap(image), shape).use { input ->
             encoder!!.run(mapOf("image" to input)).use { out ->
                 val fb = (out[0] as OnnxTensor).floatBuffer
@@ -130,21 +200,22 @@ class TripoEngine(private val context: Context) : AutoCloseable {
         onProgress: (Float) -> Unit,
         cancelled: () -> Boolean,
     ) {
-        val codes = OnnxTensor.createTensor(env, FloatBuffer.wrap(sceneCodes), longArrayOf(3, 40, 64, 64))
-        val pts = ByteBuffer.allocateDirect(CHUNK * 3 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+        val chunk = cfg.chunk
+        val codes = OnnxTensor.createTensor(env, FloatBuffer.wrap(sceneCodes), cfg.sceneShape)
+        val pts = ByteBuffer.allocateDirect(chunk * 3 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
         val p = FloatArray(3)
         codes.use {
             var start = 0
             while (start < count) {
                 if (cancelled()) throw CancellationException()
-                val n = minOf(CHUNK, count - start)
+                val n = minOf(chunk, count - start)
                 pts.clear()
-                for (q in 0 until CHUNK) {
+                for (q in 0 until chunk) {
                     if (q < n) pointAt(start + q, p) else { p[0] = 0f; p[1] = 0f; p[2] = 0f }
                     pts.put(p)
                 }
                 pts.rewind()
-                OnnxTensor.createTensor(env, pts, longArrayOf(CHUNK.toLong(), 3)).use { pt ->
+                OnnxTensor.createTensor(env, pts, longArrayOf(chunk.toLong(), 3)).use { pt ->
                     decoder!!.run(mapOf("scene_codes" to codes, "points" to pt)).use { out ->
                         sink(start, n, (out[0] as OnnxTensor).floatBuffer, (out[1] as OnnxTensor).floatBuffer)
                     }
@@ -186,15 +257,16 @@ class TripoEngine(private val context: Context) : AutoCloseable {
         val codes = timed(Stage.ENCODE) { encode(image) }
 
         val res = resolution
-        val step = 2f * RADIUS / (res - 1)
+        val radius = cfg.radius
+        val step = 2f * radius / (res - 1)
         val field = timed(Stage.FIELD) {
             val field = FloatArray(res * res * res)
-            val iso = ln(densityThreshold)
+            val iso = if (cfg.logDensity) ln(densityThreshold) else densityThreshold
             query(codes, field.size,
                 pointAt = { idx, p ->
-                    p[0] = -RADIUS + (idx / (res * res)) * step
-                    p[1] = -RADIUS + (idx / res % res) * step
-                    p[2] = -RADIUS + (idx % res) * step
+                    p[0] = -radius + (idx / (res * res)) * step
+                    p[1] = -radius + (idx / res % res) * step
+                    p[2] = -radius + (idx % res) * step
                 },
                 sink = { start, n, density, _ -> for (q in 0 until n) field[start + q] = density.get(q) - iso },
                 onProgress = { progress(Stage.FIELD, it) },
@@ -205,7 +277,7 @@ class TripoEngine(private val context: Context) : AutoCloseable {
         // Treat the grid's outer layer as empty space so an object touching the bounding box
         // still gets a closed (watertight) surface instead of a hole.
         closeBoundary(field, res)
-        var mesh = timed(Stage.SURFACE) { SurfaceNets.extract(field, res, RADIUS) }
+        var mesh = timed(Stage.SURFACE) { SurfaceNets.extract(field, res, radius) }
         if (mesh.vertexCount == 0) throw IllegalStateException(tr("לא נמצא אובייקט בתמונה. נסה תמונה עם אובייקט ברור במרכז."))
         CrashLog.log("Surface: ${mesh.vertexCount} vertices, ${mesh.triangleCount} triangles")
 
@@ -224,10 +296,10 @@ class TripoEngine(private val context: Context) : AutoCloseable {
         if (textureSize > 0) TextureAtlas.build(mesh, textureSize)?.let { atlas ->
             mesh = timed(Stage.TEXTURE) {
                 val px = IntArray(textureSize * textureSize)
-                val pixelOf = IntArray(CHUNK)
+                val pixelOf = IntArray(cfg.chunk)
                 val src = mesh.positions
                 query(codes, atlas.texelCount,
-                    pointAt = { idx, p -> pixelOf[idx % CHUNK] = atlas.texel(idx, src, p) },
+                    pointAt = { idx, p -> pixelOf[idx % cfg.chunk] = atlas.texel(idx, src, p) },
                     sink = { _, n, _, color ->
                         for (q in 0 until n) {
                             fun ch(k: Int) = (color.get(q * 3 + k).coerceIn(0f, 1f) * 255f + 0.5f).toInt()
@@ -242,7 +314,7 @@ class TripoEngine(private val context: Context) : AutoCloseable {
                 }
             }
         } ?: CrashLog.log("Texture skipped: mesh too dense for ${textureSize}px")
-        return Output(mesh.toYUp(), timings)
+        return Output(if (cfg.zUp) mesh.toYUp() else mesh, timings)
     }
 
     private fun closeBoundary(field: FloatArray, res: Int) {

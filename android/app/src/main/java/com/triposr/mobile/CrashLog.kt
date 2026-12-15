@@ -156,7 +156,7 @@ object CrashLog {
     /** Full diagnostics: device, app, model state plus recent log lines. */
     fun diagnostics(): String {
         // TripoSG loads its parts hundreds of times per run; those lines would push the useful ones out.
-        fun compact(lines: List<String>) = lines.filterNot { "TripoSG: opened sg_dit" in it }
+        fun compact(lines: List<String>) = lines.filterNot { ": opened " in it && "_dit" in it }
         val current = compact(recentLog())
         // Right after a restart the interesting run is in the previous session's log.
         val previous = if (current.size >= 40) emptyList() else
@@ -180,6 +180,11 @@ object CrashLog {
         appendLine("Model: ${runCatching { ModelStore.describe(app) }.getOrDefault("?")}")
         appendLine("Settings: ${runCatching { Settings.describe(app) }.getOrDefault("?")}")
         appendLine("Extras: ${runCatching { Extras.describe(app) }.getOrDefault("?")}")
+        appendLine("Engines: ${runCatching { Engines.describe(app) }.getOrDefault("?")}")
+        runCatching { Engines.recentRuns(app) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { runs ->
+            appendLine("--- Model runs (engine, processor that ran, seconds per stage) ---")
+            runs.forEach { appendLine(it) }
+        }
         val problems = runCatching { Health.problems() }.getOrDefault(emptyList())
         if (problems.isNotEmpty()) {
             appendLine("--- Problems (${problems.size}) ---")

@@ -564,7 +564,8 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
                 GeneratorCards(generators, generator) { generator = it; Settings.setGenerator(ctx, it) }
                 Text(generator.hint, color = C.Sub, fontSize = 12.sp)
             }
-            if (generator == Generator.TRIPOSR) {
+            // Processor and detail apply to the triplane models (TripoSR, Stable Fast 3D); the others run on the NPU.
+            if (generator.family == com.triposr.mobile.Family.TRIPLANE) {
                 Section(Modifier.enter(2), title = tr("מעבד")) {
                     BackendPicker(backend) { backend = it; Settings.setBackendChoice(ctx, it) }
                 }
@@ -585,7 +586,8 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
             Spacer(Modifier.height(4.dp))
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-            val modelReady = status is ModelStore.Status.Ready || generator == Generator.TRIPOSG
+            // Models other than TripoSR are only offered once installed (Settings.generator).
+            val modelReady = status is ModelStore.Status.Ready || generator != Generator.TRIPOSR
             if (!modelReady) {
                 Text(tr("קודם צריך להוריד את המודל (במסך הבית)"), color = C.Amber, fontSize = 13.sp,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), textAlign = TextAlign.Center)
@@ -648,7 +650,7 @@ private fun AdvancedOptions(smoothOn: Boolean, generator: Generator) {
                     ToggleRow(tr("הכוונה חכמה (ניסיוני)"),
                         tr("מדלג על חישוב ההשוואה בחלק מהצעדים: כ-15% מהר יותר, הצורה כמעט זהה (98–99%)."),
                         smartGuidance) { smartGuidance = it; Settings.setSgGuidanceInterval(ctx, it) }
-                } else {
+                } else if (generator == Generator.TRIPOSR) {
                     Text(tr("עובי ומילוי: %.0f").format(density) + if (density == TripoEngine.DENSITY_THRESHOLD) tr(" (ברירת מחדל)") else "",
                         color = C.Text, fontSize = 14.sp)
                     Slider(density, { density = it.roundToInt().toFloat() }, valueRange = 5f..50f,

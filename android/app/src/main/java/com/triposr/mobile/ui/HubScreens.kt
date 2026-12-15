@@ -230,7 +230,7 @@ fun ModelsScreen() {
     val sg = rememberModelStatus(ModelStore.TRIPOSG)
     var confirmDelete by remember { mutableStateOf(false) }
     var crashTick by remember { mutableIntStateOf(0) }
-    val packs = listOf(ModelStore.MAIN, ModelStore.NPU, ModelStore.TRIPOSG) + Extras.all.map { it.pack }
+    val packs = listOf(ModelStore.MAIN, ModelStore.NPU, ModelStore.TRIPOSG, ModelStore.HUNYUAN_MINI, ModelStore.SF3D) + Extras.all.map { it.pack }
     val usedMb = remember(status, npu, sg) { packs.sumOf { runCatching { ModelStore.sizeOnDisk(ctx, it) }.getOrDefault(0L) } shr 20 }
 
     Column(Modifier.fillMaxSize()) {
@@ -253,11 +253,8 @@ fun ModelsScreen() {
             val advice = remember { com.triposr.mobile.DeviceTier.advice(ctx) }
             RecommendCard(advice, Modifier.tourTarget("models_rec").enter(0))
 
-            val generators = remember(status, sg) { Generator.available(ctx) }
-            if (generators.size > 1) Section(Modifier.enter(1), title = tr("מודל ברירת מחדל ליצירה")) {
-                var g by remember { mutableStateOf(Settings.generator(ctx)) }
-                GeneratorCards(generators, g) { g = it; Settings.setGenerator(ctx, it) }
-            }
+            // Every model this phone can run: installed or not, its size, and the one "create" uses.
+            EnginePickerSection(Modifier.enter(1))
 
             Section(Modifier.enter(2), title = tr("TripoSR · המודל הראשי")) {
                 Text(tr("תמונה לתלת־ממד עם צבעים. עובד על כל טלפון."), color = C.Sub, fontSize = 12.sp)
@@ -308,9 +305,14 @@ fun ModelsScreen() {
 @Composable
 fun GeneratorCards(options: List<Generator>, selected: Generator, onSelect: (Generator) -> Unit) {
     ChoiceCards(options, selected, { it.label }, onSelect,
-        subtitle = { when (it) { Generator.TRIPOSR -> tr("מהיר, עם צבעים"); Generator.TRIPOSG -> tr("צורה חדה ומדויקת, עם צבע") } },
-        icon = { when (it) { Generator.TRIPOSR -> Icons.Rounded.Bolt; Generator.TRIPOSG -> Icons.Rounded.ViewInAr } },
-        badge = { if (it == Generator.TRIPOSG) tr("מומלץ") else null })
+        subtitle = { when (it) {
+            Generator.TRIPOSR -> tr("מהיר, עם צבעים")
+            Generator.TRIPOSG -> tr("צורה חדה ומדויקת, עם צבע")
+            Generator.HUNYUAN_MINI -> tr("צורה מדויקת, מודל קטן")
+            Generator.SF3D -> tr("מהיר, עם צבעים")
+        } },
+        icon = { if (it.family == com.triposr.mobile.Family.TRIPLANE) Icons.Rounded.Bolt else Icons.Rounded.ViewInAr },
+        badge = { if (it == Generator.TRIPOSG) tr("מומלץ") else if (it.experimental) tr("ניסיוני") else null })
 }
 
 private val legalFiles get() = if (com.triposr.mobile.I18n.english)

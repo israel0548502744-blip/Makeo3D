@@ -1,0 +1,155 @@
+name: SF3D for the NPU (test only)
+
+# Converts Stable Fast 3D (Stability AI) into ONNX graphs for the app's swappable-engine test
+# (engine id "sf3d"), checks every graph against PyTorch, compiles each graph for the Snapdragon 8
+# Elite NPU (SM8750), and publishes everything as the $PACK_TAG release.
+#
+# LICENSE: the SF3D weights and code are under the Stability AI Community License, which is NOT
+# one of this project's allowed licenses (MIT/Apache/BSD/OFL, see CLAUDE.md). This pack is for a
+# feasibility test only; nothing from it ships in the app until the owner decides. Free commercial
+# use only below US$1M annual revenue, commercial users must register with Stability AI, and any
+# distribution needs the license copy, the NOTICE file and a visible "Powered by Stability AI"
+# (both files are added to the pack below).
+#
+# BEFORE THE FIRST REAL RUN (the owner's steps, once):
+#   1. Sign in to huggingface.co, open stabilityai/stable-fast-3d and accept its license (the
+#      model is gated: Hugging Face shares your contact details with Stability AI).
+#   2. Create a Hugging Face access token (read access is enough).
+#   3. Add it to this repository: Settings > Secrets and variables > Actions > New repository
+#      secret, name HF_TOKEN.
+# Without HF_TOKEN the workflow still runs, as a smoke test with a small random-weight model
+# (nothing is published).
+on:
+  workflow_dispatch:
+    inputs:
+      smoke_test:
+        description: "Small random-weight model only (no download, no release)"
+        type: boolean
+        default: false
+  push:
+    branches: ["**"]
+    paths: ["convert/export_sf3d.py", ".github/workflows/build-sf3d.yml"]
+
+permissions:
+  contents: write
+
+env:
+  PACK_TAG: sf3d-v1
+  # Official SF3D code (github.com/Stability-AI/stable-fast-3d), pinned.
+  SF3D_COMMIT: ff21fc491b4dc5314bf6734c7c0dabd86b5f5bb2
+  HF_TOKEN: ${{ secrets.HF_TOKEN }}
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Mode
+        id: mode
+        run: |
+          if [ -n "$HF_TOKEN" ] && [ "${{ inputs.smoke_test }}" != "true" ]; then echo "real=1" >> $GITHUB_OUTPUT; echo "Real weights";
+          else echo "real=0" >> $GITHUB_OUTPUT; echo "Smoke test: small random-weight model (no HF_TOKEN secret, or smoke_test chosen)"; fi
+
+      - name: Disk and swap
+        run: |
+          sudo mkdir -p /mnt/w && sudo chown $USER /mnt/w
+          sudo fallocate -l 16G /mnt/swap && sudo chmod 600 /mnt/swap && sudo mkswap /mnt/swap && sudo swapon /mnt/swap
+          free -g; df -h / /mnt
+
+      - name: Install
+        run: |
+          pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          # Only what the exported graphs need; the desktop extras (texture baker, UV unwrapper,
+          # background removal, CLIP) are not installed: export_sf3d.py doesn't use them.
+          pip install "numpy<2" onnx onnxruntime transformers==4.42.3 omegaconf==2.3.0 einops==0.7.0 \
+            jaxtyping==0.2.31 safetensors "huggingface_hub>=0.23" pillow
+
+      - name: Official SF3D code
+        run: |
+          git clone https://github.com/Stability-AI/stable-fast-3d /mnt/w/sf3d-src
+          git -C /mnt/w/sf3d-src checkout $SF3D_COMMIT
+
+      - name: Fetch SF3D weights (gated, needs HF_TOKEN)
+        if: steps.mode.outputs.real == '1'
+        run: |
+          python - <<'EOF'
+          import os
+          from huggingface_hub import snapshot_download
+          snapshot_download("stabilityai/stable-fast-3d", local_dir="/mnt/w/weights",
+                            allow_patterns=["config.yaml", "model.safetensors", "LICENSE.md"],
+                            token=os.environ["HF_TOKEN"])
+          EOF
+          du -sh /mnt/w/weights/*
+          cat /mnt/w/weights/config.yaml
+
+      - name: Export and check against PyTorch
+        run: |
+          (while true; do echo "mem: $(free -m | awk '/Mem/{print $3"MB used, "$7"MB avail"}') swap: $(free -m | awk '/Swap/{print $3"MB"}')"; sleep 60; done) &
+          if [ "${{ steps.mode.outputs.real }}" = "1" ]; then
+            SRC="--weights /mnt/w/weights"
+          else
+            SRC="--random-weights --tiny"
+          fi
+          python convert/export_sf3d.py --self-test --out /mnt/w/selftest
+          python convert/export_sf3d.py --sf3d-src /mnt/w/sf3d-src $SRC --out /mnt/w/pack --verify \
+            --tets /mnt/w/sf3d-src/load/tets/160_tets.npz
+          ls -la /mnt/w/pack
+          cat /mnt/w/pack/sf3d_config.json
+
+      - name: Compile for the NPU (Snapdragon 8 Elite, SM8750)
+        run: |
+          pip install onnxruntime-qnn==2.7.0
+          mkdir -p /mnt/w/npu
+          (while true; do echo "mem: $(free -m | awk '/Mem/{print $3"MB used, "$7"MB avail"}')"; sleep 60; done) &
+          # One line per graph in the report: compiled or the QNN error. A failure doesn't stop the
+          # others; the report is the answer to "does it fit the NPU".
+          echo "SF3D NPU compile report ($(date -u +%F), QNN via onnxruntime-qnn 2.7.0, htp v79, soc 69)" > /mnt/w/npu/sf3d_npu_report.txt
+          for m in /mnt/w/pack/*.onnx; do
+            b=$(basename $m)
+            if /usr/bin/time -f "%e s, %M KB peak" python convert/compile_npu.py "$m" /mnt/w/npu --suffix _sm8750 --soc-model 69 --htp-arch 79 > /mnt/w/log.txt 2>&1; then
+              echo "OK    $b  $(tail -1 /mnt/w/log.txt)" >> /mnt/w/npu/sf3d_npu_report.txt
+            else
+              echo "FAIL  $b  $(grep -o 'Error:.*' /mnt/w/log.txt | head -1)" >> /mnt/w/npu/sf3d_npu_report.txt
+            fi
+            tail -4 /mnt/w/log.txt
+          done
+          cat /mnt/w/npu/sf3d_npu_report.txt
+          ls -la /mnt/w/npu
+
+      - name: License files for the pack
+        if: steps.mode.outputs.real == '1'
+        run: |
+          cp /mnt/w/weights/LICENSE.md /mnt/w/pack/LICENSE.md
+          cat > /mnt/w/pack/NOTICE.txt <<EOF
+          This Stability AI Model is licensed under the Stability AI Community License, Copyright © Stability AI Ltd. All Rights Reserved
+
+          Powered by Stability AI
+
+          Changes made (Sculpzy feasibility test): the SF3D model (stabilityai/stable-fast-3d, code commit
+          $SF3D_COMMIT) was converted to ONNX and split into separate graphs (image encoder, transformer
+          block halves, triplane upsampler, point decoder), with the default camera and the image-independent
+          start triplane precomputed, and then compiled for the Qualcomm Hexagon NPU. The UV unwrap, texture
+          baking, material and illumination estimators and the normal-map head were left out. The
+          computation of the remaining parts is unchanged.
+          EOF
+          cat /mnt/w/pack/NOTICE.txt
+
+      - name: Publish
+        if: steps.mode.outputs.real == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view $PACK_TAG >/dev/null 2>&1 || gh release create $PACK_TAG --prerelease --latest=false \
+            --title "SF3D NPU pack (test only)" \
+            --notes "Stable Fast 3D (Stability AI Community License) converted for the Snapdragon 8 Elite NPU. Test only: not for the app until the license is decided. Powered by Stability AI. See LICENSE.md and NOTICE.txt."
+          gh release upload $PACK_TAG /mnt/w/pack/* /mnt/w/npu/* --clobber
+
+      - name: Smoke test summary
+        if: steps.mode.outputs.real != '1'
+        run: echo "Smoke test finished (random weights). Add the HF_TOKEN secret for the real pack; see the top of this file."

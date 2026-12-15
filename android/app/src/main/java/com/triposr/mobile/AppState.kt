@@ -99,11 +99,15 @@ data class Project(
     /** Liked by the user: listed under its own tab and never cleared away. */
     val favorite: Boolean = false,
 ) {
-    /** Gallery tab: "sr", "sg" or "craft". */
-    val group: String get() = when {
-        kind == Generator.TRIPOSG.name || (kind.isEmpty() && Stage.DENOISE.name in timings) -> "sg"
-        kind == Generator.TRIPOSR.name || (kind.isEmpty() && backend != "—") -> "sr"
-        else -> "craft"
+    /** Gallery tab: "sr" (fast, triplane models), "sg" (accurate, diffusion models) or "craft". */
+    val group: String get() {
+        val g = Generator.ofKind(kind)
+        return when {
+            g != null -> if (g.family == Family.DIFFUSION) "sg" else "sr"
+            kind.isEmpty() && Stage.DENOISE.name in timings -> "sg"
+            kind.isEmpty() && backend != "—" -> "sr"
+            else -> "craft"
+        }
     }
     /** The picture the model was made from, for "create again" (thumbnail only for older projects). */
     fun source(ctx: Context): Bitmap? = (File(dir(ctx), "source.jpg").takeIf { it.exists() } ?: File(dir(ctx), "thumb.png")
@@ -273,6 +277,24 @@ object AppState {
     @Synchronized
     private fun engine(): TripoEngine = engine ?: TripoEngine(app).also { engine = it }
 
+    /** The last other triplane model used, kept open between runs like TripoSR's sessions. */
+    private var otherEngine: ModelEngine? = null
+
+    /** The engine that runs [g] (see Engines.kt). */
+    @Synchronized
+    private fun modelEngine(g: Generator): ModelEngine {
+        if (g == Generator.TRIPOSR || g.family != Family.TRIPLANE) return Engines.create(app, g) { engine() }
+        otherEngine?.takeIf { it.model == g }?.let { return it }
+        otherEngine?.close()
+        return Engines.create(app, g) { engine() }.also { otherEngine = it }
+    }
+
+    @Synchronized
+    private fun closeOtherEngine() {
+        otherEngine?.close()
+        otherEngine = null
+    }
+
     /** The built-in background-removal model (u2netp, shipped in the APK). */
     fun segmenter() = engine().segmenter()
 
@@ -334,12 +356,13 @@ object AppState {
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 
-    fun start(choice: Backend?, quality: Quality, removeBackground: Boolean, smooth: Boolean) {
+    /** Starts a generation with [model], or the model chosen in Settings when null. */
+    fun start(choice: Backend?, quality: Quality, removeBackground: Boolean, smooth: Boolean, model: Generator? = null) {
         val image = input ?: return
         if (runningJob?.isActive == true) return
         cancelRequested = false
-        val generator = Settings.generator(app)
-        job = JobState(backend = if (generator == Generator.TRIPOSG) Backend.NPU else choice ?: Capabilities.best(app),
+        val generator = model ?: Settings.generator(app)
+        job = JobState(backend = if (generator.npuOnly) Backend.NPU else choice ?: Capabilities.best(app),
             status = tr("מתחיל..."), plan = generator.stages)
         navigate(Screen.Processing)
         ProcessingService.start(app)
@@ -347,56 +370,45 @@ object AppState {
             "image=${image.width}x${image.height}")
 
         runningJob = scope.launch {
+            var loadSeconds = 0.0
+            var segSeconds = 0.0
+            val jobStart = System.nanoTime()
             try {
                 fun stage(s: Stage, p: Float, status: String = s.label) {
                     job = job?.copy(stage = s, stageProgress = p, status = status)
                 }
-                if (generator == Generator.TRIPOSG) {
-                    runTripoSG(image, removeBackground, smooth) { s, p -> stage(s, p) }
-                    return@launch
-                }
-                stage(Stage.LOAD, 0f)
-                if (!ModelStore.isReady(app)) throw IllegalStateException(tr("צריך להוריד את המודל קודם (מסך הבית)"))
-                if (choice == null && !Capabilities.probed(app)) {
-                    Capabilities.probe(app) { stage(Stage.LOAD, 0.2f, it) }
-                }
-                val chain = Capabilities.chain(app, choice)
-                CrashLog.log("Backend chain: ${chain} (${Capabilities.describe(app)})")
-                val eng = engine()
-                eng.load(chain, onStatus = { stage(Stage.LOAD, 0.5f, it) }, onAttempt = { b ->
-                    // Written synchronously: if the process dies inside native code we find it on next launch.
-                    prefs().edit().putString("active_backend", b.name).commit()
-                    job = job?.copy(backend = b)
-                })
+                val eng = modelEngine(generator)
+                val ej = EngineJob(choice, quality, smooth,
+                    stage = { s, p, status -> stage(s, p, status) },
+                    cancelled = { cancelRequested },
+                    onAttempt = { b ->
+                        // Written synchronously: if the process dies inside native code we find it on next launch.
+                        prefs().edit().putString("active_backend", b.name).commit()
+                        job = job?.copy(backend = b)
+                    })
+                val loadStart = System.nanoTime()
+                eng.load(ej)
+                loadSeconds = (System.nanoTime() - loadStart) / 1e9
 
                 stage(Stage.SEGMENT, 0f)
                 val segStart = System.nanoTime()
-                val ready = preview?.takeIf { it.source === image && (it.points.isNotEmpty() || it.removeBackground == removeBackground) }
-                val frame = ready?.framed ?: makePreview(image, removeBackground, tapPoints).framed
-                framed = frame
-                val segSeconds = (System.nanoTime() - segStart) / 1e9
+                val ready = preview?.takeIf { it.source === image && (generator.family == Family.TRIPLANE || it.cut != null) && (it.points.isNotEmpty() || it.removeBackground == removeBackground) }
+                val pv = ready ?: makePreview(image, removeBackground, tapPoints)
+                framed = pv.framed
+                segSeconds = (System.nanoTime() - segStart) / 1e9
                 CrashLog.log("Frame ${if (ready != null) "from preview" else "computed"} in %.2fs, warnings=${ready?.issues}".format(segSeconds))
 
                 val t0 = System.nanoTime()
-                // Texture baking costs one decoder pass per texel: 4M texels on NPU/GPU, 1M on the CPU.
-                val textureSize = when {
-                    !Settings.bakeTexture(app) -> 0
-                    eng.encoderBackend == Backend.CPU -> 1024
-                    else -> 2048
-                }
-                val smoothIterations = Settings.smoothStrength(app)
-                val density = Settings.densityThreshold(app)
-                CrashLog.log("Advanced: smooth=${smoothIterations} density=${density}")
-                val out = eng.reconstruct(Preprocess.toChw(frame), quality.resolution, smooth, textureSize,
-                    smoothIterations, density,
-                    progress = { s, p -> stage(s, p) },
-                    cancelled = { cancelRequested })
+                val out = eng.generate(ej, pv)
                 val seconds = (System.nanoTime() - t0) / 1e9
 
                 val timings = LinkedHashMap<String, Double>()
+                if (generator.family == Family.TRIPLANE) timings[Stage.LOAD.name] = loadSeconds
                 timings[Stage.SEGMENT.name] = segSeconds
                 for ((s, t) in out.timings) timings[s.name] = t
-                finish(out.mesh, frame, eng.encoderBackend.short, quality.label, timings, seconds, image, Generator.TRIPOSR.name)
+                Engines.record(app, generator, out.backend, timings, (System.nanoTime() - jobStart) / 1e9,
+                    out.mesh.triangleCount, out.quality)
+                finish(out.mesh, pv.framed, out.backend.short, out.quality, timings, seconds, image, generator.name)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 CrashLog.log("Job cancelled")
                 job = null
@@ -405,7 +417,11 @@ object AppState {
                 // Includes OutOfMemoryError: report it instead of crashing the app.
                 CrashLog.error("reconstruction", e)
                 job = job?.copy(error = (e.message ?: e.javaClass.simpleName).take(300))
-                if (e is OutOfMemoryError) { engine?.close(); engine = null }
+                runCatching {
+                    Engines.record(app, generator, job?.backend, mapOf(Stage.LOAD.name to loadSeconds, Stage.SEGMENT.name to segSeconds),
+                        (System.nanoTime() - jobStart) / 1e9, 0, "", error = e.message ?: e.javaClass.simpleName)
+                }
+                if (e is OutOfMemoryError) { engine?.close(); engine = null; closeOtherEngine() }
             } finally {
                 prefs().edit().remove("active_backend").commit()
                 ProcessingService.finished(app)
@@ -429,27 +445,6 @@ object AppState {
             job = job?.copy(done = true, stageProgress = 1f, status = tr("המודל מוכן!"))
             if (screen == Screen.Processing) showResult()
         }
-    }
-
-    /** TripoSG on the NPU: background removal as usual, then its own framing and pipeline. */
-    private suspend fun runTripoSG(image: Bitmap, removeBackground: Boolean, smooth: Boolean, stage: (Stage, Float) -> Unit) {
-        stage(Stage.SEGMENT, 0f)
-        val segStart = System.nanoTime()
-        val ready = preview?.takeIf { it.source === image && it.cut != null && (it.points.isNotEmpty() || it.removeBackground == removeBackground) }
-        val pv = ready ?: makePreview(image, removeBackground, tapPoints)
-        framed = pv.framed
-        val segSeconds = (System.nanoTime() - segStart) / 1e9
-        val steps = Settings.sgSteps(app)
-        val t0 = System.nanoTime()
-        val out = SgEngine(app).use { sg ->
-            sg.generate(pv.cut!!, steps, seed = 0L, smoothIterations = if (smooth) Settings.smoothStrength(app) else 0,
-                guidanceInterval = Settings.sgGuidanceInterval(app), texture = Settings.bakeTexture(app), progress = stage, cancelled = { cancelRequested })
-        }
-        val timings = LinkedHashMap<String, Double>()
-        timings[Stage.SEGMENT.name] = segSeconds
-        for ((s, t) in out.timings) timings[s.name] = t
-        finish(out.mesh, pv.framed, "NPU", tr("TripoSG · {0} צעדים", steps) + if (Settings.sgGuidanceInterval(app)) tr(" · הכוונה חכמה") else "", timings, (System.nanoTime() - t0) / 1e9,
-            image, Generator.TRIPOSG.name)
     }
 
     /** "Create again": the project's picture goes back to the create screen, with today's settings. */
@@ -489,6 +484,7 @@ object AppState {
         if (isRunning) return
         engine?.close()
         engine = null
+        closeOtherEngine()
     }
 
     fun cancel() {
