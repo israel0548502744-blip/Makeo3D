@@ -381,7 +381,7 @@ class TripoEngine(private val context: Context, val cfg: TriplaneConfig = Tripla
         cancelled: () -> Boolean,
     ): Output {
         val timings = LinkedHashMap<Stage, Double>()
-        fun <T> timed(stage: Stage, block: () -> T): Tens {
+        fun <T> timed(stage: Stage, block: () -> T): T {
             if (cancelled()) throw CancellationException()
             progress(stage, 0f)
             CrashLog.log("Stage ${stage.name} start")
