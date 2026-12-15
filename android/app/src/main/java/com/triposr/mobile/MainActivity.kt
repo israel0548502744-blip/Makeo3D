@@ -28,6 +28,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import com.triposr.mobile.ui.Actions
 import com.triposr.mobile.ui.BottomNav
@@ -74,6 +80,7 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         TouchLog.onTouch(this, ev)
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) StressTest.stopByUser("touch")
         return super.dispatchTouchEvent(ev)
     }
 
@@ -141,6 +148,7 @@ class MainActivity : ComponentActivity() {
         val screen = AppState.screen
         BackHandler(enabled = AppState.createMenu) { AppState.createMenu = false }
         BackHandler(enabled = !AppState.createMenu && AppState.backStack.size > 1) { AppState.back() }
+        BackHandler(enabled = StressTest.running) { StressTest.stopByUser("back") }
         var termsOk by remember { mutableStateOf(Settings.termsAccepted(ctx)) }
 
         Box(Modifier.fillMaxSize().background(C.Bg)) {
@@ -178,6 +186,7 @@ class MainActivity : ComponentActivity() {
                 if (screen.isRoot) BottomNav(screen)
             }
             CreateMenu()
+            if (StressTest.running) StressBanner(Modifier.align(Alignment.BottomCenter))
             com.triposr.mobile.ui.PhotoTipsOverlay()
             LaunchedEffect(termsOk) {
                 if (termsOk) { com.triposr.mobile.ui.Tour.startOnce(ctx); com.triposr.mobile.ui.WhatsNew.showIfNew(ctx) }
@@ -187,5 +196,19 @@ class MainActivity : ComponentActivity() {
             if (!termsOk && screen != Screen.Legal) TermsDialog { Settings.acceptTerms(ctx); termsOk = true }
             retired?.let { com.triposr.mobile.ui.RetiredScreen(it) }
         }
+    }
+}
+
+
+/** Shown over every screen while the stress test drives the app, so it is clear how to get the phone back. */
+@Composable
+private fun StressBanner(modifier: Modifier) {
+    Column(modifier.fillMaxWidth().systemBarsPadding().padding(12.dp)
+        .background(C.Red.copy(alpha = 0.92f), androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+        .padding(horizontal = 14.dp, vertical = 10.dp)) {
+        androidx.compose.material3.Text(tr("בדיקת עומס רצה · נגיעה במסך עוצרת אותה"), color = androidx.compose.ui.graphics.Color.White,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 14.sp)
+        if (StressTest.status.isNotBlank()) androidx.compose.material3.Text(StressTest.status,
+            color = androidx.compose.ui.graphics.Color.White, fontSize = 12.sp)
     }
 }

@@ -835,5 +835,6 @@
 "סוללה: {0} · {1}%{2}": "Battery: {0} · {1}%{2}",
 "בטעינה": "charging",
 "מערכת: {0} · מרווח לפני האטה: {1}": "System: {0} · room before slowdown: {1}",
-"שיא בהפעלה הזו: סוללה {0} · הפסקות קירור: {1} ({2} שניות)": "Peak this run: battery {0} · cooling pauses: {1} ({2} seconds)"
+"שיא בהפעלה הזו: סוללה {0} · הפסקות קירור: {1} ({2} שניות)": "Peak this run: battery {0} · cooling pauses: {1} ({2} seconds)",
+"בדיקת עומס רצה · נגיעה במסך עוצרת אותה": "Stress test running · touch the screen to stop it"
 }

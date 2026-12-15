@@ -276,7 +276,10 @@ class TripoApp : Application() {
             override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) = CrashLog.log("Window opened: ${a.javaClass.simpleName}")
             override fun onActivityStarted(a: android.app.Activity) {}
             override fun onActivityResumed(a: android.app.Activity) = CrashLog.log("App in front · ${CrashLog.mem()}")
-            override fun onActivityPaused(a: android.app.Activity) = CrashLog.log("App left the front (home, other app or screen off)")
+            override fun onActivityPaused(a: android.app.Activity) {
+                CrashLog.log("App left the front (home, other app or screen off)")
+                StressTest.stopByUser("app left")
+            }
             override fun onActivityStopped(a: android.app.Activity) {}
             override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
             override fun onActivityDestroyed(a: android.app.Activity) = CrashLog.log("Window closed: ${a.javaClass.simpleName}")

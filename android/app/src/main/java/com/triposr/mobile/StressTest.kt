@@ -21,6 +21,13 @@ object StressTest {
 
     fun stop() { job?.cancel() }
 
+    /** A real finger, the back gesture or leaving the app stops the test: the user wants the phone back. */
+    fun stopByUser(how: String) {
+        if (!running || job?.isActive != true) return
+        CrashLog.log("STRESS stopped by the user (${how})")
+        stop()
+    }
+
     fun start(rounds: Int = 3, onDone: (String) -> Unit = {}) {
         if (running) return
         job = AppState.scope.launch(Dispatchers.Main) {
