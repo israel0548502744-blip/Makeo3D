@@ -813,6 +813,7 @@ fun SettingsScreen() {
                         val i = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
                         ctx.startActivity(i)
+                        com.triposr.mobile.CrashLog.markRestart("language switch")
                         android.os.Process.killProcess(android.os.Process.myPid())
                     }
                 }
@@ -901,6 +902,16 @@ fun DiagnosticsScreen() {
                     tr("וכל שגיאה בזמן עבודה. העתק ושלח לי את הדוח המלא."), color = C.Sub, fontSize = 13.sp)
                 GradientButton(tr("העתק דוח מלא"), Modifier.fillMaxWidth(), Icons.Rounded.ContentCopy) {
                     Actions.copy(ctx, (crash?.let { it + "\n\n" } ?: "") + report, tr("הדוח"))
+                }
+            }
+            Section(title = tr("בדיקת עומס")) {
+                Text(tr("פותחת את כל הפרויקטים שוב ושוב (בסבב האחרון מהר, כמו לחיצות רצופות) ורושמת זיכרון אחרי כל צעד. ") +
+                    tr("אם האפליקציה נסגרת באמצע, בהפעלה הבאה יופיע כאן דוח עם הצעד האחרון."), color = C.Sub, fontSize = 13.sp)
+                val st = com.triposr.mobile.StressTest
+                if (st.status.isNotBlank()) Text(st.status, color = C.Text, fontSize = 13.sp)
+                if (st.running) SoftButton(tr("עצור בדיקה"), Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = C.Red) { st.stop() }
+                else GradientButton(tr("הרץ בדיקת עומס ({0} פרויקטים)", AppState.projects.size), Modifier.fillMaxWidth(), Icons.Rounded.Refresh) {
+                    st.start(3) { tick++ }
                 }
             }
             Section(title = if (problems.isEmpty()) null else tr("תקלות שזוהו ({0})", problems.size)) {

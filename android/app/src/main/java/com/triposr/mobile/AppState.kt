@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -227,11 +228,11 @@ object AppState {
     fun clearCrashed(b: Backend) = prefs().edit().remove("crashed_${b.name}").apply()
 
     fun navigate(s: Screen) {
-        if (screen != s) { backStack.add(s); CrashLog.log("Screen: ${s}") }
+        if (screen != s) { backStack.add(s); CrashLog.log("Screen: ${s} · ${CrashLog.mem()}") }
     }
 
     fun navigateRoot(s: Screen) {
-        CrashLog.log("Screen: ${s}")
+        CrashLog.log("Screen: ${s} (from the bottom bar or a shortcut) · ${CrashLog.mem()}")
         backStack.clear()
         backStack.add(Screen.Home)
         if (s != Screen.Home) backStack.add(s)
@@ -241,6 +242,7 @@ object AppState {
     fun back(): Boolean {
         if (backStack.size <= 1) return false
         backStack.removeAt(backStack.lastIndex)
+        CrashLog.log("Back to ${screen}")
         return true
     }
 
@@ -551,14 +553,28 @@ object AppState {
         navigate(Screen.Result)
     }
 
+    private var openJob: Job? = null
+
     fun open(p: Project) {
-        scope.launch {
+        // A second tap (or another project) while one is still loading replaces it: two dense
+        // models loading at once is how memory ran out.
+        openJob?.cancel()
+        val file = File(p.dir(app), "mesh.bin")
+        CrashLog.log("Open project ${p.id} \"${p.name}\" kind=${p.kind.ifBlank { "photo" }} ${p.triangles} triangles, " +
+            "file ${file.length() shr 10} KB · ${CrashLog.mem()}")
+        openJob = scope.launch {
             try {
-                val m = MeshTools.load(File(p.dir(app), "mesh.bin"))
+                val t0 = System.nanoTime()
+                val m = MeshTools.load(file)
+                ensureActive()
                 withContext(Dispatchers.Main) {
                     originalMesh = m; mesh = m; project = p
                     navigate(Screen.Result)
                 }
+                CrashLog.log("Project loaded in %d ms (texture: %s) · %s".format((System.nanoTime() - t0) / 1_000_000,
+                    if (m.texture != null) "${m.texture!!.size}px" else "none", CrashLog.memFull()))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                CrashLog.log("Opening ${p.id} replaced by a newer tap")
             } catch (e: Throwable) {
                 CrashLog.error("open project ${p.id}", e)
                 notice = tr("לא הצלחתי לפתוח את הפרויקט: {0}", e.message)
@@ -631,6 +647,7 @@ object AppState {
     private fun drawMissingRenders() {
         for (p in projects.toList()) {
             if (File(p.dir(app), "render.png").exists()) continue
+            CrashLog.log("Drawing the card picture of ${p.id} (${p.triangles} triangles)")
             runCatching { drawRender(p, MeshTools.load(File(p.dir(app), "mesh.bin"))) }
         }
     }

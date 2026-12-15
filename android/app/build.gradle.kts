@@ -19,7 +19,11 @@ android {
         versionCode = buildNumber
         // The name people see (store, "what's new"); bump it with each release to the store.
         versionName = "1.0"
-        ndk { abiFilters += "arm64-v8a" }
+        ndk {
+            abiFilters += "arm64-v8a"
+            // The CI stress test runs on an x86_64 emulator (-PqaAbi=x86_64); phones never get it.
+            (findProperty("qaAbi") as String?)?.let { abiFilters += it }
+        }
     }
 
     // github: the test build (APK from GitHub, self-updater, public test key, old package id so

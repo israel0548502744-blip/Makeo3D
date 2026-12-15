@@ -809,5 +809,16 @@
 "מה ניצור היום? ✨": "What shall we create today? ✨",
 "התחל לפסל": "Start sculpting",
 "מוכן תוך שניות": "Ready in seconds",
-"דגם תלת־ממד מלא מתמונה אחת": "A full 3D model from one picture"
+"דגם תלת־ממד מלא מתמונה אחת": "A full 3D model from one picture",
+"בדיקת עומס": "Stress test",
+"פותחת את כל הפרויקטים שוב ושוב (בסבב האחרון מהר, כמו לחיצות רצופות) ורושמת זיכרון אחרי כל צעד. ": "Opens every project again and again (the last round fast, like rapid taps) and logs memory after each step. ",
+"אם האפליקציה נסגרת באמצע, בהפעלה הבאה יופיע כאן דוח עם הצעד האחרון.": "If the app closes midway, the next launch shows a report here with the last step.",
+"עצור בדיקה": "Stop test",
+"הרץ בדיקת עומס ({0} פרויקטים)": "Run stress test ({0} projects)",
+"סבב {0}/{1} · פרויקט {2}/{3}": "Round {0}/{1} · project {2}/{3}",
+"אין פרויקטים לבדיקה": "No projects to test",
+"עבר: {0} פתיחות ב־{1} שניות, בלי קריסה.": "Passed: {0} opens in {1} s, no crash.",
+"שיא זיכרון: Java {0} MB · native {1} MB · סה״כ {2} MB": "Peak memory: Java {0} MB · native {1} MB · total {2} MB",
+"עכשיו: {0}": "Now: {0}",
+"הבדיקה נעצרה אחרי {0} פתיחות": "Test stopped after {0} opens"
 }

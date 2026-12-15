@@ -72,12 +72,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        TouchLog.onTouch(this, ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
     }
 
     private fun handleIntent(intent: Intent?) {
+        // Test builds: the CI stress job seeds projects and starts the stress test through adb.
+        if (!BuildConfig.STORE && intent != null) {
+            intent.getIntExtra("qa_seed", 0).takeIf { it > 0 }?.let {
+                Settings.acceptTerms(this); com.triposr.mobile.ui.Tour.finish(this, stay = true)
+                StressTest.seed(it)
+            }
+            intent.getIntExtra("qa_stress", 0).takeIf { it > 0 }?.let { StressTest.start(it) { r -> CrashLog.log("QA stress result: ${r}") } }
+        }
         when (intent?.action) {
             Intent.ACTION_SEND -> {
                 @Suppress("DEPRECATION")

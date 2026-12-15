@@ -1,0 +1,61 @@
+name: Stress test (emulator)
+
+# Builds a test APK with an x86_64 copy of the native libraries, then on an Android emulator:
+# seeds dense projects, runs the in-app stress test (open every project again and again) and
+# several monkey runs (thousands of random taps). Results go to the "stress-results" branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    paths: ["android/**", ".github/workflows/stress-test.yml", ".github/qa/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Build the test APK (arm64 + x86_64)
+        run: gradle -p android :app:assembleGithubDebug -PqaAbi=x86_64 --no-daemon
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash .github/qa/stress.sh
+
+      - name: Publish to the stress-results branch
+        if: always()
+        run: |
+          [ -d out ] || exit 0
+          cat out/summary.txt || true
+          cd out
+          git init -q -b stress-results
+          git add .
+          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -qm "Stress test for ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" stress-results

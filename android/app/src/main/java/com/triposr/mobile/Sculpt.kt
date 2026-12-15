@@ -43,8 +43,8 @@ object Sculpt {
     }
 
     /** A cube, ball or cylinder, [sizeMm] across, about 32,000 triangles. */
-    fun shape(s: Shape, sizeMm: Float): Pair<Mesh, Bitmap> {
-        val (p, t) = ball(6)
+    fun shape(s: Shape, sizeMm: Float, levels: Int = 6): Pair<Mesh, Bitmap> {
+        val (p, t) = ball(levels)
         for (v in 0 until p.size / 3) {
             val x = p[v * 3]; val y = p[v * 3 + 1]; val z = p[v * 3 + 2]
             // The ball is pressed out onto the surface of the shape, along the same line from the middle.

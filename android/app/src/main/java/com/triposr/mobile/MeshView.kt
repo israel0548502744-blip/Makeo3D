@@ -243,6 +243,8 @@ internal class MeshRenderer : GLSurfaceView.Renderer {
     /** Draw without the baked texture (the touch-up changes the shared vertices). */
     @Volatile var plain = false
     private var scratch: ByteBuffer? = null
+    /** Triangles the wireframe is built from, only when it is first shown (it doubles the memory). */
+    private var lineSource: IntArray? = null
 
     /** A reused direct buffer of at least [bytes]: touch-up uploads many times a second. */
     private fun room(bytes: Int): ByteBuffer {
@@ -267,6 +269,7 @@ internal class MeshRenderer : GLSurfaceView.Renderer {
             GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, indices.size * 4, b, GLES30.GL_DYNAMIC_DRAW)
             indexCount = indices.size
             lineCount = 0
+            lineSource = indices
         }
     }
 
@@ -296,10 +299,13 @@ internal class MeshRenderer : GLSurfaceView.Renderer {
         current = mesh
         indexCount = 0
         lineCount = 0
+        lineSource = null
         textured = false
         if (mesh == null || program == 0) return
-        fun fbuf(a: FloatArray) = ByteBuffer.allocateDirect(a.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(a).position(0)
-        fun ibuf(a: IntArray) = ByteBuffer.allocateDirect(a.size * 4).order(ByteOrder.nativeOrder()).asIntBuffer().put(a).position(0)
+        // One reused native buffer: a fresh direct buffer per array is freed only when the Java
+        // heap happens to be collected, and opening a few dense models piled up hundreds of MB.
+        fun fbuf(a: FloatArray) = room(a.size * 4).also { it.asFloatBuffer().put(a) }
+        fun ibuf(a: IntArray) = room(maxOf(a.size * 4, 4)).also { it.asIntBuffer().put(a) }
         // A baked texture needs one vertex per (vertex, UV) pair; otherwise draw the shared vertices.
         val t = if (plain) null else mesh.texturedArrays()
         val indices = t?.indices ?: mesh.indices
@@ -311,7 +317,7 @@ internal class MeshRenderer : GLSurfaceView.Renderer {
         }
         if (t != null) {
             val texture = mesh.texture!!
-            val rgba = ByteBuffer.allocateDirect(texture.pixels.size * 4).order(ByteOrder.nativeOrder())
+            val rgba = room(texture.pixels.size * 4)
             for (c in texture.pixels) { rgba.put((c shr 16).toByte()); rgba.put((c shr 8).toByte()); rgba.put(c.toByte()); rgba.put(-1) }
             rgba.position(0)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex[0])
@@ -329,18 +335,25 @@ internal class MeshRenderer : GLSurfaceView.Renderer {
         GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, indices.size * 4, ibuf(indices), GLES30.GL_STATIC_DRAW)
         indexCount = indices.size
 
+        lineSource = indices
+
+        floorY = Float.MAX_VALUE
+        for (v in 0 until mesh.vertexCount) floorY = minOf(floorY, mesh.positions[v * 3 + 1])
+        buildGrid()
+    }
+
+    /** Edges of [lineSource], drawn as the wireframe; built the first time it is shown. */
+    private fun buildLines() {
+        val indices = lineSource ?: return
         val lines = IntArray(indices.size * 2)
         for (tri in 0 until indices.size / 3) for (e in 0..2) {
             lines[tri * 6 + e * 2] = indices[tri * 3 + e]
             lines[tri * 6 + e * 2 + 1] = indices[tri * 3 + (e + 1) % 3]
         }
+        val b = room(maxOf(lines.size * 4, 4)); b.asIntBuffer().put(lines)
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, vbo[4])
-        GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, lines.size * 4, ibuf(lines), GLES30.GL_STATIC_DRAW)
+        GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, lines.size * 4, b, GLES30.GL_STATIC_DRAW)
         lineCount = lines.size
-
-        floorY = Float.MAX_VALUE
-        for (v in 0 until mesh.vertexCount) floorY = minOf(floorY, mesh.positions[v * 3 + 1])
-        buildGrid()
     }
 
     private fun buildGrid() {
@@ -354,7 +367,7 @@ internal class MeshRenderer : GLSurfaceView.Renderer {
         val arr = g.toFloatArray()
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo[5])
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, arr.size * 4,
-            ByteBuffer.allocateDirect(arr.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(arr).position(0),
+            room(arr.size * 4).also { it.asFloatBuffer().put(arr) },
             GLES30.GL_STATIC_DRAW)
     }
 
@@ -460,6 +473,7 @@ internal class MeshRenderer : GLSurfaceView.Renderer {
         GLES30.glDrawElements(GLES30.GL_TRIANGLES, indexCount, GLES30.GL_UNSIGNED_INT, 0)
         GLES30.glDisable(GLES30.GL_POLYGON_OFFSET_FILL)
 
+        if (wireframe && lineCount == 0 && lineSource != null) buildLines()
         if (wireframe && lineCount > 0) {
             GLES30.glUniform1i(loc("uFlat"), 1)
             GLES30.glUniform4f(loc("uFlatColor"), 0.55f, 0.4f, 1f, 0.55f)

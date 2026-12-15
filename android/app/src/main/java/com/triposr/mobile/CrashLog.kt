@@ -20,7 +20,7 @@ import java.util.Locale
  * the tail of that session's log, which shows the last step before the crash.
  */
 object CrashLog {
-    private const val MAX_LINES = 400
+    private const val MAX_LINES = 1200
     private lateinit var app: Application
     private lateinit var dir: File
     private val lines = ArrayDeque<String>()
@@ -52,7 +52,7 @@ object CrashLog {
         pendingReport = when {
             javaCrash != null -> javaCrash
             exit != null -> buildReport("Previous session ended: ${exit}", null,
-                previousLog.takeIf { it.exists() }?.readLines()?.takeLast(120))
+                previousLog.takeIf { it.exists() }?.readLines()?.takeLast(250))
             else -> null
         }
         if (javaCrash != null) Health.report(tr("קריסה"), tr("האפליקציה קרסה בהפעלה הקודמת (דוח מלא למעלה)"))
@@ -68,6 +68,56 @@ object CrashLog {
             previous?.uncaughtException(thread, e)
         }
         log("App start: ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE}) on ${Build.MANUFACTURER} ${Build.MODEL}")
+    }
+
+    /** Memory right now, cheap enough for every screen change: Java heap and native (C++, GL buffers). */
+    fun mem(): String {
+        val rt = Runtime.getRuntime()
+        val heap = (rt.totalMemory() - rt.freeMemory()) shr 20
+        val native = android.os.Debug.getNativeHeapAllocatedSize() shr 20
+        peakHeap = maxOf(peakHeap, heap); peakNative = maxOf(peakNative, native)
+        return "mem heap ${heap}/${rt.maxMemory() shr 20} MB, native ${native} MB"
+    }
+
+    /** [mem] plus the whole process (PSS, includes graphics) and the phone's free RAM; slower (~20 ms). */
+    fun memFull(): String {
+        val pss = runCatching { android.os.Debug.getPss() shr 10 }.getOrDefault(-1)
+        peakPss = maxOf(peakPss, pss)
+        val am = app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val mi = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        return "${mem()}, pss ${pss} MB, phone free ${mi.availMem shr 20} MB${if (mi.lowMemory) " (LOW)" else ""}"
+    }
+
+    @Volatile var peakHeap = 0L; private set
+    @Volatile var peakNative = 0L; private set
+    @Volatile var peakPss = 0L; private set
+
+    /**
+     * Called right before the app ends its own process on purpose (restart to switch language),
+     * so the next launch does not report that kill as a crash.
+     */
+    fun markRestart(why: String) {
+        log("Restarting on purpose: ${why}")
+        app.getSharedPreferences("crashlog", Context.MODE_PRIVATE).edit()
+            .putLong("restart_at", System.currentTimeMillis()).commit()
+    }
+
+    /**
+     * Logs memory every few seconds when it moved by a lot since the last line, so a report
+     * shows memory climbing towards a kill (the kill itself leaves no line).
+     */
+    fun startMemoryWatch() {
+        Thread({
+            var last = -1000L
+            while (true) {
+                runCatching {
+                    val rt = Runtime.getRuntime()
+                    val now = ((rt.totalMemory() - rt.freeMemory()) shr 20) + (android.os.Debug.getNativeHeapAllocatedSize() shr 20)
+                    if (kotlin.math.abs(now - last) >= 60) { log("Memory changed: ${memFull()}"); last = now }
+                }
+                Thread.sleep(2000)
+            }
+        }, "memory-watch").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
 
     @Synchronized
@@ -126,6 +176,7 @@ object CrashLog {
         val am = app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val mem = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
         appendLine("RAM: ${mem.availMem shr 20} MB free of ${mem.totalMem shr 20} MB, heap limit ${am.largeMemoryClass} MB")
+        appendLine("Memory now: ${runCatching { mem() }.getOrDefault("?")}; peak this run: heap ${peakHeap} MB, native ${peakNative} MB, pss ${peakPss} MB")
         appendLine("Model: ${runCatching { ModelStore.describe(app) }.getOrDefault("?")}")
         appendLine("Settings: ${runCatching { Settings.describe(app) }.getOrDefault("?")}")
         appendLine("Extras: ${runCatching { Extras.describe(app) }.getOrDefault("?")}")
@@ -144,6 +195,13 @@ object CrashLog {
         }
     }
 
+    private fun importance(i: Int) = when {
+        i <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND -> "on screen"
+        i <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE -> "visible"
+        i <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_SERVICE -> "working in the background"
+        else -> "idle in the background"
+    }
+
     private fun previousExit(): String? {
         val am = app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         // Only the main process; the device test runs in ":probe" and may crash on purpose.
@@ -153,6 +211,12 @@ object CrashLog {
         val prefs = app.getSharedPreferences("crashlog", Context.MODE_PRIVATE)
         if (prefs.getLong("seen_exit", 0) >= info.timestamp) return null
         prefs.edit().putLong("seen_exit", info.timestamp).apply()
+        // The app ended itself to restart (language switch): not a fault.
+        val restartAt = prefs.getLong("restart_at", 0)
+        if (info.reason == ApplicationExitInfo.REASON_SIGNALED && kotlin.math.abs(info.timestamp - restartAt) < 15_000) {
+            log("Previous run was restarted on purpose (language switch)")
+            return null
+        }
 
         // Android clears idle apps out of memory all the time, and Samsung's battery care kills
         // them with signal 9 (SIGKILL). That is not a fault: only count such a kill when the app
@@ -177,7 +241,7 @@ object CrashLog {
             append(reason)
             append(" at ${stamp.format(Date(info.timestamp))}")
             info.description?.let { append(" — ${it}") }
-            append(" (pss ${info.pss shr 10} MB, rss ${info.rss shr 10} MB)")
+            append(" (pss ${info.pss shr 10} MB, rss ${info.rss shr 10} MB, ${importance(info.importance)})")
             if (info.reason == ApplicationExitInfo.REASON_ANR) {
                 runCatching { info.traceInputStream?.bufferedReader()?.readText()?.take(3000) }
                     .getOrNull()?.let { append("\n--- ANR trace ---\n${it}") }
@@ -187,6 +251,17 @@ object CrashLog {
 }
 
 class TripoApp : Application() {
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // 5/10/15: the phone is short of memory while the app is in front (15 = about to kill others).
+        if (level != TRIM_MEMORY_UI_HIDDEN) CrashLog.log("Android asked to free memory (level ${level}) · ${CrashLog.mem()}")
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        CrashLog.log("Android: phone is very low on memory · ${CrashLog.mem()}")
+    }
+
     override fun onCreate() {
         super.onCreate()
         // The capability test runs in its own process and must not touch the app's logs/state.
@@ -194,5 +269,15 @@ class TripoApp : Application() {
         I18n.init(this)
         CrashLog.init(this)
         AppState.init(this)
+        CrashLog.startMemoryWatch()
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) = CrashLog.log("Window opened: ${a.javaClass.simpleName}")
+            override fun onActivityStarted(a: android.app.Activity) {}
+            override fun onActivityResumed(a: android.app.Activity) = CrashLog.log("App in front · ${CrashLog.mem()}")
+            override fun onActivityPaused(a: android.app.Activity) = CrashLog.log("App left the front (home, other app or screen off)")
+            override fun onActivityStopped(a: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
+            override fun onActivityDestroyed(a: android.app.Activity) = CrashLog.log("Window closed: ${a.javaClass.simpleName}")
+        })
     }
 }

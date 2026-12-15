@@ -1,0 +1,68 @@
+#!/bin/bash
+# Runs on the emulator (CI): seeds projects, runs the in-app stress test, then random-tap
+# (monkey) sessions. Writes out/summary.txt and logs; exit code stays 0, the summary says PASS/FAIL.
+set -u
+PKG=com.triposr.mobile
+ACT=$PKG/.MainActivity
+OUT=${OUT:-out}
+mkdir -p "$OUT"
+fails=0
+note() { echo "$*" | tee -a "$OUT/summary.txt"; }
+
+adb install -r -g android/app/build/outputs/apk/github/debug/app-github-debug.apk || { note "FAIL: install"; exit 0; }
+adb logcat -b all -c
+
+wait_log() { # pattern timeout-seconds
+  for _ in $(seq "$2"); do
+    adb logcat -d -s TripoSR:I | grep -q "$1" && return 0
+    sleep 1
+  done
+  return 1
+}
+alive() { adb shell pidof $PKG >/dev/null 2>&1; }
+check_crash() { # stage: the crash buffer, ANRs, and any death of the app during the stage
+  adb logcat -d > "$OUT/logcat_$1.txt"
+  adb logcat -b crash -d > "$OUT/crashbuf_$1.txt"
+  : > "$OUT/crash_$1.txt"
+  grep -q "$PKG" "$OUT/crashbuf_$1.txt" && cat "$OUT/crashbuf_$1.txt" >> "$OUT/crash_$1.txt"
+  grep -E "ANR in $PKG|Process $PKG \(pid [0-9]+\) has died|lowmemorykiller.*$PKG|lmkd.*$PKG" "$OUT/logcat_$1.txt" >> "$OUT/crash_$1.txt"
+  if [ -s "$OUT/crash_$1.txt" ]; then
+    note "FAIL [$1]: crash, ANR or the app died"; head -60 "$OUT/crash_$1.txt" | tee -a "$OUT/summary.txt"; fails=$((fails+1))
+    note "last actions:"; grep "TripoSR" "$OUT/logcat_$1.txt" | tail -25 >> "$OUT/summary.txt"
+  else
+    note "PASS [$1]"
+  fi
+}
+restart() { # [extra am args]
+  adb shell am force-stop $PKG; sleep 2
+  adb logcat -b all -c
+  adb shell am start -n $ACT "$@"
+}
+
+note "=== Seed 12 projects (32k to 520k triangles) ==="
+adb shell am start -n $ACT --ei qa_seed 12
+wait_log "QA seed done" 600 || note "seed did not finish in 10 min"
+sleep 5
+check_crash seed
+
+note "=== In-app stress test: 3 rounds ==="
+restart --ei qa_stress 3
+if wait_log "QA stress result" 1500; then
+  adb logcat -d -s TripoSR:I | grep "QA stress result\|STRESS done" | tee -a "$OUT/summary.txt"
+else
+  note "stress test did not finish (alive: $(alive && echo yes || echo no))"
+fi
+adb logcat -d -s TripoSR:I | grep "STRESS" > "$OUT/stress_steps.txt"
+check_crash stress
+
+for seed in 11 22 33 44 55 66; do
+  note "=== Monkey seed $seed: 2500 random taps/swipes ==="
+  restart; sleep 4
+  adb shell monkey -p $PKG -s $seed --throttle 120 --pct-syskeys 0 --pct-appswitch 2 \
+    --ignore-security-exceptions -v 2500 > "$OUT/monkey_$seed.txt" 2>&1
+  tail -3 "$OUT/monkey_$seed.txt" >> "$OUT/summary.txt"
+  adb logcat -d -s TripoSR:I | grep -E "Tap |Screen:" | tail -60 > "$OUT/actions_$seed.txt"
+  check_crash "monkey_$seed"
+done
+
+if [ $fails -eq 0 ]; then note "RESULT: PASS"; else note "RESULT: FAIL ($fails stages)"; fi
