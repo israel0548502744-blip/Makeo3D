@@ -173,6 +173,7 @@ fun ResultScreen() {
     var ring by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     var cleaned by remember { mutableStateOf<Mesh?>(null) }
     var big by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { Printability.clearCache() } }
     fun leaveClean() { view?.stopEdit(); clean = null; ring = null; stretch = floatArrayOf(1f, 1f, 1f); applied = floatArrayOf(1f, 1f, 1f) }
     androidx.activity.compose.BackHandler(enabled = clean != null || big) { if (clean != null) leaveClean() else big = false }
     LaunchedEffect(mesh, baseCut) {

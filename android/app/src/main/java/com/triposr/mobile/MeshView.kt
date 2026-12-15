@@ -34,6 +34,17 @@ class MeshView(context: Context) : GLSurfaceView(context) {
 
     private var lastMesh: Mesh? = null
 
+    /**
+     * Compose keeps a few removed layout nodes in an internal cache, and with them this view: a
+     * heap dump after opening many projects found two old viewers alive, each holding a model.
+     * Once off screen (the GL thread has ended by now) the view lets go of everything heavy.
+     */
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        lastMesh = null; editor = null; onBrush = null; onStroke = null
+        renderer.forget()
+    }
+
     // ---- touch-up (see MeshEditor): one finger rubs, two fingers move and zoom
     /** STRETCH is a panel of sliders: the finger turns the model meanwhile, like ROTATE. */
     enum class Tool { ROTATE, ERASE, SMOOTH, RAISE, SINK, FLATTEN, PULL, STRETCH }
@@ -307,6 +318,9 @@ internal class MeshRenderer : GLSurfaceView.Renderer {
         Matrix.multiplyMM(vm, 0, v, 0, m, 0)
         Matrix.multiplyMM(out, 0, proj, 0, vm, 0)
     }
+
+    /** Drops the model after the GL thread is gone (no GL calls). */
+    fun forget() { current = null; lineSource = null }
 
     fun upload(mesh: Mesh?) {
         synchronized(Scratch.lock) {

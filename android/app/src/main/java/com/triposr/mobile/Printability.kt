@@ -45,6 +45,9 @@ object Printability {
 
     private class Key(val mesh: Mesh, val baseCutMm: Float)
     @Volatile private var cache: Pair<Key, PrintModel>? = null
+
+    /** Forgets the last check (and the model it holds) once its screen is gone. */
+    fun clearCache() { cache = null }
     /** Flat-base cut used by exports; set from the result screen. */
     @Volatile var baseCutMm = 0f
 
