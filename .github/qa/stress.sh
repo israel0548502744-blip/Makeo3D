@@ -9,7 +9,7 @@ mkdir -p "$OUT"
 fails=0
 note() { echo "$*" | tee -a "$OUT/summary.txt"; }
 
-adb install -r -g android/app/build/outputs/apk/github/debug/app-github-debug.apk || { note "FAIL: install"; exit 0; }
+adb install -r -g "${APK:-android/app/build/outputs/apk/github/debug/app-github-debug.apk}" || { note "FAIL: install"; exit 0; }
 adb logcat -b all -c
 
 wait_log() { # pattern timeout-seconds
