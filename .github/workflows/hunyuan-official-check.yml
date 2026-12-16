@@ -1,0 +1,64 @@
+name: Hunyuan3D-2mini check against the original code (test only)
+
+# Runs Tencent's own Hunyuan3D-2 code (hy3dgen, Tencent Hunyuan 3D 2.0 Community License, like
+# the weights) next to this project's reimplementation (convert/hn_model.py) on the real weights:
+# image encoder, denoiser and decoder on fixed inputs, and both full pipelines on one picture.
+# Only a test: nothing from the original repository goes into the app or a model pack. The
+# results (numbers and both meshes) are uploaded as this run's artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    paths: ["convert/hn_official_check.py", ".github/workflows/hunyuan-official-check.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Disk and swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          sudo mkdir -p /mnt/w && sudo chown $USER /mnt/w
+          avail=$(df --output=avail -BG /mnt | tail -1 | tr -dc 0-9); sw=$(( avail > 36 ? 16 : avail - 20 ))
+          if [ "$sw" -ge 4 ]; then sudo fallocate -l ${sw}G /mnt/swap && sudo chmod 600 /mnt/swap && sudo mkswap /mnt/swap && sudo swapon /mnt/swap; fi
+          free -g; df -h / /mnt
+      - name: Install
+        run: |
+          pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install "numpy<2" onnx onnxruntime==1.29.0 transformers==4.46.3 huggingface_hub safetensors pyyaml \
+            scipy pillow scikit-image trimesh diffusers==0.31.0 einops omegaconf opencv-python-headless pymeshlab \
+            rembg tqdm
+      - name: Fetch the weights, the original code and a picture
+        run: |
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('tencent/Hunyuan3D-2mini', local_dir='/mnt/w/weights', allow_patterns=['hunyuan3d-dit-v2-mini/config.yaml', 'hunyuan3d-dit-v2-mini/model.fp16.safetensors'])"
+          git clone --depth 1 https://github.com/Tencent/Hunyuan3D-2 /mnt/w/Hunyuan3D-2
+          git -C /mnt/w/Hunyuan3D-2 log -1 --format='original code at %H %cd'
+          # The same picture (MIT, TripoSG repository) and background remover as the CPU reference.
+          curl -fsSL -o /mnt/w/example.png https://raw.githubusercontent.com/VAST-AI-Research/TripoSG/fc5c40990181e2a756c4e0b1c2f4d6b5202faf8c/assets/example_data/hjswed.png
+          curl -fsSL -o /mnt/w/isnet.onnx https://github.com/israel0548502744-blip/makeo3d-public/releases/download/extras-v1/isnet_general.onnx
+          cd convert && python -c "
+          from PIL import Image; from export_triposg import matte
+          matte(Image.open('/mnt/w/example.png').convert('RGBA'), '/mnt/w/isnet.onnx').save('/mnt/w/example_rgba.png')"
+      - name: Original code
+        run: |
+          (while true; do echo "mem: $(free -m | awk '/Mem/{print $3"MB used"}') swap: $(free -m | awk '/Swap/{print $3"MB"}')"; sleep 60; done) &
+          python convert/hn_official_check.py official --weights /mnt/w/weights --image /mnt/w/example_rgba.png --out out
+      - name: This project's code
+        run: |
+          python convert/hn_official_check.py ours --weights /mnt/w/weights --out out
+          cat out/summary.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hunyuan-official-check
+          path: |
+            out/*.glb
+            out/summary.txt
