@@ -13,6 +13,8 @@
   - בדיקת העדכונים בתוך האפליקציה כבויה בהן.
   - כל בנייה יוצאת כ-prerelease ב-`makeo3d-public`.
 - **המאגר של Clayra (מ-2026-12-16, 23:31Z):** כש-Actions במאגרים הפרטיים נחסם בגלל חיוב, המשתמש פתח מאגר ציבורי ריק `israel0548502744-blip/clayra`, ובסוף הוא יהפוך אותו לפרטי. דחפנו אליו קומיט אחד נקי (7a966ca) מתוך `git archive` של הענף הזה, בלי ה-workflows של Makeo3D, בלי `triposr.jks` ובלי ה-signingConfig `test`. `.github/workflows/build-clayra.yml` בונה בכל push ל-main ומפרסם release `clayra-N` עם `Clayra.apk` (N = 124 + מספר הריצה). קישור: `https://github.com/israel0548502744-blip/clayra/releases/download/clayra-N/Clayra.apk`. כשהמאגר יהיה פרטי, הקישור יפסיק לעבוד בלי התחברות, ובמאגר פרטי חוזרת מכסת הדקות של החשבון.
+- **SF3D מתפרסם מהמאגר clayra (מ-2026-12-16, 23:55Z):** release `sf3d-v1` (prerelease) ב-`israel0548502744-blip/clayra`, 30 קבצים, 2,311,190,334 בתים: רק מה שהאפליקציה מורידה (גרפים מהודרים ל-SM8750, config, ה-bin-ים, `sf3d_LICENSE.md`, `sf3d_NOTICE.txt`, הדוח). איך זה עלה בלי סוד: הקבצים נדחפו לענף זמני `sf3d-upload` מחולקים לחלקים של 90MB, ו-`publish-sf3d.yml` שבענף איחד אותם, בדק גודל ו-SHA-256 מול `manifest.txt`, פרסם עם `GITHUB_TOKEN` ומחק את הענף (ריצה 49935321570). אם המאגר יהפוך לפרטי, ההורדה ממנו תיפסק: לפני כן צריך להעתיק את `sf3d-v1` ל-makeo3d-public (publish-packs-public כבר מכיל את `sf3d-v1`), והאפליקציה תמצא אותו שם קודם.
+- **ספריות ה-NPU (QNN):** נמצאות בתוך ה-APK (`qnn-runtime` 2.51.0 ו-ORT QNN), כולל `libQnnHtpV79Skel.so` של SM8750. "חבילת NPU" במסך של Sculpzy היא הגרפים המהודרים של TripoSR בלבד, ולכן היא לא מופיעה ב-Clayra. ב-Hunyuan וב-SF3D הגרפים המהודרים הם חלק מהחבילה של המודל.
 - **Clayra (מ-2026-12-16, 22:35Z):** המשתמש ביקש שהאפליקציה תהיה נפרדת באמת: חתימה אחרת, שם שאנחנו ממציאים ותמונה אחרת. מקומיט ed0b0ab:
   - `applicationId` של flavor github הוא `com.clayra.app` (במקום `com.triposr.mobile.lab`), וה-namespace בקוד נשאר `com.triposr.mobile`.
   - חתימה: `android/keystore/clayra.jks` (סיסמה וכינוי `clayra`), מפתח בדיקה ציבורי כמו `triposr.jks`, אבל אחר ממנו. לעולם לא לחנות.
@@ -123,6 +125,7 @@
 | apk-124 | **רק המודלים המתחרים**: משבצת לכל מודל, והערה כשאין משקלים. מסך הבית מוביל למודלים. כל הבדיקות עברו, כולל בדיקת העומס. |
 | (ed0b0ab) | **Clayra**: מזהה, חתימה, שם ואייקון משלה. לא נבנתה במאגר הזה: GitHub לא התחיל אף ריצה (חיוב) |
 | clayra-125 | **Clayra**, נבנתה במאגר הציבורי `israel0548502744-blip/clayra` (ריצה 49932694848, הצליחה). נבדק בבנייה: `com.clayra.app`, השם Clayra, versionCode 125, חתימה SHA-256 79cb59b5…. לא נבדקה בטלפון ולא עברה בדיקת עומס |
+| clayra-126/127 | חבילת SF3D מתפרסמת גם מהמאגר clayra: `Pack.repos` מנסה קודם את makeo3d-public ואחר כך את clayra (`ModelStore.release`). ב-127 גם "Powered by Stability AI" בשורת הרישיון של SF3D, והוסרה ההערה הישנה על Hugging Face |
 
 קישור להורדה: `https://github.com/israel0548502744-blip/makeo3d-public/releases/download/apk-N/Makeo3D.apk`
 
