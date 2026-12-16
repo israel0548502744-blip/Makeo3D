@@ -34,6 +34,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.AddAPhoto
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
@@ -89,7 +91,7 @@ fun HomeScreen() {
     val status = rememberModelStatus()
     val npuStatus = rememberModelStatus(ModelStore.NPU)
     LaunchedEffect(status, npuStatus) {
-        if (status is ModelStore.Status.Ready && npuStatus !is ModelStore.Status.Downloading && !Capabilities.probed(ctx)) startProbe(ctx)
+        if (!com.triposr.mobile.BuildConfig.LAB && status is ModelStore.Status.Ready && npuStatus !is ModelStore.Status.Downloading && !Capabilities.probed(ctx)) startProbe(ctx)
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Spacer(Modifier.height(6.dp))
@@ -102,7 +104,8 @@ fun HomeScreen() {
             CrashCard()
             AppState.notice?.let { NoticeCard(it) { AppState.notice = null } }
             UpdateCard()
-            if (status !is ModelStore.Status.Ready) ModelCard(status)
+            if (com.triposr.mobile.BuildConfig.LAB) LabModelsCard()
+            else if (status !is ModelStore.Status.Ready) ModelCard(status)
             JobCard()
         }
 
@@ -131,6 +134,28 @@ fun HomeScreen() {
                 modifier = Modifier.padding(horizontal = 20.dp))
         }
         Spacer(Modifier.height(20.dp))
+    }
+}
+
+/**
+ * The lab app's way to its models: a tile per model is on the models screen, one tap away, and
+ * this card says which one "create" uses (or that none is installed yet).
+ */
+@Composable
+private fun LabModelsCard() {
+    val ctx = LocalContext.current
+    val installed = remember(AppState.screen) { com.triposr.mobile.Generator.available(ctx) }
+    val current = remember(AppState.screen) { com.triposr.mobile.Settings.generator(ctx) }
+    Row(Modifier.fillMaxWidth().glass().pressable { AppState.navigateRoot(Screen.More); AppState.navigate(Screen.Models) }.padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.Memory, null, tint = C.Violet, modifier = Modifier.size(26.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(tr("המודלים ({0})", com.triposr.mobile.Generator.entries.count { it.inThisApp }), color = C.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text(if (installed.isEmpty()) tr("עוד לא הורדת מודל. לחץ כאן כדי לבחור ולהוריד.")
+                else tr("יוצר עם {0}. לחץ כדי להחליף או להוריד עוד.", current.label), color = C.Sub, fontSize = 12.sp)
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = C.Sub)
     }
 }
 

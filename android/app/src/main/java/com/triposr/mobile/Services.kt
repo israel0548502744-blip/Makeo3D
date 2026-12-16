@@ -78,7 +78,8 @@ object Settings {
      */
     fun generator(ctx: Context): Generator = prefs(ctx).getString("generator", null)
         ?.let { runCatching { Generator.valueOf(it) }.getOrNull() }?.takeIf { it.ready(ctx) }
-        ?: Generator.TRIPOSG.takeIf { it.ready(ctx) } ?: Generator.TRIPOSR
+        ?: if (BuildConfig.LAB) Generator.available(ctx).firstOrNull() ?: Generator.HUNYUAN_MINI
+        else Generator.TRIPOSG.takeIf { it.ready(ctx) } ?: Generator.TRIPOSR
     fun setGenerator(ctx: Context, g: Generator) = prefs(ctx).edit().putString("generator", g.name).apply()
 
     /** Advanced, TripoSG only: denoising steps. 10 is the normal mode (about 1.5 min on the int8
@@ -169,11 +170,25 @@ enum class Generator(
     /** The name with the "experimental" mark where it applies. */
     val displayName: String get() = if (experimental) tr("{0} · ניסיוני", label) else label
 
+    /**
+     * Part of this build. The lab app (BuildConfig.LAB) is a separate app that competes with Tripo,
+     * so it carries only the other makers' models, never TripoSR or TripoSG.
+     */
+    val inThisApp: Boolean get() = !BuildConfig.LAB || this == HUNYUAN_MINI || this == SF3D
+
     /** Installed and usable in this build. */
-    fun ready(ctx: Context) = (!experimental || !BuildConfig.STORE) && ModelStore.isReady(ctx, pack)
+    fun ready(ctx: Context) = inThisApp && (!experimental || !BuildConfig.STORE) && ModelStore.isReady(ctx, pack)
+
+    /** Why this phone can't run it (shown on its tile in the lab app), or null when it can. */
+    fun unavailableReason(ctx: Context): String? = when {
+        npuOnly && NpuPack.chip() == null -> tr("צריך טלפון עם המעבד העצבי (NPU) של Snapdragon 8 Elite, כמו Galaxy S25")
+        npuOnly && !Region.triposgAllowed(ctx) && !ModelStore.isReady(ctx, pack) -> tr("הרישיון של המודל לא מאפשר שימוש באזור הזה")
+        else -> null
+    }
 
     /** Worth showing on this phone (to download or use): the right chip, and a region its license allows. */
     fun offered(ctx: Context): Boolean = when {
+        !inThisApp -> false
         experimental && BuildConfig.STORE -> false
         npuOnly && NpuPack.chip() == null -> false
         // Tencent's license (which TripoSG's code partly follows) excludes these regions.

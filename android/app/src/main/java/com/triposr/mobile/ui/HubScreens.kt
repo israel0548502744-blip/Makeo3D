@@ -250,26 +250,32 @@ fun ModelsScreen() {
                 }
             }
 
-            val advice = remember { com.triposr.mobile.DeviceTier.advice(ctx) }
-            RecommendCard(advice, Modifier.tourTarget("models_rec").enter(0))
+            // The lab app has only the competing models: no TripoSR advice, sections or processor test.
+            val lab = com.triposr.mobile.BuildConfig.LAB
+            if (!lab) {
+                val advice = remember { com.triposr.mobile.DeviceTier.advice(ctx) }
+                RecommendCard(advice, Modifier.tourTarget("models_rec").enter(0))
+            }
 
             // Every model this phone can run: installed or not, its size, and the one "create" uses.
-            EnginePickerSection(Modifier.enter(1))
+            EnginePickerSection(Modifier.then(if (lab) Modifier.tourTarget("models_rec") else Modifier).enter(1))
 
-            Section(Modifier.enter(2), title = tr("TripoSR · המודל הראשי")) {
+            if (!lab) Section(Modifier.enter(2), title = tr("TripoSR · המודל הראשי")) {
                 Text(tr("תמונה לתלת־ממד עם צבעים. עובד על כל טלפון."), color = C.Sub, fontSize = 12.sp)
                 ModelCard(status, compact = false)
                 if (status is ModelStore.Status.Ready) NpuPackCard(npu)
                 if (status is ModelStore.Status.Ready && !AppState.isRunning) SoftButton(tr("מחק · {0} MB", ModelStore.sizeOnDisk(ctx) shr 20),
                     Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = C.Red) { confirmDelete = true }
             }
-            ModelPacksSection()
+            if (!lab) ModelPacksSection()
             ExtrasSection()
 
             Section(Modifier.enter(3), title = tr("המעבדים בטלפון")) {
                 Text("${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · ${android.os.Build.SOC_MODEL}" +
                     if (Capabilities.isSnapdragon()) " (Snapdragon)" else tr(" (לא Snapdragon — רק CPU)"), color = C.Text, fontSize = 13.sp)
-                val results = remember(ProbeUi.tick, crashTick) { Capabilities.results(ctx) }
+                // The processor test runs TripoSR's graphs, which the lab app doesn't have.
+                val results = remember(ProbeUi.tick, crashTick) { if (lab) emptyMap() else Capabilities.results(ctx) }
+                if (lab) Text(tr("כל מודל בודק בעצמו אם ה־NPU זמין כשהוא רץ, והמעבד שרץ בפועל נרשם בדוח."), color = C.Sub, fontSize = 12.sp)
                 for (r in results.values) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(when (r.support) {
@@ -283,7 +289,7 @@ fun ModelsScreen() {
                     if (r.detail.isNotEmpty() && r.support != Support.OK) Text(r.detail.take(160), color = C.Sub, fontSize = 11.sp)
                 }
                 if (ProbeUi.running) Text(ProbeUi.status, color = C.Violet, fontSize = 12.sp)
-                SoftButton(if (ProbeUi.running) tr("בודק…") else tr("בדוק שוב את המעבדים"), Modifier.fillMaxWidth(), Icons.Rounded.Bolt,
+                if (!lab) SoftButton(if (ProbeUi.running) tr("בודק…") else tr("בדוק שוב את המעבדים"), Modifier.fillMaxWidth(), Icons.Rounded.Bolt,
                     enabled = !ProbeUi.running && status is ModelStore.Status.Ready) {
                     Backend.entries.forEach { AppState.clearCrashed(it) }
                     crashTick++

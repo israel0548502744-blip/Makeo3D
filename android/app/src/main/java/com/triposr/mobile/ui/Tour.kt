@@ -82,6 +82,7 @@ object Tour {
 
     /** The last stop's words: what to download on this phone (see [DeviceTier]). */
     private fun modelsText(ctx: Context): String {
+        if (com.triposr.mobile.BuildConfig.LAB) return tr("כאן יש משבצת לכל מודל. בוחרים מודל ולוחצים \"הורד\", וזה ממשיך לבד ברקע.")
         val a = DeviceTier.advice(ctx)
         return when {
             a.tier == DeviceTier.Tier.STRONG -> tr("הטלפון שלך חזק, אז מומלץ המודל המדויק TripoSG. בכרטיס המואר לוחצים \"הורד\", וזה ממשיך לבד ברקע.")

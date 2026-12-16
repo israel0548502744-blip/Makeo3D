@@ -37,6 +37,10 @@ import com.triposr.mobile.Family
 import com.triposr.mobile.Generator
 import com.triposr.mobile.ModelStore
 import com.triposr.mobile.Settings
+import com.triposr.mobile.BuildConfig
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.Info
 import com.triposr.mobile.tr
 import kotlinx.coroutines.launch
 
@@ -52,7 +56,9 @@ private fun sizeText(bytes: Long): String =
 @Composable
 fun EnginePickerSection(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
-    val models = remember { Generator.entries.filter { it.offered(ctx) } }
+    // The lab app shows a tile for each of its models, also one this phone can't run or whose
+    // weights we don't have yet, with the reason on it.
+    val models = remember { Generator.entries.filter { if (BuildConfig.LAB) it.inThisApp else it.offered(ctx) } }
     var selected by remember { mutableStateOf(Settings.generator(ctx)) }
     Section(modifier, title = tr("מודל ליצירה")) {
         Text(tr("איזה מודל בונה את התלת־ממד מהתמונה. אפשר להחליף בכל רגע, והפרויקטים שכבר נוצרו נשארים."),
@@ -71,12 +77,19 @@ private fun EngineRow(g: Generator, selected: Boolean, onSelect: () -> Unit) {
     val status = rememberModelStatus(g.pack)
     var size by remember { mutableStateOf<Long?>(null) }
     var looked by remember { mutableStateOf(false) }
+    // The release list couldn't be read (no internet): that says nothing about the weights.
+    var lookFailed by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
+    val blocked = remember { if (BuildConfig.LAB) g.unavailableReason(ctx) else null }
     LaunchedEffect(Unit) {
-        size = runCatching { ModelStore.availableSize(g.pack) }.getOrNull()
+        runCatching { ModelStore.availableSize(g.pack) }
+            // No release at all (404) means nothing is published yet, not a connection problem.
+            .onSuccess { size = it }.onFailure { lookFailed = "GitHub API 404" !in (it.message ?: "") }
         looked = true
     }
     val ready = status is ModelStore.Status.Ready
+    // Published nowhere yet: the weights themselves are still missing (Stable Fast 3D waits for its license on Hugging Face).
+    val noWeights = blocked == null && !ready && status !is ModelStore.Status.Downloading && looked && !lookFailed && size == null
     val shape = RoundedCornerShape(18.dp)
     Column(Modifier.fillMaxWidth().clip(shape).background(C.veil(0x14))
         .then(if (selected) Modifier.border(1.6.dp, C.Violet, shape) else Modifier).padding(12.dp),
@@ -95,10 +108,14 @@ private fun EngineRow(g: Generator, selected: Boolean, onSelect: () -> Unit) {
             is ModelStore.Status.Downloading -> tr("מוריד… {0}%", (status.done * 100 / status.total.coerceAtLeast(1)).toInt())
             is ModelStore.Status.Failed -> status.message
             ModelStore.Status.Missing -> size?.let { tr("לא מותקן · {0}", sizeText(it)) }
-                ?: if (looked) tr("החבילה עוד לא פורסמה לטלפון הזה") else tr("לא מותקן")
+                ?: if (lookFailed) tr("לא מותקן · אין חיבור לבדוק את הגודל") else tr("לא מותקן")
         }
-        Text(state, color = if (status is ModelStore.Status.Failed) C.Red else C.Faint, fontSize = 12.sp)
+        if (!noWeights) Text(state, color = if (status is ModelStore.Status.Failed) C.Red else C.Faint, fontSize = 12.sp)
+        if (noWeights) Notice(if (g == Generator.SF3D) tr("עוד לא השגנו את המשקלים של המודל הזה. הם יגיעו אחרי שנאשר את הרישיון שלו ב־Hugging Face.")
+            else tr("עוד לא השגנו את המשקלים של המודל הזה לטלפון הזה."))
+        else if (blocked != null && !ready) Notice(blocked)
         when {
+            noWeights || (blocked != null && !ready) -> {}
             ready && !selected -> SoftButton(tr("השתמש במודל הזה"), Modifier.fillMaxWidth(), Icons.Rounded.CheckCircle) { onSelect() }
             status is ModelStore.Status.Downloading -> {
                 GlowBar(status.done.toFloat() / status.total, Modifier.fillMaxWidth(), C.Primary)
@@ -117,11 +134,23 @@ private fun EngineRow(g: Generator, selected: Boolean, onSelect: () -> Unit) {
         }
         if (ready && g.experimental && !AppState.isRunning) SoftButton(tr("מחק · {0}", sizeText(ModelStore.sizeOnDisk(ctx, g.pack))),
             Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = C.Red) {
-            if (Settings.generator(ctx) == g) Settings.setGenerator(ctx, Generator.TRIPOSR)
+            // The lab app has no TripoSR: Settings.generator falls back to another installed model by itself.
+            if (!BuildConfig.LAB && Settings.generator(ctx) == g) Settings.setGenerator(ctx, Generator.TRIPOSR)
             AppState.resetEngine()
             ModelStore.delete(ctx, g.pack)
         }
         err?.let { Text(it, color = C.Red, fontSize = 12.sp) }
         Text(tr("רישיון: {0}", g.license), color = C.Faint, fontSize = 11.sp)
+    }
+}
+
+/** A note on a model's tile that says why it can't be downloaded or used yet. */
+@Composable
+private fun Notice(text: String) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.Amber.copy(alpha = 0.14f))
+        .border(1.dp, C.Amber.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.Top) {
+        Icon(Icons.Rounded.Info, null, tint = C.Amber, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text, color = C.Amber, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }

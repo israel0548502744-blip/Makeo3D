@@ -587,9 +587,9 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
             // Models other than TripoSR are only offered once installed (Settings.generator).
-            val modelReady = status is ModelStore.Status.Ready || generator != Generator.TRIPOSR
+            val modelReady = if (BuildConfig.LAB) generator.ready(ctx) else status is ModelStore.Status.Ready || generator != Generator.TRIPOSR
             if (!modelReady) {
-                Text(tr("קודם צריך להוריד את המודל (במסך הבית)"), color = C.Amber, fontSize = 13.sp,
+                Text(if (BuildConfig.LAB) tr("קודם צריך להוריד מודל (עוד › מודלים ומעבדים)") else tr("קודם צריך להוריד את המודל (במסך הבית)"), color = C.Amber, fontSize = 13.sp,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), textAlign = TextAlign.Center)
             }
             GradientButton(tr("צור מודל 3D"), Modifier.fillMaxWidth(), sparkles = true,
