@@ -46,7 +46,10 @@ def main():
     print("original config, model:", cfg["model"], flush=True)
     print("original config, scheduler:", cfg.get("scheduler"), flush=True)
 
-    den = hn_model.load(a.weights, VARIANT)[0]
+    # Only the denoiser: the image encoder is not needed here and does not fit next to two copies.
+    den = hn_model.Denoiser(cfg["model"]["params"])
+    den.load_state_dict(hn_model._load_prefixed(hn_model._weights(folder), "model."), strict=True)
+    den.float().eval().requires_grad_(False)
     sd = den.state_dict()
     params = dict(cfg["model"]["params"])
     target = cfg["model"].get("target", "")

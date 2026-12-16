@@ -21,6 +21,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Swap
+        run: |
+          sudo fallocate -l 8G /mnt/swap && sudo chmod 600 /mnt/swap && sudo mkswap /mnt/swap && sudo swapon /mnt/swap
+          free -g
       - name: Install
         run: |
           pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
