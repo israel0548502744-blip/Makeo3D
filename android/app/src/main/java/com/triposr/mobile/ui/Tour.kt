@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import com.triposr.mobile.AppState
 import com.triposr.mobile.Screen
 import com.triposr.mobile.tr
+import com.triposr.mobile.APP_NAME
 
 /** The first-run walk through the app: a card that moves between the areas and says what each one is for. */
 object Tour {
@@ -97,7 +98,7 @@ object Tour {
      * then where everything is.
      */
     fun stops(ctx: Context) = listOf(
-        Stop(Screen.Home, null, Icons.Rounded.AutoAwesome, tr("היי, ברוך הבא ל־Sculpzy!"),
+        Stop(Screen.Home, null, Icons.Rounded.AutoAwesome, tr("היי, ברוך הבא ל־{0}!", APP_NAME),
             tr("כאן הופכים תמונה לדגם תלת־ממד ויוצרים דברים להדפסה. הכול קורה בטלפון: התמונות שלך לא עולות לשום שרת.")),
         Stop(Screen.Models, "models_rec", Icons.Rounded.CloudDownload, tr("קודם, נוריד מודל"),
             tr("כדי להפוך תמונות לתלת־ממד צריך להוריד מודל פעם אחת. זה לוקח כמה דקות, אז נתחיל עכשיו.") + " " + modelsText(ctx)),

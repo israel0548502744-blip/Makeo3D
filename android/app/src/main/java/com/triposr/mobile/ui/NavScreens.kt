@@ -60,6 +60,7 @@ import com.triposr.mobile.Creations.Kind
 import com.triposr.mobile.Health
 import com.triposr.mobile.Screen
 import com.triposr.mobile.tr
+import com.triposr.mobile.APP_NAME
 
 /** One thing the user can make: what the lists, the search and "used lately" all show. */
 class Entry(val id: String, val icon: ImageVector, val label: () -> String, val blurb: () -> String, val open: () -> Unit)
@@ -254,7 +255,7 @@ fun MoreScreen() {
             OpenRow(Icons.Rounded.Gavel, tr("משפטי ופרטיות"), tr("תנאי שימוש, פרטיות ורישיונות"), warm = true) { AppState.openLegal(0) }
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Rounded.Info, null, tint = C.Faint, modifier = Modifier.size(18.dp))
-                Text("Sculpzy · " + tr("גרסה {0} (build {1})", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), color = C.Faint, fontSize = 13.sp)
+                Text(APP_NAME + " · " + tr("גרסה {0} (build {1})", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), color = C.Faint, fontSize = 13.sp)
             }
             Spacer(Modifier.height(12.dp))
         }

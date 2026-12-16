@@ -168,13 +168,16 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, mark: S
     }
 }
 
-/** The Sculpzy mark: a cube being sculpted, on the violet-to-magenta tile (same as the launcher icon). */
+/** The app's mark, same as the launcher icon: Sculpzy's sculpted cube on violet-to-magenta, or in the
+ *  LAB app (Clayra) a faceted lump of clay on amber-to-terracotta (its logo_mark paints its own tile). */
 @Composable
 fun Logo(size: Int = 56) {
     val shape = RoundedCornerShape((size * 40 / 176f).dp)
+    val glow = if (BuildConfig.LAB) Color(0xFFEF4E2B) else C.Purple
+    val tile = if (BuildConfig.LAB) listOf(Color(0xFFFFB347), Color(0xFFEF4E2B)) else listOf(Color(0xFF6D5BFF), Color(0xFFD946EF))
     Box(
-        Modifier.size(size.dp).shadow(16.dp, shape, ambientColor = C.Purple, spotColor = C.Purple).clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF6D5BFF), Color(0xFFD946EF)))),
+        Modifier.size(size.dp).shadow(16.dp, shape, ambientColor = glow, spotColor = glow).clip(shape)
+            .background(Brush.linearGradient(tile)),
     ) {
         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.triposr.mobile.R.drawable.logo_mark), null,
             Modifier.fillMaxSize())

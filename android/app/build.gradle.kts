@@ -33,8 +33,9 @@ android {
     productFlavors {
         create("github") {
             dimension = "channel"
-            // This branch builds a separate test app, so it installs next to Sculpzy, not over it.
-            applicationId = "com.triposr.mobile.lab"
+            // This branch builds Clayra, a separate app with its own id and key, so it installs next to
+            // Sculpzy and shares nothing with it.
+            applicationId = "com.clayra.app"
             buildConfigField("boolean", "STORE", "false")
             buildConfigField("boolean", "LAB", "true")
         }
@@ -55,6 +56,14 @@ android {
             keyAlias = "triposr"
             keyPassword = "triposr"
         }
+        // Clayra's own test key (the github flavor on this branch): not Sculpzy's, so Android treats
+        // it as a different developer's app. Public like the key above: never for a store.
+        create("clayra") {
+            storeFile = file("../keystore/clayra.jks")
+            storePassword = "clayra"
+            keyAlias = "clayra"
+            keyPassword = "clayra"
+        }
         // The upload key comes only from CI secrets (UPLOAD_KEYSTORE_B64 decoded to this path).
         System.getenv("UPLOAD_KEYSTORE_PATH")?.let { path ->
             create("upload") {
@@ -74,7 +83,7 @@ android {
         }
     }
     // Per flavor, not per build type (a build type's key would win over the flavor's).
-    productFlavors.getByName("github").signingConfig = signingConfigs.getByName("test")
+    productFlavors.getByName("github").signingConfig = signingConfigs.getByName("clayra")
     productFlavors.getByName("play").signingConfig = signingConfigs.findByName("upload")
 
     buildFeatures {

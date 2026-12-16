@@ -27,6 +27,7 @@ class CreateWidget : AppWidgetProvider() {
             fun open(action: String, code: Int) = PendingIntent.getActivity(ctx, code,
                 Intent(ctx, MainActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            views.setTextViewText(R.id.widget_title, APP_NAME)
             views.setOnClickPendingIntent(R.id.widget_create, open(ACTION_CREATE, 1))
             views.setOnClickPendingIntent(R.id.widget_thumb, open(ACTION_PROJECTS, 2))
 

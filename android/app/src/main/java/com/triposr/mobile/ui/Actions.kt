@@ -1,6 +1,7 @@
 package com.triposr.mobile.ui
 
 import com.triposr.mobile.tr
+import com.triposr.mobile.APP_NAME
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
@@ -40,10 +41,10 @@ object Actions {
     fun email(ctx: Context, subject: String, body: String, report: String? = null) {
         val send = Intent(Intent.ACTION_SEND).setType("message/rfc822")
             .putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPPORT_EMAIL))
-            .putExtra(Intent.EXTRA_SUBJECT, "Sculpzy · ${subject}")
+            .putExtra(Intent.EXTRA_SUBJECT, "${APP_NAME} · ${subject}")
             .putExtra(Intent.EXTRA_TEXT, body)
         if (report != null) {
-            val f = File(ctx.cacheDir, "report/sculpzy-report.txt").apply { parentFile?.mkdirs(); writeText(report) }
+            val f = File(ctx.cacheDir, "report/${APP_NAME.lowercase()}-report.txt").apply { parentFile?.mkdirs(); writeText(report) }
             send.putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f))
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
@@ -54,7 +55,7 @@ object Actions {
     fun shareVideo(ctx: Context, f: File) {
         val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
         val send = Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, uri)
-            .putExtra(Intent.EXTRA_TEXT, tr("נוצר עם Sculpzy: מתמונה אחת למודל תלת־ממד, ישירות בטלפון"))
+            .putExtra(Intent.EXTRA_TEXT, tr("נוצר עם {0}: מתמונה אחת למודל תלת־ממד, ישירות בטלפון", APP_NAME))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         ctx.startActivity(Intent.createChooser(send, tr("שתף סרטון")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }

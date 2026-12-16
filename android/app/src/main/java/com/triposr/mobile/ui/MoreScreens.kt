@@ -3,6 +3,7 @@ package com.triposr.mobile.ui
 import com.triposr.mobile.TurntableVideo
 import java.io.File
 import com.triposr.mobile.tr
+import com.triposr.mobile.APP_NAME
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -424,7 +425,7 @@ fun ResultScreen() {
                             scope.launch {
                                 runCatching {
                                     withContext(Dispatchers.Default) {
-                                        File(ctx.cacheDir, "export/Sculpzy.mp4").also {
+                                        File(ctx.cacheDir, "export/${APP_NAME}.mp4").also {
                                             it.parentFile?.mkdirs()
                                             TurntableVideo.render(ctx, mesh, it) { p -> video = p }
                                         }
@@ -878,7 +879,7 @@ fun SettingsScreen() {
                 Text(tr("עובד בכל טלפון אנדרואיד 13 ומעלה. בטלפונים בלי מאיץ בינה מלאכותית (NPU) החישוב רץ על המעבד ") +
                     tr("ולוקח יותר זמן, ובטלפון עם מעט זיכרון מודל כבד עלול להיכשל. TripoSG זמין רק בטלפונים עם ") +
                     "Snapdragon 8 Elite.", color = C.Sub, fontSize = 13.sp)
-                Text(tr("© 2026 Sculpzy. כל הזכויות שמורות. הקוד, העיצוב, השם והמודלים המומרים שייכים ל-Sculpzy; ") +
+                Text(tr("© 2026 {0}. כל הזכויות שמורות. הקוד, העיצוב, השם והמודלים המומרים שייכים ל-{0}; ", APP_NAME) +
                     tr("רכיבי קוד פתוח שייכים לבעליהם ומופיעים ברישיונות."), color = C.Faint, fontSize = 12.sp)
             }
             Spacer(Modifier.height(8.dp))

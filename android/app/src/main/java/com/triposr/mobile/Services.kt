@@ -15,6 +15,9 @@ import java.net.URL
 /** Public repository with only what the app downloads (models, updates, config); the code is private. */
 private const val REPO = "israel0548502744-blip/makeo3d-public"
 
+/** The name the user sees: the store app is Sculpzy, the separate github (LAB) app is Clayra. */
+val APP_NAME: String get() = if (BuildConfig.LAB) "Clayra" else "Sculpzy"
+
 private suspend fun githubJson(path: String): JSONObject = withContext(Dispatchers.IO) {
     val conn = URL("https://api.github.com/repos/${REPO}/${path}").openConnection() as HttpURLConnection
     conn.setRequestProperty("Accept", "application/vnd.github+json")
@@ -626,7 +629,7 @@ object Updater {
     fun download(ctx: Context, u: Update): Long {
         ctx.getExternalFilesDir("updates")?.listFiles()?.forEach { it.delete() }
         val req = DownloadManager.Request(Uri.parse(u.url))
-            .setTitle(tr("Sculpzy — עדכון {0}", u.build))
+            .setTitle(tr("{0} — עדכון {1}", APP_NAME, u.build))
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
             .setDestinationInExternalFilesDir(ctx, "updates", apkFile(ctx, u).name)
         return ctx.getSystemService(DownloadManager::class.java).enqueue(req)

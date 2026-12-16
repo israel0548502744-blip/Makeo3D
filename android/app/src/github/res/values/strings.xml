@@ -1,4 +1,4 @@
 <resources>
-    <!-- The test build shows up as "Sculpzy Test", next to the store app "Sculpzy". -->
-    <string name="app_name">Sculpzy Test</string>
+    <!-- This branch's github build is Clayra, a separate app from the store app "Sculpzy". -->
+    <string name="app_name">Clayra</string>
 </resources>

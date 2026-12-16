@@ -114,7 +114,7 @@ object TurntableVideo {
             val font = runCatching { Typeface.createFromAsset(ctx.assets, "fonts/Rubik-Bold.ttf") }.getOrDefault(Typeface.DEFAULT_BOLD)
             val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 52f; typeface = font; textAlign = Paint.Align.CENTER }
             val small = Paint(big).apply { textSize = 30f; color = Color.argb(200, 220, 210, 255) }
-            c.drawText("Sculpzy", W / 2f, 70f, big)
+            c.drawText(APP_NAME, W / 2f, 70f, big)
             c.drawText(tr("מתמונה אחת למודל תלת־ממד, ישירות בטלפון"), W / 2f, 120f, small)
             GLES30.glGenTextures(1, tex, 0)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex[0])

@@ -76,6 +76,7 @@ import com.triposr.mobile.Project
 import com.triposr.mobile.Screen
 import com.triposr.mobile.Settings
 import com.triposr.mobile.tr
+import com.triposr.mobile.APP_NAME
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -166,7 +167,7 @@ private fun HomeHeader(modifier: Modifier = Modifier) {
         Logo(44)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(if (com.triposr.mobile.BuildConfig.LAB) "Sculpzy Lab" else "Sculpzy", color = C.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(APP_NAME, color = C.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Lock, null, tint = C.Green, modifier = Modifier.size(12.dp))
                 Spacer(Modifier.width(4.dp))
@@ -269,7 +270,7 @@ private fun SlideCard(s: Slide) {
                 when (s.art) {
                     0 -> WireModel(Modifier.fillMaxSize().padding(10.dp))
                     1 -> WireModel(Modifier.fillMaxSize().padding(14.dp), cube = true)
-                    else -> KeyringPicture("Sculpzy", com.triposr.mobile.Templates.TagStyle.OUTLINE,
+                    else -> KeyringPicture(APP_NAME, com.triposr.mobile.Templates.TagStyle.OUTLINE,
                         Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 50.dp))
                 }
             }

@@ -1,6 +1,7 @@
 package com.triposr.mobile.ui
 
 import com.triposr.mobile.tr
+import com.triposr.mobile.APP_NAME
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -333,6 +334,7 @@ fun LegalScreen() {
     var tab by remember { mutableIntStateOf(AppState.legalTab) }
     val text = remember(tab) {
         fun read(name: String) = runCatching { ctx.assets.open(name).bufferedReader().readText() }.getOrDefault("")
+            .let { if (name.startsWith("legal/")) it.replace("Sculpzy", APP_NAME) else it }
         // The QNN runtime's third-party notices go with it (Qualcomm's redistribution terms).
         read(legalFiles[tab]) + if (tab == 2) "\n\n==== Qualcomm AI Engine Direct (QNN) notices ====\n\n" + read("qnn_NOTICE.txt") else ""
     }
