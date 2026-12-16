@@ -3,11 +3,10 @@ name: Stress test (emulator)
 # Builds a test APK with an x86_64 copy of the native libraries, then on an Android emulator:
 # seeds dense projects, runs the in-app stress test (open every project again and again) and
 # several monkey runs (thousands of random taps). Results go to the "stress-results" branch.
+# Manual only (Actions tab -> Run workflow): one run costs about 30 of the private repo's
+# 2,000 free monthly minutes, so it no longer runs on every push.
 on:
   workflow_dispatch:
-  push:
-    branches: ["**"]
-    paths: ["android/**", ".github/workflows/stress-test.yml", ".github/qa/**"]
 
 permissions:
   contents: write

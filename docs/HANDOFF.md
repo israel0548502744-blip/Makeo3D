@@ -16,6 +16,8 @@
   - **TripoSG**: צורה מדויקת, בלי צבע, ניסיוני.
 - ה-package id עדיין `com.triposr.mobile`.
 
+> **Actions minutes (16.12.2026):** the private repo has 2,000 free minutes a month (reset on the 1st); 90% were used by 16.12. The emulator stress test (~30 min) is now manual only; QA and screenshots cancel an older run when a newer push arrives. Heavy model experiments should run in short, manual runs.
+
 ## 2. מצב נוכחי (build 52)
 
 **TripoSR:** עובד. בהרצה מהירה כ-5 שניות, ובאיכות MAX כ-17 שניות.
