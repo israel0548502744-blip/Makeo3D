@@ -248,6 +248,7 @@
 ---
 
 ## ענף `sculpzy-model-swap`: מודלים מתחרים (2026-12-15)
+התמונה המלאה והעדכנית של העבודה הזו נמצאת ב-`docs/SCULPZY_LAB.md`. מ-2026-12-16 אין ב-Lab את TripoSR ואת TripoSG, אלא רק את המודלים המתחרים.
 ענף ניסיוני מעל `ccr-755aee2e-0wbwnj` (build 113). לא מוזג. בניות מהענף הזה יוצאות כ-prerelease "experimental", והעדכון שבתוך האפליקציה לא מציע אותן.
 - **החלפת מודל:** `Engines.kt` ו-`ui/EnginePicker.kt`. ב-`Generator` נוספו HUNYUAN_MINI ו-SF3D (ניסיוניים, לא בגרסת חנות). בבדיקות העומס אפשר לבחור מנוע עם `--es model <id>`, ובקומיט עם `[stress:...]`.
 - **Hunyuan3D-2mini:** `convert/export_hunyuan_mini.py` ו-`build-hunyuan-mini.yml`. הקבצים נקראים `hn_*` (בקובץ `hn_config.json`). האפליקציה קוראת אותם דרך `SgEngine`:

@@ -101,7 +101,8 @@ private fun EngineRow(g: Generator, selected: Boolean, onSelect: () -> Unit) {
                 Text(g.displayName, color = C.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text(g.hint, color = C.Sub, fontSize = 12.sp)
             }
-            if (selected) Chip(tr("בשימוש"), C.Green)
+            // In the lab app "create" may point at a model not downloaded yet: marked only once it can run.
+            if (selected && (ready || !BuildConfig.LAB)) Chip(tr("בשימוש"), C.Green)
         }
         val state = when (status) {
             ModelStore.Status.Ready -> tr("מותקן · {0}", sizeText(ModelStore.sizeOnDisk(ctx, g.pack)))

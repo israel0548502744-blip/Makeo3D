@@ -230,7 +230,8 @@ fun ModelsScreen() {
     val sg = rememberModelStatus(ModelStore.TRIPOSG)
     var confirmDelete by remember { mutableStateOf(false) }
     var crashTick by remember { mutableIntStateOf(0) }
-    val packs = listOf(ModelStore.MAIN, ModelStore.NPU, ModelStore.TRIPOSG, ModelStore.HUNYUAN_MINI, ModelStore.SF3D) + Extras.all.map { it.pack }
+    val packs = (if (com.triposr.mobile.BuildConfig.LAB) listOf(ModelStore.HUNYUAN_MINI, ModelStore.SF3D)
+        else listOf(ModelStore.MAIN, ModelStore.NPU, ModelStore.TRIPOSG, ModelStore.HUNYUAN_MINI, ModelStore.SF3D)) + Extras.all.map { it.pack }
     val usedMb = remember(status, npu, sg) { packs.sumOf { runCatching { ModelStore.sizeOnDisk(ctx, it) }.getOrDefault(0L) } shr 20 }
 
     Column(Modifier.fillMaxSize()) {

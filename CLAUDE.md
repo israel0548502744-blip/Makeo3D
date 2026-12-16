@@ -4,6 +4,7 @@ Android app (Galaxy S25 Ultra, SM8750): photo → 3D model, fully on-device (ONN
 Package id is still `com.triposr.mobile`.
 
 ## Rules
+- On branch `sculpzy-model-swap` (the separate Sculpzy Lab app, competing models only): read `docs/SCULPZY_LAB.md` first; it holds everything about that work.
 - Start by reading `docs/HANDOFF.md` (current state, plan, lessons); update it after each milestone.
 - Every build has an `apk-N` git tag (restore points); list milestone builds in HANDOFF section 7.
 - Answer the user in Hebrew.

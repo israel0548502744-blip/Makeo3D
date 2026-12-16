@@ -138,7 +138,8 @@ enum class Family {
 enum class Generator(
     val id: String,
     val label: String,
-    val hint: String,
+    /** In Hebrew; [hint] translates it when shown, so a language change shows at once. */
+    private val hintHe: String,
     val family: Family,
     /** The weights' license, shown next to the model. */
     val license: String,
@@ -146,16 +147,18 @@ enum class Generator(
     val experimental: Boolean,
     val stages: List<Stage>,
 ) {
-    TRIPOSR("triposr", "TripoSR", tr("מהיר, עם צבעים וטקסטורה"), Family.TRIPLANE, "MIT · Tripo AI, Stability AI", false,
+    TRIPOSR("triposr", "TripoSR", "מהיר, עם צבעים וטקסטורה", Family.TRIPLANE, "MIT · Tripo AI, Stability AI", false,
         listOf(Stage.LOAD, Stage.SEGMENT, Stage.ENCODE, Stage.FIELD, Stage.SURFACE, Stage.COLOR, Stage.TEXTURE)),
-    TRIPOSG("triposg", "TripoSG", tr("צורה מדויקת יותר, צבעים מהתמונה. NPU בלבד"), Family.DIFFUSION, "MIT · VAST-AI-Research", false,
+    TRIPOSG("triposg", "TripoSG", "צורה מדויקת יותר, צבעים מהתמונה. NPU בלבד", Family.DIFFUSION, "MIT · VAST-AI-Research", false,
         listOf(Stage.SEGMENT, Stage.ENCODE, Stage.DENOISE, Stage.FIELD, Stage.SURFACE, Stage.COLOR, Stage.TEXTURE)),
-    HUNYUAN_MINI("hunyuan_mini", "Hunyuan3D-2mini", tr("ניסיוני: צורה מדויקת ממודל קטן של Tencent, צבעים מהתמונה. NPU בלבד"),
+    HUNYUAN_MINI("hunyuan_mini", "Hunyuan3D-2mini", "ניסיוני: צורה מדויקת ממודל קטן של Tencent, צבעים מהתמונה. NPU בלבד",
         Family.DIFFUSION, "Tencent Hunyuan 3D 2.0 Community License", true,
         listOf(Stage.SEGMENT, Stage.ENCODE, Stage.DENOISE, Stage.FIELD, Stage.SURFACE, Stage.COLOR, Stage.TEXTURE)),
-    SF3D("sf3d", "Stable Fast 3D", tr("ניסיוני: מהיר, עם צבעים, של Stability AI"), Family.TRIPLANE,
+    SF3D("sf3d", "Stable Fast 3D", "ניסיוני: מהיר, עם צבעים, של Stability AI", Family.TRIPLANE,
         "Stability AI Community License", true,
         listOf(Stage.LOAD, Stage.SEGMENT, Stage.ENCODE, Stage.FIELD, Stage.SURFACE, Stage.COLOR, Stage.TEXTURE));
+
+    val hint: String get() = tr(hintHe)
 
     val pack: Pack get() = when (this) {
         TRIPOSR -> ModelStore.MAIN
