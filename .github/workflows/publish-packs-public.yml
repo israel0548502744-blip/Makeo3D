@@ -37,10 +37,13 @@ jobs:
         run: |
           set -euo pipefail
           [ -n "$PUBLIC_TOKEN" ] || { echo "PUBLIC_REPO_TOKEN secret is missing"; exit 1; }
-          if [ -n "${INPUT_TAG:-}" ]; then tags="$INPUT_TAG"; else tags=$(grep -v '^\s*#' .github/qa/public_packs.txt | tr -d ' \r' | grep . || true); fi
+          # A line is "<tag>" or "<tag> <prefix>,<prefix>": assets whose names start with a listed
+          # prefix are copied even when the public copy has the same size (rebuilt parts).
+          if [ -n "${INPUT_TAG:-}" ]; then lines="$INPUT_TAG"; else lines=$(grep -v '^\s*#' .github/qa/public_packs.txt | tr -d '\r' | sed 's/^ *//;s/ *$//' | grep . || true); fi
           W="$RUNNER_TEMP/copy"; mkdir -p "$W"
-          for tag in $tags; do
-            echo "== $tag"
+          echo "$lines" | while read -r tag force; do
+            [ -n "$tag" ] || continue
+            echo "== $tag (always copy: ${force:-none})"
             gh api "repos/$SRC/releases/tags/$tag" > src.json
             jq -r '.assets[] | "\(.name)\t\(.size)"' src.json > src.tsv
             title=$(jq -r '.name' src.json); body=$(jq -r '.body // ""' src.json)
@@ -50,7 +53,9 @@ jobs:
             fi
             GH_TOKEN=$PUBLIC_TOKEN gh api "repos/$DST/releases/tags/$tag" --jq '.assets[] | "\(.name)\t\(.size)"' > dst.tsv || true
             while IFS=$'\t' read -r name size; do
-              if grep -qxF "$name"$'\t'"$size" dst.tsv; then echo "skip $name"; continue; fi
+              forced=0
+              for pre in ${force//,/ }; do case "$name" in "$pre"*) forced=1;; esac; done
+              if [ "$forced" = 0 ] && grep -qxF "$name"$'\t'"$size" dst.tsv; then echo "skip $name"; continue; fi
               echo "copy $name ($((size / 1048576)) MB)"
               rm -f "$W/$name"
               gh release download "$tag" -R "$SRC" -p "$name" -D "$W"

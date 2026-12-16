@@ -170,12 +170,17 @@ class FinalLayer(nn.Module):
 
 TIME_DIM = 256
 TIME_FACTOR = 1000.0
+# The original calls timestep_embedding(t, 256, self.time_factor), which passes time_factor (1000)
+# as the third argument, max_period, while time_factor keeps its default of 1000. The weights
+# were trained that way, so the frequencies are 1000^(-i/half), not the usual 10000^(-i/half).
+# Found by the block-by-block check against the original code (convert/hn_layer_check.py).
+TIME_MAX_PERIOD = 1000.0
 
 
-def time_embedding(t, dim=TIME_DIM, factor=TIME_FACTOR):
-    """Sinusoidal embedding of factor*t: [cos, sin] halves, frequencies 10000^(-i/half)."""
+def time_embedding(t, dim=TIME_DIM, factor=TIME_FACTOR, max_period=TIME_MAX_PERIOD):
+    """Sinusoidal embedding of factor*t: [cos, sin] halves, frequencies max_period^(-i/half)."""
     half = dim // 2
-    f = torch.exp(-math.log(10000.0) * torch.arange(half, dtype=torch.float32) / half)
+    f = torch.exp(-math.log(max_period) * torch.arange(half, dtype=torch.float32) / half)
     a = (factor * t.float())[:, None] * f[None]
     return torch.cat([torch.cos(a), torch.sin(a)], -1)
 

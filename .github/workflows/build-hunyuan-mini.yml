@@ -27,6 +27,9 @@ on:
       reference_steps:
         description: "Steps for the CPU reference mesh (0 = skip)"
         default: "30"
+      parts:
+        description: 'Parts to rebuild, as a JSON list (empty = all), e.g. ["config,vae","dit0","dit1","dit2","dit3"]'
+        default: ""
   push:
     branches: ["**"]
     paths: ["convert/export_hunyuan_mini.py", "convert/hn_model.py", "convert/quantize_hunyuan_mini.py",
@@ -54,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parts: ["config,vae", "dino0", "dino1", "dino2", "dino3", "dino4", "dit0", "dit1", "dit2", "dit3"]
+        parts: ${{ fromJSON(inputs.parts || '["config,vae", "dino0", "dino1", "dino2", "dino3", "dino4", "dit0", "dit1", "dit2", "dit3"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

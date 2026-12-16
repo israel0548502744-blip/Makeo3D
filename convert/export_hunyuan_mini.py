@@ -149,10 +149,10 @@ def tiny_pipeline():
 
 # ---------------------------------------------------------------------------- embeddings (app side)
 
-def time_sin(t, dim=hn_model.TIME_DIM, factor=hn_model.TIME_FACTOR):
+def time_sin(t, dim=hn_model.TIME_DIM, factor=hn_model.TIME_FACTOR, max_period=hn_model.TIME_MAX_PERIOD):
     """What the app computes in fp32 for the `temb` / `gemb` inputs: [cos, sin] of factor*t."""
     half = dim // 2
-    freqs = np.exp(-math.log(10000.0) * np.arange(half, dtype=np.float64) / half)
+    freqs = np.exp(-math.log(max_period) * np.arange(half, dtype=np.float64) / half)
     a = factor * np.asarray(t, dtype=np.float64)[:, None] * freqs[None]
     return np.concatenate([np.cos(a), np.sin(a)], 1).astype(np.float32)
 
@@ -318,7 +318,7 @@ def write_config(pipe, out, variant=""):
         },
         "time_embedding": {"inputs": ["temb"] + (["gemb"] if pipe.guidance_embed else []),
                            "dim": hn_model.TIME_DIM, "factor": hn_model.TIME_FACTOR, "order": "cos, sin",
-                           "max_period": 10000,
+                           "max_period": hn_model.TIME_MAX_PERIOD,
                            "of": "temb: sigma of the step; gemb: guidance_scale; both multiplied by factor"},
         "dino": {"resize_shortest": pipe.image_size, "crop": pipe.image_size, "do_center_crop": True,
                  "rescale": 1.0 / 255, "mean": IMAGE_MEAN, "std": IMAGE_STD},
