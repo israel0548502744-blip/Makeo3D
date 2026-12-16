@@ -853,7 +853,7 @@ fun SettingsScreen() {
             }
             Section(Modifier.enter(2), title = tr("עדכונים")) {
                 Text(tr("גרסה {0} (build {1})", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), color = C.Text)
-                if (!BuildConfig.STORE) SoftButton(if (checking) tr("בודק…") else tr("בדוק עדכונים"), Modifier.fillMaxWidth(), enabled = !checking) {
+                if (!BuildConfig.STORE && !BuildConfig.LAB) SoftButton(if (checking) tr("בודק…") else tr("בדוק עדכונים"), Modifier.fillMaxWidth(), enabled = !checking) {
                     checking = true
                     scope.launch {
                         updateMsg = runCatching { Updater.check() }.fold(

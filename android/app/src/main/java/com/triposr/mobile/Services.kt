@@ -595,6 +595,7 @@ object Updater {
 
     suspend fun check(): Update? {
         if (BuildConfig.STORE) return null  // the store installs updates itself
+        if (BuildConfig.LAB) return null  // the separate test app: the latest release is Sculpzy itself
         val rel = githubJson("releases/latest")
         val build = rel.getString("tag_name").removePrefix("apk-").toIntOrNull() ?: return null
         if (build <= BuildConfig.VERSION_CODE) return null

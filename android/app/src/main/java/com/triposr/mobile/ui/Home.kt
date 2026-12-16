@@ -141,7 +141,7 @@ private fun HomeHeader(modifier: Modifier = Modifier) {
         Logo(44)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("Sculpzy", color = C.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(if (com.triposr.mobile.BuildConfig.LAB) "Sculpzy Lab" else "Sculpzy", color = C.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Lock, null, tint = C.Green, modifier = Modifier.size(12.dp))
                 Spacer(Modifier.width(4.dp))

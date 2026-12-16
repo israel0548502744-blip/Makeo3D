@@ -6,7 +6,7 @@
 # out/model_<id>/ folder. SKIP_FILE ("id<TAB>reason" lines) lists engines skipped before the run.
 # With no MODELS the run is exactly the usual one.
 set -u
-PKG=com.triposr.mobile
+PKG=${PKG:-com.triposr.mobile.lab}
 ACT=$PKG/.MainActivity
 OUT=${OUT:-out}
 mkdir -p "$OUT"

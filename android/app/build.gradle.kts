@@ -33,13 +33,16 @@ android {
     productFlavors {
         create("github") {
             dimension = "channel"
-            applicationId = "com.triposr.mobile"
+            // This branch builds a separate test app, so it installs next to Sculpzy, not over it.
+            applicationId = "com.triposr.mobile.lab"
             buildConfigField("boolean", "STORE", "false")
+            buildConfigField("boolean", "LAB", "true")
         }
         create("play") {
             dimension = "channel"
             applicationId = "com.sculpzy.app"
             buildConfigField("boolean", "STORE", "true")
+            buildConfigField("boolean", "LAB", "false")
         }
     }
 
