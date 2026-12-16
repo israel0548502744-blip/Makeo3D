@@ -92,6 +92,8 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
         val timeDim = te?.optInt("dim", 0)?.takeIf { it > 0 } ?: o.getInt("width")
         val timestepScale = te?.optDouble("factor", Double.NaN)?.takeUnless { it.isNaN() } ?: sched.optDouble("timestep_scale", 1000.0)
         val flipSinCos = te?.optString("order")?.trim()?.startsWith("cos") ?: sched.optBoolean("flip_sin_to_cos", false)
+        /** Base of the frequencies: 10000 as usual (TripoSG); Hunyuan3D-2's weights use 1000. */
+        val maxPeriod = te?.optDouble("max_period", Double.NaN)?.takeUnless { it.isNaN() || it <= 1.0 } ?: 10000.0
         val velocitySign = o.optDouble("velocity_sign", if (ascending) -1.0 else 1.0).toFloat()
         /** "cfg": with and without the image, mixed by guidance_scale. "embedded": one call, the scale goes in as gemb. */
         val embeddedGuidance = o.optString("guidance_mode", "cfg") == "embedded"
@@ -277,7 +279,7 @@ class SgEngine(private val context: Context, val model: Generator = Generator.TR
         val dim = config.timeDim; val half = dim / 2
         val out = FloatArray(2 * dim)
         for (i in 0 until half) {
-            val a = t * exp(-ln(10000.0) * i / half)
+            val a = t * exp(-ln(config.maxPeriod) * i / half)
             if (config.flipSinCos) { out[i] = cos(a).toFloat(); out[half + i] = sin(a).toFloat() }
             else { out[i] = sin(a).toFloat(); out[half + i] = cos(a).toFloat() }
         }
