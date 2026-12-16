@@ -1,0 +1,60 @@
+12-16 22:09:28.729 13846 13846 I TripoSR : Tap at 16,29 on More (no button there)
+12-16 22:09:28.797 13846 13846 I TripoSR : Tap "Models and processors · Download, delete and NPU/GPU test" on More
+12-16 22:09:29.975 13846 13846 I TripoSR : Screen: Settings · mem heap 9/576 MB, native 23 MB
+12-16 22:09:31.033 13846 13846 I TripoSR : Tap at 279,532 on Settings (no button there)
+12-16 22:09:31.860 13846 13846 I TripoSR : Tap "Model · Hunyuan3D-2mini · experimental" on Settings
+12-16 22:09:31.866 13846 13846 I TripoSR : Screen: Models (from the bottom bar or a shortcut) · mem heap 11/576 MB, native 25 MB
+12-16 22:09:33.514 13846 13846 I TripoSR : Tap at 101,342 on Models (no button there)
+12-16 22:09:34.036 13846 13846 I TripoSR : Tap at 19,281 on Home (no button there)
+12-16 22:09:34.039 13846 13846 I TripoSR : Screen: More (from the bottom bar or a shortcut) · mem heap 10/576 MB, native 24 MB
+12-16 22:09:34.042 13846 13846 I TripoSR : Screen: Models · mem heap 10/576 MB, native 24 MB
+12-16 22:09:34.084 13846 13846 I TripoSR : Tap at 81,129 on Models (no button there)
+12-16 22:09:34.636 13846 13846 I TripoSR : Tap at 210,353 on Models (no button there)
+12-16 22:09:35.158 13846 13846 I TripoSR : Tap at 293,265 on Models (no button there)
+12-16 22:09:35.416 13846 13846 I TripoSR : Tap at 84,202 on Models (no button there)
+12-16 22:09:37.161 13846 13846 I TripoSR : Tap at 116,570 on Models (no button there)
+12-16 22:09:37.635 13846 13846 I TripoSR : Screen: Models · mem heap 11/576 MB, native 24 MB
+12-16 22:09:38.410 13846 13846 I TripoSR : Tap at 277,445 on Models (no button there)
+12-16 22:09:38.825 13846 13846 I TripoSR : Tap at 311,335 on Models (no button there)
+12-16 22:09:39.047 13846 13846 I TripoSR : Tap at 134,261 on Models (no button there)
+12-16 22:09:39.317 13846 13846 I TripoSR : Tap at 191,81 on Models (no button there)
+12-16 22:09:39.881 13846 13846 I TripoSR : Tap at 42,125 on Models (no button there)
+12-16 22:09:40.554 13846 13846 I TripoSR : Tap at 277,50 on More (no button there)
+12-16 22:09:41.343 13846 13846 I TripoSR : Tap "Projects · Projects" on More
+12-16 22:09:41.349 13846 13846 I TripoSR : Screen: Projects (from the bottom bar or a shortcut) · mem heap 15/576 MB, native 26 MB
+12-16 22:09:42.455 13846 13846 I TripoSR : Tap at 285,324 on Projects (no button there)
+12-16 22:09:42.582 13846 13846 I TripoSR : Tap "Liked · 0" on Projects
+12-16 22:09:43.120 13846 13846 I TripoSR : Tap "Liked · 0" on Projects
+12-16 22:09:44.061 13846 13846 I TripoSR : Tap at 150,281 on Projects (no button there)
+12-16 22:09:44.449 13846 13846 I TripoSR : Tap "Search projects…" on Projects
+12-16 22:09:44.616 13846 13846 I TripoSR : Tap at 146,362 on Projects (no button there)
+12-16 22:09:46.011 13846 13846 I TripoSR : Tap at 193,380 on Projects (no button there)
+12-16 22:09:46.079 13846 13846 I TripoSR : Tap at 189,289 on Projects (no button there)
+12-16 22:09:46.534 13846 13846 I TripoSR : Tap at 280,367 on Projects (no button there)
+12-16 22:09:47.365 13846 13846 I TripoSR : Tap at 305,209 on Projects (no button there)
+12-16 22:09:49.270 13846 13846 I TripoSR : Tap at 0,310 on Projects (no button there)
+12-16 22:09:49.965 13846 13846 I TripoSR : Tap "(icon)" on Projects
+12-16 22:09:50.624 13846 13846 I TripoSR : Tap at 175,359 on Projects (no button there)
+12-16 22:09:50.752 13846 13846 I TripoSR : Tap at 270,41 on Projects (no button there)
+12-16 22:09:52.537 13846 13846 I TripoSR : Tap at 83,69 on Projects (no button there)
+12-16 22:09:53.437 13846 13846 I TripoSR : Tap at 79,280 on Projects (no button there)
+12-16 22:09:53.538 13846 13846 I TripoSR : Tap at 165,221 on Projects (no button there)
+12-16 22:09:54.120 13846 13846 I TripoSR : Tap at 143,322 on Projects (no button there)
+12-16 22:10:00.628 13846 13846 I TripoSR : Tap at 115,51 on Projects (no button there)
+12-16 22:10:01.704 13846 13846 I TripoSR : Tap at 124,290 on Projects (no button there)
+12-16 22:10:07.912 13846 13846 I TripoSR : Tap at 298,334 on Projects (no button there)
+12-16 22:10:08.909 13846 13846 I TripoSR : Tap "(icon)" on Projects
+12-16 22:10:10.100 13846 13846 I TripoSR : Tap at 196,410 on Projects (no button there)
+12-16 22:10:11.382 13846 13846 I TripoSR : Tap at 260,365 on Projects (no button there)
+12-16 22:10:11.504 13846 13846 I TripoSR : Tap at 122,364 on Projects (no button there)
+12-16 22:10:29.714 13846 13846 I TripoSR : Tap at 44,423 on Projects (no button there)
+12-16 22:10:31.297 13846 13846 I TripoSR : Tap "(icon)" on Projects
+12-16 22:10:32.783 13846 13846 I TripoSR : Tap "(icon)" on Projects
+12-16 22:10:33.116 13846 13846 I TripoSR : Tap at 53,212 on Projects (no button there)
+12-16 22:10:40.691 13846 13846 I TripoSR : Tap at 242,37 on Projects (no button there)
+12-16 22:10:42.455 13846 13846 I TripoSR : Tap at 188,122 on Projects (no button there)
+12-16 22:10:43.123 13846 13846 I TripoSR : Tap at 256,249 on Projects (no button there)
+12-16 22:10:44.564 13846 13846 I TripoSR : Tap at 101,334 on Projects (no button there)
+12-16 22:10:47.226 13846 13846 I TripoSR : Tap at 289,259 on Projects (no button there)
+12-16 22:10:49.211 13846 13846 I TripoSR : Tap at 269,111 on Projects (no button there)
+12-16 22:10:49.397 13846 13846 I TripoSR : Tap at 144,57 on Projects (no button there)

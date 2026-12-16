@@ -1,0 +1,60 @@
+12-16 22:08:06.065 13437 13437 I TripoSR : Tap at 14,161 on Make (no button there)
+12-16 22:08:06.653 13437 13437 I TripoSR : Tap at 312,96 on Make (no button there)
+12-16 22:08:15.639 13437 13437 I TripoSR : Tap "Picture to 3D · A full model from every angle, from one pict" on Make
+12-16 22:08:17.450 13437 13437 I TripoSR : Tap at 0,55 on Make (no button there)
+12-16 22:08:17.906 13437 13437 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-16 22:08:19.942 13437 13437 I TripoSR : Tap "(icon)" on Make
+12-16 22:08:21.841 13437 13437 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-16 22:08:21.982 13437 13437 I TripoSR : Tap at 244,171 on Make (no button there)
+12-16 22:08:22.387 13437 13437 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-16 22:08:22.543 13437 13437 I TripoSR : Tap at 3,129 on Make (no button there)
+12-16 22:08:24.606 13437 13437 I TripoSR : Tap at 166,213 on Make (no button there)
+12-16 22:08:27.846 13437 13437 I TripoSR : Tap at 317,143 on Make (no button there)
+12-16 22:08:31.358 13437 13437 I TripoSR : Tap "(icon)" on Make
+12-16 22:08:32.019 13437 13437 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-16 22:08:32.569 13437 13437 I TripoSR : Tap at 118,43 on Make (no button there)
+12-16 22:08:34.639 13437 13437 I TripoSR : Tap at 305,279 on Make (no button there)
+12-16 22:08:35.414 13437 13437 I TripoSR : Tap "(icon)" on Make
+12-16 22:08:37.855 13437 13437 I TripoSR : Tap at 180,154 on Make (no button there)
+12-16 22:08:38.214 13437 13437 I TripoSR : Tap "Let's go!" on Make
+12-16 22:08:39.495 13437 13437 I TripoSR : Tap "(icon)" on Make
+12-16 22:08:42.143 13437 13437 I TripoSR : Tap at 316,183 on Make (no button there)
+12-16 22:08:42.547 13437 13437 I TripoSR : Tap "Picture to 3D · A full model from every angle, from one pict" on Make
+12-16 22:08:42.942 13437 13437 I TripoSR : Tap at 262,34 on Make (no button there)
+12-16 22:08:43.425 13437 13437 I TripoSR : Tap "Picture to 3D · A full model from every angle, from one pict" on Make
+12-16 22:08:43.680 13437 13437 I TripoSR : Tap "Picture to 3D · A full model from every angle, from one pict" on Make
+12-16 22:08:45.789 13437 13437 I TripoSR : Tap "Picture to 3D · A full model from every angle, from one pict" on Make
+12-16 22:08:46.753 13437 13437 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-16 22:08:47.021 13437 13437 I TripoSR : Tap "Picture to 3D · A full model from every angle, from one pict" on Make
+12-16 22:08:47.082 13437 13437 I TripoSR : Screen: More (from the bottom bar or a shortcut) · mem heap 13/576 MB, native 27 MB
+12-16 22:08:47.085 13437 13437 I TripoSR : Screen: Models · mem heap 13/576 MB, native 27 MB
+12-16 22:08:48.158 13437 13437 I TripoSR : Tap at 231,236 on Models (no button there)
+12-16 22:08:48.634 13437 13437 I TripoSR : Screen: Home (from the bottom bar or a shortcut) · mem heap 12/576 MB, native 27 MB
+12-16 22:08:49.673 13437 13437 I TripoSR : Screen: Create · mem heap 9/576 MB, native 23 MB
+12-16 22:08:50.216 13437 13437 I TripoSR : Tap "Upload a picture · Gallery · camera · files" on Create
+12-16 22:08:50.240 13437 13437 I TripoSR : Tap at 64,371 on Create (no button there)
+12-16 22:08:51.654 13437 13437 I TripoSR : Tap "Create a 3D model" on Create
+12-16 22:08:51.862 13437 13437 I TripoSR : Tap "Upload a picture · Gallery · camera · files" on Create
+12-16 22:08:52.065 13437 13437 I TripoSR : Tap at 116,451 on Create (no button there)
+12-16 22:08:52.776 13437 13437 I TripoSR : Tap "Create a 3D model" on Home
+12-16 22:08:53.162 13437 13437 I TripoSR : Tap at 284,114 on Home (no button there)
+12-16 22:08:53.565 13437 13437 I TripoSR : Tap "Picture to 3D" on Home
+12-16 22:08:53.823 13437 13437 I TripoSR : Tap at 192,638 on Home (no button there)
+12-16 22:08:54.154 13437 13437 I TripoSR : Tap at 195,466 on Home (no button there)
+12-16 22:08:55.266 13437 13437 I TripoSR : Tap at 262,477 on Home (no button there)
+12-16 22:08:55.776 13437 13437 I TripoSR : Tap at 83,625 on Home (no button there)
+12-16 22:08:55.946 13437 13437 I TripoSR : Tap "Projects · Projects" on Home
+12-16 22:08:56.730 13437 13437 I TripoSR : Tap at 298,425 on Home (no button there)
+12-16 22:08:57.106 13437 13437 I TripoSR : Screen: Category · mem heap 14/576 MB, native 26 MB
+12-16 22:08:57.807 13437 13437 I TripoSR : Tap at 18,412 on Category (no button there)
+12-16 22:08:59.851 13437 13437 I TripoSR : Tap "Pet tag · Name and phone" on Category
+12-16 22:09:00.323 13437 13437 I TripoSR : Tap "Sign · For a door or room" on Category
+12-16 22:09:00.547 13437 13437 I TripoSR : Tap "Bookmark · With a name" on Category
+12-16 22:09:00.672 13437 13437 I TripoSR : Tap at 310,100 on Category (no button there)
+12-16 22:09:01.108 13437 13437 I TripoSR : Tap "QR code · Link, Wi‑Fi, WhatsApp" on Category
+12-16 22:09:01.919 13437 13437 I TripoSR : Tap "Keychain · Name with a ring hole" on Home
+12-16 22:09:01.975 13437 13437 I TripoSR : Tap at 128,321 on Home (no button there)
+12-16 22:09:02.096 13437 13437 I TripoSR : Tap at 146,521 on Home (no button there)
+12-16 22:09:02.393 13437 13437 I TripoSR : Screen: Make (from the bottom bar or a shortcut) · mem heap 10/576 MB, native 26 MB
+12-16 22:09:04.708 13437 13437 I TripoSR : Tap at 300,115 on Make (no button there)
+12-16 22:09:05.167 13437 13437 I TripoSR : Tap at 88,9 on Make (no button there)

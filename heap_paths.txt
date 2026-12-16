@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/runner/work/Makeo3D/Makeo3D/.github/qa/hprof_stats.py", line 170, in <module>
+    paths(sys.argv[1])
+    ~~~~~^^^^^^^^^^^^^
+  File "/home/runner/work/Makeo3D/Makeo3D/.github/qa/hprof_stats.py", line 73, in paths
+    p = d.index(b'\0') + 1
+        ~~~~~~~^^^^^^^
+ValueError: subsection not found

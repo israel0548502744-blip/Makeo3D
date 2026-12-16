@@ -1,0 +1,60 @@
+12-16 22:11:24.016 14153 14153 I TripoSR : Screen: Legal · mem heap 9/576 MB, native 24 MB
+12-16 22:11:24.625 14153 14153 I TripoSR : Tap at 21,266 on Legal (no button there)
+12-16 22:11:24.881 14153 14153 I TripoSR : Tap at 88,509 on Legal (no button there)
+12-16 22:11:25.552 14153 14153 I TripoSR : Tap at 282,288 on Legal (no button there)
+12-16 22:11:26.291 14153 14153 I TripoSR : Tap at 230,574 on Legal (no button there)
+12-16 22:11:26.396 14153 14153 I TripoSR : Tap at 151,63 on Legal (no button there)
+12-16 22:11:26.692 14153 14153 I TripoSR : Tap at 308,97 on Legal (no button there)
+12-16 22:11:27.906 14153 14153 I TripoSR : Tap at 191,390 on Legal (no button there)
+12-16 22:11:29.030 14153 14153 I TripoSR : Tap at 222,358 on Legal (no button there)
+12-16 22:11:30.355 14153 14153 I TripoSR : Tap at 51,204 on Legal (no button there)
+12-16 22:11:30.614 14153 14153 I TripoSR : Tap at 263,495 on Legal (no button there)
+12-16 22:11:31.038 14153 14153 I TripoSR : Tap at 254,223 on Legal (no button there)
+12-16 22:11:31.559 14153 14153 I TripoSR : Tap at 132,453 on Legal (no button there)
+12-16 22:11:32.963 14153 14153 I TripoSR : Screen: Models · mem heap 13/576 MB, native 26 MB
+12-16 22:11:33.168 14153 14153 I TripoSR : Tap at 103,598 on Models (no button there)
+12-16 22:11:35.692 14153 14153 I TripoSR : Tap at 310,566 on Models (no button there)
+12-16 22:11:36.249 14153 14153 I TripoSR : Screen: Models · mem heap 9/576 MB, native 24 MB
+12-16 22:11:37.747 14153 14153 I TripoSR : Screen: Models · mem heap 12/576 MB, native 25 MB
+12-16 22:11:38.528 14153 14153 I TripoSR : Tap "Report a problem · 2 errors found · tap to copy and send" on More
+12-16 22:11:38.530 14153 14153 I TripoSR : Screen: Diagnostics · mem heap 15/576 MB, native 27 MB
+12-16 22:11:40.384 14153 14153 I TripoSR : Tap at 123,81 on More (no button there)
+12-16 22:11:40.388 14153 14153 I TripoSR : Screen: Models · mem heap 10/576 MB, native 26 MB
+12-16 22:11:45.378 14153 14153 I TripoSR : Screen: Legal · mem heap 14/576 MB, native 28 MB
+12-16 22:11:46.137 14153 14153 I TripoSR : Screen: Models · mem heap 15/576 MB, native 29 MB
+12-16 22:11:46.473 14153 14153 I TripoSR : Tap at 99,316 on Models (no button there)
+12-16 22:11:47.320 14153 14153 I TripoSR : Tap "Report a problem · 2 errors found · tap to copy and send" on More
+12-16 22:11:47.326 14153 14153 I TripoSR : Screen: Diagnostics · mem heap 13/576 MB, native 28 MB
+12-16 22:11:47.578 14153 14153 I TripoSR : Tap "Legal and privacy · Terms, privacy and licenses" on Diagnostics
+12-16 22:11:48.087 14153 14153 I TripoSR : Tap at 241,622 on Diagnostics (no button there)
+12-16 22:11:48.664 14153 14153 I TripoSR : Tap at 0,267 on Diagnostics (no button there)
+12-16 22:11:49.334 14153 14153 I TripoSR : Tap at 213,92 on Diagnostics (no button there)
+12-16 22:11:50.411 14153 14153 I TripoSR : Tap at 179,301 on Diagnostics (no button there)
+12-16 22:11:51.811 14153 14153 I TripoSR : Tap "Legal and privacy · Terms, privacy and licenses" on More
+12-16 22:11:51.816 14153 14153 I TripoSR : Screen: Legal · mem heap 9/576 MB, native 24 MB
+12-16 22:11:52.292 14153 14153 I TripoSR : Tap "Projects · Projects" on More
+12-16 22:11:52.295 14153 14153 I TripoSR : Screen: Projects (from the bottom bar or a shortcut) · mem heap 11/576 MB, native 25 MB
+12-16 22:11:53.017 14153 14153 I TripoSR : Tap at 0,208 on Projects (no button there)
+12-16 22:11:54.181 14153 14153 I TripoSR : Tap at 320,247 on Projects (no button there)
+12-16 22:11:55.234 14153 14153 I TripoSR : Tap at 104,386 on Projects (no button there)
+12-16 22:11:57.294 14153 14153 I TripoSR : Tap at 319,192 on Projects (no button there)
+12-16 22:11:57.604 14153 14153 I TripoSR : Tap at 0,256 on Projects (no button there)
+12-16 22:11:59.727 14153 14153 I TripoSR : Tap at 80,269 on Projects (no button there)
+12-16 22:12:00.260 14153 14153 I TripoSR : Tap at 138,397 on Projects (no button there)
+12-16 22:12:00.386 14153 14153 I TripoSR : Tap at 98,249 on Projects (no button there)
+12-16 22:12:01.398 14153 14153 I TripoSR : Tap at 223,367 on Projects (no button there)
+12-16 22:12:01.910 14153 14153 I TripoSR : Tap "Liked · 0" on Projects
+12-16 22:12:02.747 14153 14153 I TripoSR : Tap at 226,58 on Projects (no button there)
+12-16 22:12:04.504 14153 14153 I TripoSR : Tap at 151,29 on Projects (no button there)
+12-16 22:12:06.632 14153 14153 I TripoSR : Tap at 278,292 on Projects (no button there)
+12-16 22:12:06.759 14153 14153 I TripoSR : Tap at 209,268 on Projects (no button there)
+12-16 22:12:07.838 14153 14153 I TripoSR : Tap at 203,59 on Projects (no button there)
+12-16 22:12:08.106 14153 14153 I TripoSR : Tap at 97,369 on Projects (no button there)
+12-16 22:12:09.968 14153 14153 I TripoSR : Tap "(icon)" on Projects
+12-16 22:12:10.127 14153 14153 I TripoSR : Tap at 133,310 on Projects (no button there)
+12-16 22:12:13.300 14153 14153 I TripoSR : Tap at 0,131 on Projects (no button there)
+12-16 22:12:17.589 14153 14153 I TripoSR : Tap "All · 0" on Projects
+12-16 22:12:20.489 14153 14153 I TripoSR : Tap "Liked · 0" on Projects
+12-16 22:12:21.178 14153 14153 I TripoSR : Tap at 135,223 on Projects (no button there)
+12-16 22:12:21.792 14153 14153 I TripoSR : Tap at 194,289 on Projects (no button there)
+12-16 22:12:22.434 14153 14153 I TripoSR : Tap at 316,160 on Projects (no button there)

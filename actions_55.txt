@@ -1,0 +1,60 @@
+12-16 22:14:30.848 14570 14570 I TripoSR : Tap "Portrait medal · A face as a relief" on Category
+12-16 22:14:30.850 14570 14570 I TripoSR : Screen: Extra · mem heap 9/576 MB, native 24 MB
+12-16 22:14:31.160 14570 14570 I TripoSR : Tap "Lithophane · A picture revealed by light" on Extra
+12-16 22:14:31.177 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:14:32.733 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:14:33.156 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:14:33.868 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:14:34.703 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:14:36.857 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:14:37.959 14570 14570 I TripoSR : Tap at 76,117 on Extra (no button there)
+12-16 22:14:46.418 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:14:46.749 14570 14570 I TripoSR : Tap at 149,403 on Extra (no button there)
+12-16 22:14:47.314 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:14:48.688 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:14:50.354 14570 14570 I TripoSR : Tap at 320,318 on Extra (no button there)
+12-16 22:14:51.150 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:14:52.313 14570 14570 I TripoSR : Tap at 109,96 on Extra (no button there)
+12-16 22:14:53.078 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:14:55.776 14570 14570 I TripoSR : Tap at 119,23 on Extra (no button there)
+12-16 22:14:58.781 14570 14570 I TripoSR : Tap "Name on the medal (optional)" on Extra
+12-16 22:15:01.175 14570 14570 I TripoSR : Tap at 1,228 on Extra (no button there)
+12-16 22:15:01.433 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:15:01.751 14570 14570 I TripoSR : Tap at 0,214 on Extra (no button there)
+12-16 22:15:03.494 14570 14570 I TripoSR : Tap at 30,172 on Extra (no button there)
+12-16 22:15:04.591 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:15:04.861 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:15:05.025 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:15:05.138 14570 14570 I TripoSR : Tap at 253,241 on Extra (no button there)
+12-16 22:15:05.381 14570 14570 I TripoSR : Tap at 305,254 on Extra (no button there)
+12-16 22:15:06.823 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:15:07.225 14570 14570 I TripoSR : Tap "Name on the medal (optional)" on Extra
+12-16 22:15:09.050 14570 14570 I TripoSR : Tap at 2,184 on Extra (no button there)
+12-16 22:15:10.331 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:15:10.428 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:15:11.167 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:15:12.338 14570 14570 I TripoSR : Tap at 95,54 on Extra (no button there)
+12-16 22:15:12.860 14570 14570 I TripoSR : Tap at 238,337 on Extra (no button there)
+12-16 22:15:14.198 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:15:14.705 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:15:14.868 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:15:15.271 14570 14570 I TripoSR : Tap at 76,487 on Extra (no button there)
+12-16 22:15:15.799 14570 14570 I TripoSR : Tap "Create Portrait medal" on Extra
+12-16 22:15:16.502 14570 14570 I TripoSR : Tap at 286,39 on Extra (no button there)
+12-16 22:15:17.184 14570 14570 I TripoSR : Tap at 294,505 on Extra (no button there)
+12-16 22:15:17.315 14570 14570 I TripoSR : Tap "[70.00]" on Extra
+12-16 22:15:18.045 14570 14570 I TripoSR : Tap at 259,484 on Extra (no button there)
+12-16 22:15:18.328 14570 14570 I TripoSR : Tap at 320,568 on Extra (no button there)
+12-16 22:15:20.003 14570 14570 I TripoSR : Tap at 59,28 on Extra (no button there)
+12-16 22:15:23.384 14570 14570 I TripoSR : Tap at 151,24 on Extra (no button there)
+12-16 22:15:23.825 14570 14570 I TripoSR : Tap at 8,371 on Extra (no button there)
+12-16 22:15:24.779 14570 14570 I TripoSR : Tap "Name on the medal (optional)" on Extra
+12-16 22:15:26.568 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:15:27.066 14570 14570 I TripoSR : Tap "Choose a picture" on Extra
+12-16 22:15:28.825 14570 14570 I TripoSR : Tap "Name on the medal (optional)" on Extra
+12-16 22:15:30.597 14570 14570 I TripoSR : Tap at 94,144 on Extra (no button there)
+12-16 22:15:31.193 14570 14570 I TripoSR : Tap "Name on the medal (optional)" on Extra
+12-16 22:15:32.492 14570 14570 I TripoSR : Tap at 56,91 on Extra (no button there)
+12-16 22:15:34.158 14570 14570 I TripoSR : Tap at 159,75 on Extra (no button there)
+12-16 22:15:34.836 14570 14570 I TripoSR : Tap at 223,34 on Extra (no button there)
+12-16 22:15:37.992 14570 14570 I TripoSR : Tap at 81,239 on Extra (no button there)

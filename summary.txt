@@ -1,0 +1,37 @@
+=== Seed 12 projects (32k to 520k triangles) ===
+seed did not finish in 10 min
+PASS [seed]
+=== In-app stress test: 3 rounds ===
+stress test did not finish (alive: no)
+PASS [stress]
+=== Monkey seed 11: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=2 rotations=0
+## Network stats: elapsed time=100119ms (0ms mobile, 0ms wifi, 100119ms not connected)
+// Monkey finished
+PASS [monkey_11]
+=== Monkey seed 22: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=5 rotations=0
+## Network stats: elapsed time=97145ms (0ms mobile, 0ms wifi, 97145ms not connected)
+// Monkey finished
+PASS [monkey_22]
+=== Monkey seed 33: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=10 rotations=0
+## Network stats: elapsed time=86310ms (0ms mobile, 0ms wifi, 86310ms not connected)
+// Monkey finished
+PASS [monkey_33]
+=== Monkey seed 44: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=5 rotations=0
+## Network stats: elapsed time=97242ms (0ms mobile, 0ms wifi, 97242ms not connected)
+// Monkey finished
+PASS [monkey_44]
+=== Monkey seed 55: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=4 rotations=0
+## Network stats: elapsed time=85119ms (0ms mobile, 0ms wifi, 85119ms not connected)
+// Monkey finished
+PASS [monkey_55]
+=== Monkey seed 66: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=6 rotations=0
+## Network stats: elapsed time=94914ms (0ms mobile, 0ms wifi, 94914ms not connected)
+// Monkey finished
+PASS [monkey_66]
+RESULT: PASS
