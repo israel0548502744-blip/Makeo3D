@@ -3,3 +3,4 @@
 # with the same size are skipped. Edit this file (or re-run the workflow) to copy again.
 # hunyuan-mini-v1: Tencent Hunyuan 3D 2.0 Community License, public copy approved by the owner on 2026-12-15.
 hunyuan-mini-v1
+# 2026-12-16: copy again after the last parts were converted
