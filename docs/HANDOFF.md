@@ -252,10 +252,12 @@
 - **החלפת מודל:** `Engines.kt` ו-`ui/EnginePicker.kt`. ב-`Generator` נוספו HUNYUAN_MINI ו-SF3D (ניסיוניים, לא בגרסת חנות). בבדיקות העומס אפשר לבחור מנוע עם `--es model <id>`, ובקומיט עם `[stress:...]`.
 - **Hunyuan3D-2mini:** `convert/export_hunyuan_mini.py` ו-`build-hunyuan-mini.yml`. הקבצים נקראים `hn_*` (בקובץ `hn_config.json`). האפליקציה קוראת אותם דרך `SgEngine`:
   - הזמן עולה מ-0 ל-1, והצעד האחרון לא רץ.
-  - ה-temb הוא [cos, sin] באורך 256.
+  - ה-temb הוא [cos, sin] באורך 256, עם בסיס תדרים 1000 ולא 10000 (`time_embedding.max_period` ב-`hn_config.json`). הקוד המקורי מעביר את time_factor במקום max_period, והמשקלים אומנו כך. נמצא ב-2026-12-16 בבדיקה מול הקוד המקורי (`convert/hn_official_check.py`, ואחריה `convert/hn_layer_check.py` שלב אחרי שלב). לפני התיקון, רשת הייחוס על המעבד הוציאה צורה רועשת.
   - ה-DINO מחולק ל-5 חלקים.
   - בין חלקי ה-DiT עוברים img/txt/vec, ופלט בשם n נכנס לקלט n_in.
-  - החבילה נכתבת ל-release `hunyuan-mini-v1` בריפו הפרטי. המשתמש אישר ב-2026-12-15 להעתיק אותה ל-makeo3d-public יחד עם קבצי הרישיון. ההעתקה נעשית ב-`publish-packs-public.yml`, לפי הרשימה ב-`.github/qa/public_packs.txt`. כדי להריץ אותה שוב, משנים את הקובץ ודוחפים.
+  - **אפליקציה נפרדת:** בניות github מהענף הזה הן `com.triposr.mobile.lab` בשם "Sculpzy Lab" (`BuildConfig.LAB`), ומותקנות לצד Sculpzy. בדיקת העדכונים כבויה בהן.
+  - אפשר לבנות מחדש רק חלק מהחלקים: dispatch של `build-hunyuan-mini.yml` עם `parts` (רשימת JSON).
+  - החבילה נכתבת ל-release `hunyuan-mini-v1` בריפו הפרטי. המשתמש אישר ב-2026-12-15 להעתיק אותה ל-makeo3d-public יחד עם קבצי הרישיון. ההעתקה נעשית ב-`publish-packs-public.yml`, לפי הרשימה ב-`.github/qa/public_packs.txt`. כדי להריץ אותה שוב, משנים את הקובץ ודוחפים. שורה בצורה `<tag> <prefix>,<prefix>` מעתיקה מחדש קבצים שמתחילים בקידומות האלה גם כשהגודל לא השתנה (חלקים שנבנו מחדש).
 - **Stable Fast 3D:** `convert/export_sf3d.py` ו-`build-sf3d.yml`. בלי הסוד `HF_TOKEN` רץ רק smoke test עם משקלים אקראיים. בדיקה כזו קומפלה את כל 8 הגרפים ל-NPU.
   - **צד האפליקציה:** `TripoEngine.encodeParts()` מריץ את `encoder_parts` שב-`sf3d_config.json` לפי הסדר, כולל חיתוך לפרוסות, ומחזיר scene codes בגודל [3,40,384,384]. החבילה רצה רק על ה-NPU. כשהחבילה האמיתית תיבנה, מוסיפים `sf3d-v1` ל-`public_packs.txt`.
 - **שיעור:** `onnxruntime-qnn` 2.7.0 מושך ORT 1.32, שכותב מודלים ב-IR 14, ו-ORT 1.29 בטלפון לא פותח אותם. לכן תמיד מצמידים `onnxruntime==1.29.0`.
