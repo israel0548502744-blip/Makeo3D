@@ -34,7 +34,12 @@ def main():
     a = p.parse_args()
     sys.path.insert(0, a.repo)
     torch.manual_seed(0)
-    from hy3dgen.shapegen.models.denoisers import hunyuan3ddit as H
+    # Load the one file directly: importing the package pulls in the whole pipeline.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "hunyuan3ddit", os.path.join(a.repo, "hy3dgen/shapegen/models/denoisers/hunyuan3ddit.py"))
+    H = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(H)
 
     folder = os.path.join(a.weights, VARIANT)
     cfg = hn_model.read_yaml(os.path.join(folder, "config.yaml"))
