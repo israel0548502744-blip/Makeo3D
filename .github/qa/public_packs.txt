@@ -2,5 +2,6 @@
 # One release tag per line. Every asset is copied (license files included); assets already there
 # with the same size are skipped. Edit this file (or re-run the workflow) to copy again.
 # hunyuan-mini-v1: Tencent Hunyuan 3D 2.0 Community License, public copy approved by the owner on 2026-12-15.
-hunyuan-mini-v1
+hunyuan-mini-v1 hn_dit,hn_config,hn_vae,hn_ref_
 # 2026-12-16: copy again after the last parts were converted
+# 2026-12-16: time embedding fix, the denoiser parts, config, decoder and reference were rebuilt
