@@ -37,6 +37,28 @@
 - מודלים אחרים שנבדקו ונפסלו מפורטים ב-`docs/legal-evidence/2026-12-15_competitor-models.md`.
 - Neodragon ו-MobileWan שייכים לערוץ אחר ולא לעבודה הזו.
 
+### רישיונות וזכויות יוצרים ב-Clayra (2026-12-17)
+
+מה נמצא באפליקציה (רק בטעם `github`, דורס את הקבצים של `main`):
+- `app/src/github/assets/third_party_licenses.txt`: כל רכיב עם רישיון וקישור, הצהרת "לא קשורים" ל-Tencent ול-Stability, "Powered by Stability AI", קבצי ה-Notice, והנוסח המלא של רישיון Tencent (כולל נספח A) ושל רישיון Stability. המסך: הגדרות ← משפטי ← רישיונות קוד פתוח (עם `qnn_NOTICE.txt` בסוף).
+- `app/src/github/assets/legal/terms_{he,en}.txt`: תנאי השימוש עם סעיף 6 "מודלים של צד שלישי": קישור להורדת כל רישיון, ושורות מחייבות לפי 5(a)/5(b) של Tencent (מדיניות שימוש, איסור לשפר מודל אחר עם תוצרים, לא באיחוד האירופי/בריטניה/קוריאה, סימון תוכן כנוצר במכונה) ושל Stability (AUP, איסור ליצור או לשפר מודל יסודי), וגם Qualcomm (בלי הנדסה לאחור, פיקוח יצוא).
+- `TERMS_VERSION` = 5 ב-Clayra (4 ב-Sculpzy), כדי שמשתמשי Clayra יאשרו שוב. בחלון ההסכמה הראשון של Clayra יש שורה נוספת על הרישיונות.
+- שורת הרישיון של Hunyuan במסך המודלים כוללת "not affiliated with or endorsed by Tencent".
+- חסימת האזורים חלה רק על `Family.DIFFUSION` (Hunyuan, TripoSG). SF3D אינו חסום, כי רישיון Stability עולמי.
+
+מה כל רישיון מתיר:
+| רכיב | אפליקציה אישית | אפליקציה למכירה |
+|---|---|---|
+| Hunyuan3D-2mini | מותר, חוץ מאיחוד אירופי/בריטניה/קוריאה | מותר בלי תשלום, אותם אזורים. מעל מיליון משתמשים פעילים בחודש צריך רישיון מ-Tencent. חובה: עותק רישיון, Notice, שם משפטי מלא של הספק בתנאים, "לא קשורים ל-Tencent", כללי 5(a)/5(b) בתנאים |
+| Stable Fast 3D | מותר חינם (לא מסחרי) | מותר רק אחרי הרשמה ב-stability.ai/community-license, ועד הכנסה שנתית של מיליון דולר מכל מקור. חובה: עותק רישיון, Notice, "Powered by Stability AI" |
+| DINOv2, u2netp/rembg, Real-ESRGAN, MobileSAM, Depth Anything V2 Small | מותר | מותר (Apache/MIT/BSD) עם קרדיט ונוסח רישיון |
+| ISNet (DIS) | מותר | סיכון: הקוד Apache, אבל המשקלים אומנו על DIS5K שמותר לשימוש לא מסחרי. להחליף לפני מכירה |
+| Depth Anything V2 Base/Large | מותר | אסור (CC-BY-NC). באפליקציה רק Small |
+| ONNX Runtime, ZXing, AndroidX, Kotlin, coroutines, Rubik | מותר | מותר, עם הודעות |
+| ספריות QNN של Qualcomm | מותר | מותר להפיץ בתוך האפליקציה כקוד מכונה בלבד, עם ההודעות, בלי הנדסה לאחור, לפי חוקי יצוא |
+
+פתוח: השם המשפטי המלא של הספק (נדרש ב-3(e) של Tencent) עוד לא בתנאים. לא להמציא, לשאול את המשתמש.
+
 ## 3. חבילת ה-NPU ושיטת החלוקה לחלקים
 
 - **ריצה על המכשיר:** ONNX Runtime 1.29.0 עם `onnxruntime-android-qnn` ו-QNN runtime 2.51.0, דרך QNN Execution Provider.
@@ -126,6 +148,10 @@
 | (ed0b0ab) | **Clayra**: מזהה, חתימה, שם ואייקון משלה. לא נבנתה במאגר הזה: GitHub לא התחיל אף ריצה (חיוב) |
 | clayra-125 | **Clayra**, נבנתה במאגר הציבורי `israel0548502744-blip/clayra` (ריצה 49932694848, הצליחה). נבדק בבנייה: `com.clayra.app`, השם Clayra, versionCode 125, חתימה SHA-256 79cb59b5…. לא נבדקה בטלפון ולא עברה בדיקת עומס |
 | clayra-126/127 | חבילת SF3D מתפרסמת גם מהמאגר clayra: `Pack.repos` מנסה קודם את makeo3d-public ואחר כך את clayra (`ModelStore.release`). ב-127 גם "Powered by Stability AI" בשורת הרישיון של SF3D, והוסרה ההערה הישנה על Hugging Face |
+| clayra-128 | רישיונות: קובץ רישיונות מלא, סעיף 6 בתנאי השימוש, TERMS_VERSION 5, שורה בחלון ההסכמה (ראה סעיף 2) |
+| clayra-129 | **מראה כתום** ל-Clayra בלבד (`C.lab` ב-`ui/Theme.kt`, רקע, מסך הבית, צבע הרקע והרשת בצופה התלת־ממד, `github/res/values/colors.xml`). הורדה שהסתיימה כשמסך המודלים סגור מסומנת מוכנה (`ModelStore.settled`). בדיקת ההדפסה מתחילה אחרי 1.2 שניות. נבדק בבנייה: `com.clayra.app`, versionCode 129, חתימה 79cb59b5…, התנאים והרישיונות בתוך ה-APK |
+
+**ריצה ראשונה בטלפון (2026-12-17 02:05, בנייה 127, S25 Ultra):** Hunyuan3D-2mini על ה-NPU, 68.0 שניות: ENCODE 9.4, DENOISE 33.8 (30 צעדים), FIELD 19.6, SURFACE 1.7, COLOR 1.5, TEXTURE 1.9. 573,448 משולשים, אטום, דופן מינימלית 2.66 מ"מ. בדיקת עומס (2 פרויקטים × 3 סבבים) עברה בלי קריסה, אבל ה-heap הגיע ל-510 מתוך 512 MB בזמן פתיחת המודל הצפוף בזמן שבדיקת ההדפסה הקודמת עוד רצה.
 
 קישור להורדה: `https://github.com/israel0548502744-blip/makeo3d-public/releases/download/apk-N/Makeo3D.apk`
 
@@ -136,7 +162,7 @@
 3. **Clayra-125 בטלפון (המשתמש):** להתקין מהמאגר clayra ולבדוק שם, אייקון והורדת Hunyuan.
 4. **חיוב ב-GitHub (המשתמש):** מ-2026-12-16 22:43Z אף job חדש לא מתחיל ("recent account payments have failed or your spending limit needs to be increased"). אחרי שהמשתמש מתקן: `rerun-failed-jobs` לריצות 49923903231 (APK), 49923902833 (עומס), 49923902700 (צילומי מסך), 49923902983 (הדפסה), 49925312660 (העתקת SF3D לציבורי).
 5. **SF3D:** אחרי ההעתקה לבדוק בטלפון (סעיף 5).
-6. **רישיונות לפני חנות:** Hunyuan לא חל באיחוד האירופי, בבריטניה ובקוריאה, ולכן צריך חסימה לפי אזור (`Region`). SF3D דורש קרדיט ורישום.
+6. **רישיונות לפני מכירה:** הקבצים והתנאים כבר באפליקציה (סעיף 2). חסרים: השם המשפטי המלא של הספק בתנאים, הרשמה ב-Stability לפני שימוש מסחרי ב-SF3D, והחלפת ISNet באפליקציה למכירה.
 
 ## 10. איך עובדים עם המשתמש
 

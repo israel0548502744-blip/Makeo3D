@@ -104,7 +104,8 @@ object Settings {
 
     /** Bake a texture (sharp colors) instead of only per-vertex colors. On by default. */
     /** Version of the terms the user accepted (0 = never). Bump TERMS_VERSION when they change. */
-    const val TERMS_VERSION = 4
+    /** Clayra (LAB) added the third-party models section, so its users accept the terms again. */
+    val TERMS_VERSION = if (BuildConfig.LAB) 5 else 4
     fun termsAccepted(ctx: Context) = prefs(ctx).getInt("terms_version", 0) >= TERMS_VERSION
     fun acceptTerms(ctx: Context) = prefs(ctx).edit().putInt("terms_version", TERMS_VERSION).apply()
 
@@ -157,7 +158,7 @@ enum class Generator(
     TRIPOSG("triposg", "TripoSG", "צורה מדויקת יותר, צבעים מהתמונה. NPU בלבד", Family.DIFFUSION, "MIT · VAST-AI-Research", false,
         listOf(Stage.SEGMENT, Stage.ENCODE, Stage.DENOISE, Stage.FIELD, Stage.SURFACE, Stage.COLOR, Stage.TEXTURE)),
     HUNYUAN_MINI("hunyuan_mini", "Hunyuan3D-2mini", "ניסיוני: צורה מדויקת ממודל קטן של Tencent, צבעים מהתמונה. NPU בלבד",
-        Family.DIFFUSION, "Tencent Hunyuan 3D 2.0 Community License", true,
+        Family.DIFFUSION, "Tencent Hunyuan 3D 2.0 Community License · not affiliated with or endorsed by Tencent", true,
         listOf(Stage.SEGMENT, Stage.ENCODE, Stage.DENOISE, Stage.FIELD, Stage.SURFACE, Stage.COLOR, Stage.TEXTURE)),
     SF3D("sf3d", "Stable Fast 3D", "ניסיוני: מהיר, עם צבעים, של Stability AI", Family.TRIPLANE,
         "Stability AI Community License · Powered by Stability AI", true,
@@ -327,7 +328,34 @@ object ModelStore {
      */
     fun isReady(ctx: Context, pack: Pack = MAIN): Boolean {
         known(ctx, pack)
-        return pack.files().isNotEmpty() && prefs(ctx, pack).getBoolean("complete", false) && sizesMatch(ctx, pack)
+        if (pack.files().isEmpty()) return false
+        val complete = prefs(ctx, pack).getBoolean("complete", false) || settled(ctx, pack)
+        return complete && sizesMatch(ctx, pack)
+    }
+
+    /**
+     * Marks a pack complete when every one of its downloads has finished, even if the models
+     * screen was never open to see it (a download finished in the background stayed "not ready").
+     */
+    private fun settled(ctx: Context, pack: Pack): Boolean {
+        val p = prefs(ctx, pack)
+        val ids = pack.files().map { p.getLong("id_${it}", -1) }.filter { it >= 0 }
+        if (ids.isEmpty()) return false
+        val dm = ctx.getSystemService(DownloadManager::class.java) ?: return false
+        val ok = runCatching {
+            dm.query(DownloadManager.Query().setFilterById(*ids.toLongArray())).use { c ->
+                var n = 0
+                while (c.moveToNext()) {
+                    if (c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) != DownloadManager.STATUS_SUCCESSFUL) return@use false
+                    n++
+                }
+                n == ids.size
+            }
+        }.getOrDefault(false)
+        if (!ok || !sizesMatch(ctx, pack)) return false
+        p.edit().putBoolean("complete", true).apply()
+        CrashLog.log("Download ${pack.key} complete (found finished)")
+        return true
     }
 
     private fun sizesMatch(ctx: Context, pack: Pack) = pack.files().all { name ->
