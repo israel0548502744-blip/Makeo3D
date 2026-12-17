@@ -855,5 +855,6 @@
 "צריך קובץ נוסף": "Another file is needed",
 "{0} צריך קובץ גיבוי של כ־1.6GB, שלא הורד כדי לחסוך מקום.": "{0} needs a backup file of about 1.6GB, which wasn't downloaded to save space.",
 "מותקן · {0} MB": "Installed · {0} MB",
-"פעם אחת, כ-{0}. ממשיך ברקע, ובברירת מחדל מחכה לוויי־פיי": "Once, about {0}. Continues in the background and by default waits for Wi-Fi"
+"פעם אחת, כ-{0}. ממשיך ברקע, ובברירת מחדל מחכה לוויי־פיי": "Once, about {0}. Continues in the background and by default waits for Wi-Fi",
+"צריך להוריד את המודל": "Download the model first"
 }

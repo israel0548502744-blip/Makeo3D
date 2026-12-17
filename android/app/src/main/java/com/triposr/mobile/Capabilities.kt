@@ -24,7 +24,7 @@ enum class Support(val label: String) {
     FAILED(tr("לא עובד")),
     CRASHED(tr("גרם לקריסה")),
     UNSUPPORTED(tr("לא נתמך בטלפון")),
-    NEEDS_PACK(tr("צריך חבילת NPU")),
+    NEEDS_PACK(tr("צריך להוריד את המודל")),
 }
 
 data class BackendResult(val backend: Backend, val support: Support, val ms: Double = 0.0, val detail: String = "")
