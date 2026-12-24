@@ -1,0 +1,226 @@
+Primitive arrays:
+  int[]         12393 arrays      49.6 MB
+  float[]         616 arrays      42.3 MB
+  byte[]       114687 arrays      13.2 MB
+  char[]         5311 arrays       1.5 MB
+  long[]        20625 arrays       1.4 MB
+  short[]          72 arrays       0.0 MB
+  boolean[]        91 arrays       0.0 MB
+  double[]         28 arrays       0.0 MB
+Top classes by shallow size:
+    361830     16.9 MB  java.util.HashMap$TreeNode
+      1113     16.3 MB  java.util.HashMap$Node[]
+    439574      6.7 MB  java.lang.Long
+     91284      1.7 MB  java.lang.String
+     63605      1.5 MB  java.util.HashMap$Node
+     27300      1.4 MB  java.lang.Object[]
+    130201      0.5 MB  java.lang.reflect.Type[]
+      5449      0.2 MB  java.util.LinkedHashMap$LinkedHashMapEntry
+      3270      0.1 MB  android.icu.impl.ICUResourceBundleReader$ResourceCache$Level
+      4329      0.1 MB  android.util.SparseArray
+      3717      0.1 MB  androidx.emoji2.text.TypefaceEmojiRasterizer
+      4235      0.1 MB  androidx.emoji2.text.MetadataRepo$Node
+       409      0.1 MB  androidx.compose.ui.node.LayoutModifierNodeCoordinator
+      2384      0.1 MB  java.util.concurrent.ConcurrentHashMap$Node
+      1163      0.1 MB  java.lang.String[]
+App classes (count):
+        67  java.nio.DirectByteBuffer
+        34  androidx.compose.ui.graphics.AndroidImageBitmap
+        34  android.graphics.Bitmap
+        22  com.triposr.mobile.Creations$Kind
+        13  com.triposr.mobile.ui.ThemeKt$$ExternalSyntheticLambda0
+        12  com.triposr.mobile.Project
+        11  java.nio.DirectByteBuffer$MemoryRef
+        10  com.triposr.mobile.Pack
+         8  com.triposr.mobile.ui.Tour$Stop
+         8  com.triposr.mobile.ExportFormat
+         8  com.triposr.mobile.MeshView$Tool
+         7  com.triposr.mobile.ui.TourKt$tourTarget$1$$ExternalSyntheticLambda1
+         7  com.triposr.mobile.ui.TourKt$tourTarget$1$$ExternalSyntheticLambda0
+         7  com.triposr.mobile.ui.TourKt$tourTarget$1$invoke$lambda$2$lambda$1$$inlined$onDispose$1
+         6  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda19
+         5  com.triposr.mobile.ui.Panel
+         5  com.triposr.mobile.Creations$Need
+         4  com.triposr.mobile.Thermal$Level
+         4  com.triposr.mobile.Mesh
+         4  com.triposr.mobile.ui.MainScreensKt$rememberModelStatus$1$1
+         4  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda8
+         4  com.triposr.mobile.ui.Category
+         4  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda15
+         4  com.triposr.mobile.Health$Problem
+         4  com.triposr.mobile.Extras$Extra
+         3  com.triposr.mobile.ui.Slide
+         3  com.triposr.mobile.ui.Look
+         3  com.triposr.mobile.DeviceTier$Tier
+         3  com.triposr.mobile.I18n$Choice
+         2  com.triposr.mobile.Thermal$Reading
+         2  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda14
+         2  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda4
+         2  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda3
+         2  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda15
+         2  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda6
+         2  com.triposr.mobile.ui.ThemeKt$$ExternalSyntheticLambda32
+         2  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda44
+         2  com.triposr.mobile.ui.MainScreensKt$rememberThumb$1$1
+         2  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda5
+         2  com.triposr.mobile.ui.MainScreensKt$ProjectThumb$2$2$2$4
+         2  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda8
+         2  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda5
+         2  com.triposr.mobile.ui.Look[]
+         2  com.triposr.mobile.Health$Level
+         2  com.triposr.mobile.Creations$Kind[]
+         2  com.triposr.mobile.I18n$Choice[]
+         1  com.triposr.mobile.CrashLog$$ExternalSyntheticLambda0
+         1  com.triposr.mobile.Thermal
+         1  com.triposr.mobile.Thermal$$ExternalSyntheticLambda0
+         1  com.triposr.mobile.Printability
+         1  com.triposr.mobile.Printability$Filled
+         1  com.triposr.mobile.ui.ResultScreenKt$ResultScreen$5$1$1$1$1
+         1  com.triposr.mobile.TripoApp
+         1  com.triposr.mobile.MainActivity
+         1  com.triposr.mobile.Thermal$$ExternalSyntheticLambda1
+         1  com.triposr.mobile.ui.WhatsNewKt$WhatsNewOverlay$3$1
+         1  com.triposr.mobile.ui.WhatsNewKt$$ExternalSyntheticLambda2
+         1  com.triposr.mobile.ModelStore$Status$Missing
+         1  com.triposr.mobile.ModelStore$$ExternalSyntheticLambda0
+         1  com.triposr.mobile.ModelStore$$ExternalSyntheticLambda2
+         1  com.triposr.mobile.ModelStore$$ExternalSyntheticLambda1
+         1  com.triposr.mobile.Screen$Home
+         1  com.triposr.mobile.Screen$Result
+         1  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda13
+         1  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda12
+         1  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda10
+         1  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda9
+         1  com.triposr.mobile.ui.Category[]
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda7
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda9
+         1  com.triposr.mobile.ui.ThemeKt$$ExternalSyntheticLambda17
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda27
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda26
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda22
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda10
+         1  com.triposr.mobile.ui.MainScreensKt$UpdateCard$4$$ExternalSyntheticLambda0
+         1  com.triposr.mobile.Updater$Update
+         1  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda61
+         1  com.triposr.mobile.ui.ThemeKt$$ExternalSyntheticLambda6
+         1  com.triposr.mobile.ui.HomeKt$Showcase$1$1
+         1  com.triposr.mobile.ui.Slide[]
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda1
+         1  com.triposr.mobile.MainActivity$onCreate$1$1$$ExternalSyntheticLambda0
+         1  com.triposr.mobile.MainActivity$$ExternalSyntheticLambda0
+         1  com.triposr.mobile.MainActivity$$ExternalSyntheticLambda1
+         1  com.triposr.mobile.MainActivity$$ExternalSyntheticLambda2
+         1  com.triposr.mobile.MainActivity$App$1$1
+         1  com.triposr.mobile.MainActivity$App$2$1
+         1  com.triposr.mobile.MainActivity$$ExternalSyntheticLambda3
+         1  com.triposr.mobile.MainActivity$$ExternalSyntheticLambda4
+         1  com.triposr.mobile.MainActivity$$ExternalSyntheticLambda5
+         1  com.triposr.mobile.ui.HomeKt$HomeScreen$1$1
+         1  com.triposr.mobile.ui.MainScreensKt$UpdateCard$2$1
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda2
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda4
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda12
+         1  com.triposr.mobile.MainActivity$App$5$2$1
+         1  com.triposr.mobile.ui.WhatsNewKt$$ExternalSyntheticLambda1
+         1  com.triposr.mobile.ui.WhatsNewKt$$ExternalSyntheticLambda3
+         1  com.triposr.mobile.ui.Tour$Stop[]
+         1  com.triposr.mobile.Screen$More
+         1  com.triposr.mobile.Screen$Projects
+         1  com.triposr.mobile.Screen$Make
+         1  com.triposr.mobile.Screen$Models
+         1  com.triposr.mobile.ui.TourKt$$ExternalSyntheticLambda0
+         1  com.triposr.mobile.ui.PhotoTipsKt$$ExternalSyntheticLambda0
+         1  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda14
+         1  com.triposr.mobile.ui.HomeKt$HomeScreen$lambda$16$lambda$15$lambda$14$$inlined$items$default$2
+         1  com.triposr.mobile.ui.HomeKt$HomeScreen$lambda$16$lambda$15$lambda$14$$inlined$items$default$3
+         1  com.triposr.mobile.ui.HomeKt$HomeScreen$lambda$16$lambda$15$lambda$14$$inlined$items$default$1
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda16
+         1  com.triposr.mobile.ui.HomeKt$HomeScreen$lambda$16$lambda$15$lambda$14$$inlined$items$default$4
+         1  com.triposr.mobile.ui.TourKt$tourTarget$1
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda3
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda0
+         1  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda18
+         1  com.triposr.mobile.ui.ThemeKt$$ExternalSyntheticLambda19
+         1  com.triposr.mobile.ui.MainScreensKt$MessageCard$1
+         1  com.triposr.mobile.ui.MainScreensKt$UpdateCard$4
+         1  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda62
+         1  com.triposr.mobile.ui.MainScreensKt$$ExternalSyntheticLambda11
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda25
+         1  com.triposr.mobile.ui.ThemeKt$$ExternalSyntheticLambda15
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda23
+         1  com.triposr.mobile.ui.HomeKt$$ExternalSyntheticLambda13
+         1  com.triposr.mobile.ui.ThemeKt$TripoTheme$2
+         1  com.triposr.mobile.ui.ThemeKt$$ExternalSyntheticLambda28
+         1  com.triposr.mobile.MainActivity$onCreate$1$1
+         1  com.triposr.mobile.MainActivity$onCreate$1
+         1  com.triposr.mobile.ui.ResultScreenKt$$ExternalSyntheticLambda39
+         1  com.triposr.mobile.ExportFormat[]
+         1  com.triposr.mobile.ExportFormat$Companion
+         1  com.triposr.mobile.ui.ResultScreenKt$$ExternalSyntheticLambda37
+         1  com.triposr.mobile.ui.ResultScreenKt$$ExternalSyntheticLambda36
+         1  com.triposr.mobile.ui.ResultScreenKt$$ExternalSyntheticLambda35
+         1  com.triposr.mobile.ui.ResultScreenKt$$ExternalSyntheticLambda51
+         1  com.triposr.mobile.ui.ResultScreenKt$$ExternalSyntheticLambda48
+         1  com.triposr.mobile.MeshView
+         1  com.triposr.mobile.ui.ResultScreenKt$$ExternalSyntheticLambda49
+         1  com.triposr.mobile.MeshView$Tool[]
+         1  com.triposr.mobile.MeshRenderer
+         1  android.opengl.GLSurfaceView$ComponentSizeChooser
+         1  android.opengl.GLSurfaceView$DefaultContextFactory
+         1  android.opengl.GLSurfaceView$DefaultWindowSurfaceFactory
+         1  android.opengl.GLSurfaceView$GLThread
+         1  android.opengl.GLSurfaceView$EglHelper
+         1  com.triposr.mobile.MeshView$scaleDetector$1
+         1  com.triposr.mobile.MeshView$Companion
+         1  com.triposr.mobile.MeshView$$ExternalSyntheticLambda0
+         1  com.triposr.mobile.ui.ResultScreenKt$ResultScreen$7$4$$ExternalSyntheticLambda1
+         1  com.triposr.mobile.ui.ResultScreenKt$ResultScreen$7$4$$ExternalSyntheticLambda0
+         1  com.triposr.mobile.ui.ResultScreenKt$$ExternalSyntheticLambda38
+         1  com.triposr.mobile.ui.ResultScreenKt$$ExternalSyntheticLambda13
+         1  com.triposr.mobile.ui.PhotoTips
+         1  com.triposr.mobile.ui.Panel[]
+         1  com.triposr.mobile.ui.MainScreensKt$thumbCache$1
+         1  com.triposr.mobile.ui.C
+         1  com.triposr.mobile.ui.Appearance
+         1  com.triposr.mobile.ui.Actions
+         1  com.triposr.mobile.Updater
+         1  com.triposr.mobile.Settings
+         1  com.triposr.mobile.Screen$Processing
+         1  com.triposr.mobile.NpuPack
+         1  com.triposr.mobile.ModelStore
+         1  com.triposr.mobile.ModelStore$$ExternalSyntheticLambda4
+         1  com.triposr.mobile.ModelStore$$ExternalSyntheticLambda5
+         1  com.triposr.mobile.ModelStore$$ExternalSyntheticLambda3
+         1  com.triposr.mobile.MeshTools
+         1  com.triposr.mobile.I18n
+         1  com.triposr.mobile.Health
+         1  com.triposr.mobile.Health$Level[]
+         1  com.triposr.mobile.Extras
+         1  com.triposr.mobile.Extras$Extra[]
+         1  com.triposr.mobile.Extras$$ExternalSyntheticLambda0
+         1  com.triposr.mobile.Extras$$ExternalSyntheticLambda2
+         1  com.triposr.mobile.Extras$$ExternalSyntheticLambda1
+         1  com.triposr.mobile.Extras$$ExternalSyntheticLambda3
+         1  com.triposr.mobile.DeviceTier
+         1  com.triposr.mobile.DeviceTier$Tier[]
+         1  com.triposr.mobile.Creations$Need[]
+         1  com.triposr.mobile.Capabilities
+         1  com.triposr.mobile.AppState
+         1  com.triposr.mobile.SourceInfo
+         1  com.triposr.mobile.ui.WhatsNew
+         1  com.triposr.mobile.ui.UpdateFlow
+         1  com.triposr.mobile.ui.Tour
+         1  androidx.compose.ui.graphics.Api26Bitmap
+         1  com.triposr.mobile.TripoApp$onCreate$3
+         1  com.triposr.mobile.CrashLog
+         1  com.triposr.mobile.ui.ResultScreenKt$ResultScreen$5$1
+         1  com.triposr.mobile.CrashLog$$ExternalSyntheticLambda1
+         1  com.triposr.mobile.Thermal$Level[]
+         1  com.triposr.mobile.StressTest
+         1  com.triposr.mobile.Screen$Create
+         1  com.triposr.mobile.Scratch
+         1  com.triposr.mobile.RemoteConfig
+         1  com.triposr.mobile.Region
+         1  com.triposr.mobile.MainActivity$$ExternalSyntheticLambda7
+         1  com.triposr.mobile.MainActivity$App$5$1$2
+         1  android.opengl.GLSurfaceView$GLThreadManager

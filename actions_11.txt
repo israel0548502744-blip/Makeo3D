@@ -1,0 +1,60 @@
+12-24 23:47:07.529  6737  6737 I TripoSR : Tap "From a photo" on Make
+12-24 23:47:08.632  6737  6737 I TripoSR : Tap "(icon)" on Make
+12-24 23:47:08.753  6737  6737 I TripoSR : Tap at 14,161 on Make (no button there)
+12-24 23:47:09.260  6737  6737 I TripoSR : Tap at 312,96 on Make (no button there)
+12-24 23:47:14.939  6737  6737 I TripoSR : Tap at 240,274 on Make (no button there)
+12-24 23:47:15.790  6737  6737 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-24 23:47:16.171  6737  6737 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-24 23:47:16.287  6737  6737 I TripoSR : Tap at 0,55 on Make (no button there)
+12-24 23:47:16.655  6737  6737 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-24 23:47:18.169  6737  6737 I TripoSR : Tap "(icon)" on Make
+12-24 23:47:19.666  6737  6737 I TripoSR : Tap "Cookie cutter · From a drawing or a picture" on Make
+12-24 23:47:19.790  6737  6737 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-24 23:47:20.154  6737  6737 I TripoSR : Tap "Night light · Lithophane with a base" on Make
+12-24 23:47:20.273  6737  6737 I TripoSR : Tap at 3,129 on Make (no button there)
+12-24 23:47:21.142  6737  6737 I TripoSR : Tap at 164,504 on Make (no button there)
+12-24 23:47:21.772  6737  6737 I TripoSR : Tap at 166,213 on Make (no button there)
+12-24 23:47:22.908  6737  6737 I TripoSR : Tap at 260,323 on Make (no button there)
+12-24 23:47:23.026  6737  6737 I TripoSR : Tap at 294,220 on Make (no button there)
+12-24 23:47:23.876  6737  6737 I TripoSR : Tap at 317,143 on Make (no button there)
+12-24 23:47:26.283  6737  6737 I TripoSR : Tap "(icon)" on Make
+12-24 23:47:26.773  6737  6737 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-24 23:47:27.281  6737  6737 I TripoSR : Tap at 118,43 on Make (no button there)
+12-24 23:47:29.023  6737  6737 I TripoSR : Tap at 305,279 on Make (no button there)
+12-24 23:47:29.753  6737  6737 I TripoSR : Tap "(icon)" on Make
+12-24 23:47:31.264  6737  6737 I TripoSR : Tap "(icon)" on Make
+12-24 23:47:31.628  6737  6737 I TripoSR : Tap "Picture to 3D · A full model from every angle, from one pict" on Make
+12-24 23:47:32.616  6737  6737 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:47:34.476  6737  6737 I TripoSR : Tap at 316,183 on Make (no button there)
+12-24 23:47:34.843  6737  6737 I TripoSR : Tap "Name and text" on Make
+12-24 23:47:35.205  6737  6737 I TripoSR : Tap at 262,34 on Make (no button there)
+12-24 23:47:35.573  6737  6737 I TripoSR : Tap "Picture to 3D · A full model from every angle, from one pict" on Make
+12-24 23:47:35.817  6737  6737 I TripoSR : Tap "Picture to 3D · A full model from every angle, from one pict" on Make
+12-24 23:47:37.533  6737  6737 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:47:38.379  6737  6737 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-24 23:47:38.622  6737  6737 I TripoSR : Tap "Picture to 3D · A full model from every angle, from one pict" on Make
+12-24 23:47:39.108  6737  6737 I TripoSR : Tap at 231,236 on Make (no button there)
+12-24 23:47:40.474  6737  6737 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:47:40.595  6737  6737 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-24 23:47:41.587  6737  6737 I TripoSR : Tap "Great, let's start" on Make
+12-24 23:47:41.708  6737  6737 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-24 23:47:41.709  6737  6737 I TripoSR : Screen: Sculpt · mem heap 9/576 MB, native 23 MB
+12-24 23:47:41.964  6737  6737 I TripoSR : Tap "[60.00]" on Sculpt
+12-24 23:47:42.580  6737  6737 I TripoSR : Tap "Magnet" on Make
+12-24 23:47:42.581  6737  6737 I TripoSR : Screen: Extra · mem heap 12/576 MB, native 25 MB
+12-24 23:47:42.935  6737  6737 I TripoSR : Tap "Choose a picture" on Extra
+12-24 23:47:43.300  6737  6737 I TripoSR : Tap at 96,414 on Extra (no button there)
+12-24 23:47:43.544  6737  6737 I TripoSR : Tap at 192,638 on Extra (no button there)
+12-24 23:47:43.788  6737  6737 I TripoSR : Tap "[60.00]" on Extra
+12-24 23:47:44.653  6737  6737 I TripoSR : Tap at 262,477 on Extra (no button there)
+12-24 23:47:45.138  6737  6737 I TripoSR : Tap "Create Magnet" on Extra
+12-24 23:47:45.259  6737  6737 I TripoSR : Tap "Create Magnet" on Extra
+12-24 23:47:45.893  6737  6737 I TripoSR : Tap at 298,425 on Extra (no button there)
+12-24 23:47:49.211  6737  6737 I TripoSR : Tap at 310,100 on Make (no button there)
+12-24 23:47:49.594  6737  6737 I TripoSR : Tap at 175,178 on Make (no button there)
+12-24 23:47:50.237  6737  6737 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:47:50.354  6737  6737 I TripoSR : Tap "Picture to 3D · A full model from every angle, from one pict" on Make
+12-24 23:47:50.355  6737  6737 I TripoSR : Screen: Create · mem heap 8/576 MB, native 22 MB
+12-24 23:47:50.476  6737  6737 I TripoSR : Tap at 146,521 on Create (no button there)
+12-24 23:47:52.468  6737  6737 I TripoSR : Tap at 300,115 on Make (no button there)
+12-24 23:47:52.834  6737  6737 I TripoSR : Tap at 88,9 on Make (no button there)

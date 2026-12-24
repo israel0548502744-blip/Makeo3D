@@ -1,0 +1,37 @@
+=== Seed 12 projects (32k to 520k triangles) ===
+PASS [seed]
+=== In-app stress test: 3 rounds ===
+12-24 23:46:22.266  6033  6033 I TripoSR : STRESS done: 36 opens, peak heap 272 MB, native 200 MB, pss 497 MB · heat peak battery 25.0°C, peak headroom 0.43, worst status none, cooling pauses 0 (0s)
+12-24 23:46:22.267  6033  6033 I TripoSR : QA stress result: Passed: 36 opens in 104 s, no crash.
+PASS [stress]
+=== Monkey seed 11: 2500 random taps/swipes ===
+:Dropped: keys=1 pointers=0 trackballs=0 flips=2 rotations=0
+## Network stats: elapsed time=67887ms (0ms mobile, 0ms wifi, 67887ms not connected)
+// Monkey finished
+PASS [monkey_11]
+=== Monkey seed 22: 2500 random taps/swipes ===
+:Dropped: keys=1 pointers=0 trackballs=0 flips=5 rotations=0
+## Network stats: elapsed time=74738ms (0ms mobile, 0ms wifi, 74738ms not connected)
+// Monkey finished
+PASS [monkey_22]
+=== Monkey seed 33: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=10 rotations=0
+## Network stats: elapsed time=66790ms (0ms mobile, 0ms wifi, 66790ms not connected)
+// Monkey finished
+PASS [monkey_33]
+=== Monkey seed 44: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=5 rotations=0
+## Network stats: elapsed time=73054ms (0ms mobile, 0ms wifi, 73054ms not connected)
+// Monkey finished
+PASS [monkey_44]
+=== Monkey seed 55: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=4 rotations=0
+## Network stats: elapsed time=66896ms (0ms mobile, 0ms wifi, 66896ms not connected)
+// Monkey finished
+PASS [monkey_55]
+=== Monkey seed 66: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=6 rotations=0
+## Network stats: elapsed time=70648ms (0ms mobile, 0ms wifi, 70648ms not connected)
+// Monkey finished
+PASS [monkey_66]
+RESULT: PASS

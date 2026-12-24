@@ -1,0 +1,60 @@
+12-24 23:52:21.285  8011  8011 I TripoSR : Tap "Share · Share" on Result
+12-24 23:52:21.799  8011  8011 I TripoSR : Tap at 192,321 on Result (no button there)
+12-24 23:52:21.941  8011  8011 I TripoSR : Tap at 229,569 on Result (no button there)
+12-24 23:52:22.365  8011  8011 I TripoSR : Tap "Save" on Result
+12-24 23:52:22.762  8011  8011 I TripoSR : Tap at 112,434 on Result (no button there)
+12-24 23:52:23.130  8011  8011 I TripoSR : Tap at 320,409 on Result (no button there)
+12-24 23:52:23.551  8011  8011 I TripoSR : Tap at 117,384 on Result (no button there)
+12-24 23:52:23.672  8011  8011 I TripoSR : Tap "Print" on Result
+12-24 23:52:24.117  8011  8011 I TripoSR : Tap at 119,23 on Result (no button there)
+12-24 23:52:24.242  8011  8011 I TripoSR : Tap at 127,375 on Result (no button there)
+12-24 23:52:24.740  8011  8011 I TripoSR : Tap at 38,547 on Result (no button there)
+12-24 23:52:25.913  8011  8011 I TripoSR : Tap at 155,330 on Result (no button there)
+12-24 23:52:26.784  8011  8011 I TripoSR : Tap at 69,179 on Result (no button there)
+12-24 23:52:27.023  8011  8011 I TripoSR : Tap at 73,589 on Result (no button there)
+12-24 23:52:28.624  8011  8011 I TripoSR : Tap "Share · Share" on Result
+12-24 23:52:28.870  8011  8011 I TripoSR : Tap at 1,228 on Result (no button there)
+12-24 23:52:29.114  8011  8011 I TripoSR : Tap at 64,326 on Result (no button there)
+12-24 23:52:29.358  8011  8011 I TripoSR : Tap at 0,214 on Result (no button there)
+12-24 23:52:29.722  8011  8011 I TripoSR : Tap at 43,385 on Result (no button there)
+12-24 23:52:29.845  8011  8011 I TripoSR : Tap at 25,406 on Result (no button there)
+12-24 23:52:30.093  8011  8011 I TripoSR : Tap "View · View" on Result
+12-24 23:52:30.579  8011  8011 I TripoSR : Tap at 30,172 on Result (no button there)
+12-24 23:52:31.447  8011  8011 I TripoSR : Tap at 118,252 on Result (no button there)
+12-24 23:52:31.690  8011  8011 I TripoSR : Tap at 45,363 on Result (no button there)
+12-24 23:52:31.811  8011  8011 I TripoSR : Tap at 31,306 on Result (no button there)
+12-24 23:52:31.934  8011  8011 I TripoSR : Tap at 253,241 on Result (no button there)
+12-24 23:52:32.177  8011  8011 I TripoSR : Tap at 305,254 on Result (no button there)
+12-24 23:52:33.271  8011  8011 I TripoSR : Tap at 314,586 on Result (no button there)
+12-24 23:52:33.393  8011  8011 I TripoSR : Tap at 22,326 on Result (no button there)
+12-24 23:52:34.244  8011  8011 I TripoSR : Tap at 0,549 on Result (no button there)
+12-24 23:52:35.215  8011  8011 I TripoSR : Tap at 2,184 on Result (no button there)
+12-24 23:52:36.202  8011  8011 I TripoSR : Tap at 72,326 on Result (no button there)
+12-24 23:52:36.321  8011  8011 I TripoSR : Tap at 192,88 on Result (no button there)
+12-24 23:52:36.811  8011  8011 I TripoSR : Tap at 203,540 on Result (no button there)
+12-24 23:52:36.932  8011  8011 I TripoSR : Tap "Create · 60 × 60 × 60 mm · Ready to print" on Result
+12-24 23:52:37.699  8011  8011 I TripoSR : Tap at 95,54 on Result (no button there)
+12-24 23:52:38.186  8011  8011 I TripoSR : Tap at 238,337 on Result (no button there)
+12-24 23:52:38.428  8011  8011 I TripoSR : Tap at 69,562 on Result (no button there)
+12-24 23:52:39.296  8011  8011 I TripoSR : Tap at 92,186 on Result (no button there)
+12-24 23:52:39.680  8011  8011 I TripoSR : Tap at 199,91 on Result (no button there)
+12-24 23:52:39.802  8011  8011 I TripoSR : Tap at 78,256 on Result (no button there)
+12-24 23:52:40.165  8011  8011 I TripoSR : Tap at 76,487 on Result (no button there)
+12-24 23:52:40.653  8011  8011 I TripoSR : Tap "View · View" on Result
+12-24 23:52:41.264  8011  8011 I TripoSR : Tap "Options" on Result
+12-24 23:52:44.365  8011  8011 I TripoSR : Tap at 59,28 on Result (no button there)
+12-24 23:52:47.058  8011  8011 I TripoSR : Tap at 151,24 on Result (no button there)
+12-24 23:52:47.427  8011  8011 I TripoSR : Tap at 8,371 on Result (no button there)
+12-24 23:52:47.669  8011  8011 I TripoSR : Tap "Rotate · Rotate" on Result
+12-24 23:52:48.276  8011  8011 I TripoSR : Tap at 78,181 on Result (no button there)
+12-24 23:52:49.640  8011  8011 I TripoSR : Tap at 81,336 on Result (no button there)
+12-24 23:52:50.017  8011  8011 I TripoSR : Tap "Floor · Floor" on Result
+12-24 23:52:51.503  8011  8011 I TripoSR : Tap "Liked" on Projects
+12-24 23:52:52.130  8011  8011 I TripoSR : Screen: Result · mem heap 30/576 MB, native 37 MB
+12-24 23:52:55.085  8011  8011 I TripoSR : Tap at 209,418 on Result (no button there)
+12-24 23:52:55.575  8011  8011 I TripoSR : Tap at 106,478 on Result (no button there)
+12-24 23:52:56.178  8011  8011 I TripoSR : Tap at 159,75 on Projects (no button there)
+12-24 23:52:56.791  8011  8011 I TripoSR : Tap at 223,34 on Projects (no button there)
+12-24 23:52:58.511  8011  8011 I TripoSR : Tap at 284,159 on Projects (no button there)
+12-24 23:52:59.363  8011  8011 I TripoSR : Tap "QA 12 · Today · Create" on Projects
+12-24 23:52:59.380  8011  8011 I TripoSR : Screen: Result · mem heap 62/576 MB, native 39 MB

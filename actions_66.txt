@@ -1,0 +1,60 @@
+12-24 23:53:21.219  8761  8761 I TripoSR : Tap at 266,565 on Models (no button there)
+12-24 23:53:21.346  8761  8761 I TripoSR : Tap at 258,112 on Models (no button there)
+12-24 23:53:21.721  8761  8761 I TripoSR : Tap "4MB" on Models
+12-24 23:53:22.221  8761  8761 I TripoSR : Tap at 32,150 on Models (no button there)
+12-24 23:53:22.477  8761  8761 I TripoSR : Tap at 185,282 on Models (no button there)
+12-24 23:53:22.723  8761  8761 I TripoSR : Tap at 85,294 on Models (no button there)
+12-24 23:53:22.847  8761  8761 I TripoSR : Tap at 175,364 on Models (no button there)
+12-24 23:53:23.098  8761  8761 I TripoSR : Tap at 230,21 on Models (no button there)
+12-24 23:53:46.118  8761  8761 I TripoSR : Tap at 65,640 on Models (no button there)
+12-24 23:53:46.244  8761  8761 I TripoSR : Tap at 44,370 on Models (no button there)
+12-24 23:53:46.502  8761  8761 I TripoSR : Tap at 249,369 on Models (no button there)
+12-24 23:53:46.868  8761  8761 I TripoSR : Tap at 15,103 on Models (no button there)
+12-24 23:53:47.371  8761  8761 I TripoSR : Tap at 158,494 on Models (no button there)
+12-24 23:53:47.612  8761  8761 I TripoSR : Tap at 156,245 on Models (no button there)
+12-24 23:53:47.982  8761  8761 I TripoSR : Tap at 268,354 on Models (no button there)
+12-24 23:53:48.224  8761  8761 I TripoSR : Tap at 136,45 on Models (no button there)
+12-24 23:53:50.136  8761  8761 I TripoSR : Screen: Models · mem heap 36/576 MB, native 29 MB
+12-24 23:53:50.878  8761  8761 I TripoSR : Screen: Home (from the bottom bar or a shortcut) · mem heap 39/576 MB, native 31 MB
+12-24 23:53:51.150  8761  8761 I TripoSR : Screen: Home (from the bottom bar or a shortcut) · mem heap 12/576 MB, native 25 MB
+12-24 23:53:51.269  8761  8761 I TripoSR : Screen: Home (from the bottom bar or a shortcut) · mem heap 12/576 MB, native 25 MB
+12-24 23:53:51.394  8761  8761 I TripoSR : Screen: Create · mem heap 12/576 MB, native 25 MB
+12-24 23:53:52.269  8761  8761 I TripoSR : Tap "Choose a picture" on Create
+12-24 23:53:53.145  8761  8761 I TripoSR : Tap at 93,630 on Create (no button there)
+12-24 23:53:53.781  8761  8761 I TripoSR : Tap "More options · Hide" on Create
+12-24 23:53:54.152  8761  8761 I TripoSR : Tap at 71,521 on Home (no button there)
+12-24 23:53:54.637  8761  8761 I TripoSR : Tap at 275,541 on Home (no button there)
+12-24 23:53:54.880  8761  8761 I TripoSR : Tap at 196,565 on Home (no button there)
+12-24 23:53:55.006  8761  8761 I TripoSR : Screen: Make (from the bottom bar or a shortcut) · mem heap 15/576 MB, native 27 MB
+12-24 23:53:55.627  8761  8761 I TripoSR : Tap "Portrait medal" on Make
+12-24 23:53:55.628  8761  8761 I TripoSR : Screen: Extra · mem heap 16/576 MB, native 27 MB
+12-24 23:53:55.994  8761  8761 I TripoSR : Tap at 308,224 on Extra (no button there)
+12-24 23:53:56.237  8761  8761 I TripoSR : Tap "Choose a picture" on Extra
+12-24 23:53:57.236  8761  8761 I TripoSR : Tap at 161,34 on Make (no button there)
+12-24 23:53:57.357  8761  8761 I TripoSR : Tap at 202,71 on Make (no button there)
+12-24 23:53:57.982  8761  8761 I TripoSR : Tap at 211,45 on Make (no button there)
+12-24 23:53:58.472  8761  8761 I TripoSR : Tap "Magnet" on Make
+12-24 23:53:58.473  8761  8761 I TripoSR : Screen: Extra · mem heap 19/576 MB, native 29 MB
+12-24 23:53:58.985  8761  8761 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:53:59.227  8761  8761 I TripoSR : Tap at 119,36 on Make (no button there)
+12-24 23:53:59.349  8761  8761 I TripoSR : Tap at 19,213 on Make (no button there)
+12-24 23:54:03.347  8761  8761 I TripoSR : Tap at 87,265 on Make (no button there)
+12-24 23:54:03.961  8761  8761 I TripoSR : Tap at 291,32 on Make (no button there)
+12-24 23:54:04.203  8761  8761 I TripoSR : Tap at 209,279 on Make (no button there)
+12-24 23:54:04.695  8761  8761 I TripoSR : Tap at 113,82 on Make (no button there)
+12-24 23:54:07.794  8761  8761 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:54:09.642  8761  8761 I TripoSR : Tap "Relief" on Make
+12-24 23:54:09.763  8761  8761 I TripoSR : Tap "All" on Make
+12-24 23:54:09.884  8761  8761 I TripoSR : Tap at 233,62 on Make (no button there)
+12-24 23:54:10.663  8761  8761 I TripoSR : Tap at 57,30 on Make (no button there)
+12-24 23:54:12.279  8761  8761 I TripoSR : Tap at 13,318 on Make (no button there)
+12-24 23:54:13.045  8761  8761 I TripoSR : Tap "Picture to 3D · A full model from every angle, from one pict" on Make
+12-24 23:54:13.296  8761  8761 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:54:13.541  8761  8761 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:54:13.661  8761  8761 I TripoSR : Tap at 155,69 on Make (no button there)
+12-24 23:54:13.909  8761  8761 I TripoSR : Screen: Sculpt · mem heap 21/576 MB, native 32 MB
+12-24 23:54:14.640  8761  8761 I TripoSR : Tap "[60.00]" on Sculpt
+12-24 23:54:15.378  8761  8761 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-24 23:54:15.380  8761  8761 I TripoSR : Screen: Sculpt · mem heap 12/576 MB, native 25 MB
+12-24 23:54:16.108  8761  8761 I TripoSR : Tap at 19,362 on Sculpt (no button there)
+12-24 23:54:16.350  8761  8761 I TripoSR : Tap at 249,163 on Sculpt (no button there)

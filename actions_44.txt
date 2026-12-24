@@ -1,0 +1,60 @@
+12-24 23:50:44.691  7741  7741 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:50:48.198  7741  7741 I TripoSR : Tap at 38,34 on Make (no button there)
+12-24 23:50:48.817  7741  7741 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:50:52.361  7741  7741 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:50:52.725  7741  7741 I TripoSR : Tap "From a photo" on Make
+12-24 23:50:53.876  7741  7741 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:50:54.742  7741  7741 I TripoSR : Tap at 121,277 on Make (no button there)
+12-24 23:50:58.191  7741  7741 I TripoSR : Tap at 188,99 on Make (no button there)
+12-24 23:50:58.312  7741  7741 I TripoSR : Tap "(icon)" on Make
+12-24 23:51:01.183  7741  7741 I TripoSR : Tap at 15,121 on Make (no button there)
+12-24 23:51:01.427  7741  7741 I TripoSR : Tap at 0,268 on Make (no button there)
+12-24 23:51:02.946  7741  7741 I TripoSR : Tap "Relief" on Make
+12-24 23:51:02.948  7741  7741 I TripoSR : Screen: Extra · mem heap 13/576 MB, native 27 MB
+12-24 23:51:03.313  7741  7741 I TripoSR : Tap at 62,62 on Extra (no button there)
+12-24 23:51:03.681  7741  7741 I TripoSR : Tap at 267,419 on Extra (no button there)
+12-24 23:51:04.539  7741  7741 I TripoSR : Tap "Choose a picture" on Extra
+12-24 23:51:04.912  7741  7741 I TripoSR : Tap "Choose a picture" on Extra
+12-24 23:51:06.126  7741  7741 I TripoSR : Tap at 12,326 on Extra (no button there)
+12-24 23:51:06.624  7741  7741 I TripoSR : Tap at 6,484 on Extra (no button there)
+12-24 23:51:06.867  7741  7741 I TripoSR : Tap at 276,309 on Extra (no button there)
+12-24 23:51:19.396  7741  7741 I TripoSR : Tap at 306,207 on Make (no button there)
+12-24 23:51:20.744  7741  7741 I TripoSR : Tap at 3,328 on Make (no button there)
+12-24 23:51:20.864  7741  7741 I TripoSR : Tap at 153,66 on Make (no button there)
+12-24 23:51:21.474  7741  7741 I TripoSR : Tap at 118,25 on Make (no button there)
+12-24 23:51:21.720  7741  7741 I TripoSR : Tap "(icon)" on Make
+12-24 23:51:27.173  7741  7741 I TripoSR : Tap at 236,240 on Make (no button there)
+12-24 23:51:27.416  7741  7741 I TripoSR : Tap "Magnet" on Make
+12-24 23:51:27.417  7741  7741 I TripoSR : Screen: Extra · mem heap 11/576 MB, native 24 MB
+12-24 23:51:27.801  7741  7741 I TripoSR : Tap "Choose a picture" on Extra
+12-24 23:51:27.921  7741  7741 I TripoSR : Tap "Choose a picture" on Extra
+12-24 23:51:28.041  7741  7741 I TripoSR : Tap "Choose a picture" on Extra
+12-24 23:51:28.528  7741  7741 I TripoSR : Tap at 75,640 on Extra (no button there)
+12-24 23:51:29.258  7741  7741 I TripoSR : Tap "Choose a picture" on Extra
+12-24 23:51:29.621  7741  7741 I TripoSR : Tap "Choose a picture" on Extra
+12-24 23:51:30.228  7741  7741 I TripoSR : Tap "Choose a picture" on Extra
+12-24 23:51:30.348  7741  7741 I TripoSR : Tap at 14,260 on Extra (no button there)
+12-24 23:51:31.359  7741  7741 I TripoSR : Tap "Choose a picture" on Extra
+12-24 23:51:32.216  7741  7741 I TripoSR : Tap "[60.00]" on Extra
+12-24 23:51:32.589  7741  7741 I TripoSR : Tap "Create Magnet" on Extra
+12-24 23:51:33.714  7741  7741 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:51:35.568  7741  7741 I TripoSR : Tap "Name and text" on Make
+12-24 23:51:36.177  7741  7741 I TripoSR : Tap at 15,34 on Make (no button there)
+12-24 23:51:36.299  7741  7741 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-24 23:51:36.300  7741  7741 I TripoSR : Screen: Sculpt · mem heap 12/576 MB, native 26 MB
+12-24 23:51:36.682  7741  7741 I TripoSR : Tap "[10.00]" on Sculpt
+12-24 23:51:38.693  7741  7741 I TripoSR : Tap "Keychain · Name with a ring hole" on Make
+12-24 23:51:38.693  7741  7741 I TripoSR : Screen: Extra · mem heap 14/576 MB, native 27 MB
+12-24 23:51:40.904  7741  7741 I TripoSR : Tap at 18,207 on Make (no button there)
+12-24 23:51:41.267  7741  7741 I TripoSR : Tap "Keychain" on Make
+12-24 23:51:41.268  7741  7741 I TripoSR : Screen: Extra · mem heap 17/576 MB, native 29 MB
+12-24 23:51:41.511  7741  7741 I TripoSR : Tap at 132,452 on Extra (no button there)
+12-24 23:51:42.728  7741  7741 I TripoSR : Tap at 131,73 on Extra (no button there)
+12-24 23:51:43.215  7741  7741 I TripoSR : Tap "Rectangle · Classic tag" on Extra
+12-24 23:51:43.839  7741  7741 I TripoSR : Tap "Back" on Extra
+12-24 23:51:44.206  7741  7741 I TripoSR : Tap at 73,360 on Make (no button there)
+12-24 23:51:44.328  7741  7741 I TripoSR : Tap "Sign" on Make
+12-24 23:51:44.329  7741  7741 I TripoSR : Screen: Extra · mem heap 12/576 MB, native 26 MB
+12-24 23:51:44.694  7741  7741 I TripoSR : Tap at 190,439 on Extra (no button there)
+12-24 23:51:45.427  7741  7741 I TripoSR : Tap "Search… for example "magnet"" on Make
+12-24 23:51:46.762  7741  7741 I TripoSR : Tap at 224,206 on Make (no button there)
