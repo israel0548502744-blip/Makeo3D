@@ -19,12 +19,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Draw
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,7 +50,7 @@ import com.triposr.mobile.tr
  */
 object WhatsNew {
     /** Which notes these are; shown when the phone has seen an older number. */
-    const val NOTES = 1
+    const val NOTES = 2
 
     var show by mutableStateOf(false)
 
@@ -71,12 +71,12 @@ object WhatsNew {
     class Item(val icon: ImageVector, val title: String, val text: String)
 
     fun items() = listOf(
-        Item(Icons.Rounded.TouchApp, tr("עריכה במגע"), tr("מושכים, מותחים, מחליקים ומוחקים באצבע. החתך נסגר לבד.")),
-        Item(Icons.Rounded.Draw, tr("ציור ופיסול"), tr("מתחילים מקובייה, כדור או ציור באצבע, והופכים לגוף להדפסה.")),
-        Item(Icons.Rounded.Palette, tr("צבע מדויק יותר"), tr("גם כשמצלמים מלמעלה, והפרטים הקטנים נשארים חדים.")),
-        Item(Icons.Rounded.AutoFixHigh, tr("תיקון אוטומטי"), tr("חורים, קוצים וחלקים צפים מתוקנים בלחיצה אחת.")),
-        Item(Icons.Rounded.PhotoCamera, tr("טיפים לצילום"), tr("ארבעה טיפים קצרים לפני הצילום הראשון, לדגם חד יותר.")),
-        Item(Icons.Rounded.Wifi, tr("הורדה חכמה"), tr("מודלים יורדים בוויי־פיי, בודקים קודם שיש מקום, ואומרים מה לעשות אם משהו נתקע.")),
+        Item(Icons.Rounded.AutoAwesome, tr("עיצוב חדש ומסודר"), tr("כל דבר במקום אחד: בית נקי, כל היצירות במסך אחד, וכל ההגדרות במסך אחד.")),
+        Item(Icons.Rounded.ViewInAr, tr("המודל המדויק הוא הראשי"), tr("הוא בונה צורה חדה יותר. המודל המהיר נשאר לתוצאה בשניות, ובוחרים ביניהם לפני כל יצירה.")),
+        Item(Icons.Rounded.TouchApp, tr("מסך תוצאה נקי"), tr("הדגם על כל המסך, וארבע פעולות למטה: תצוגה, עריכה, שיתוף והדפסה.")),
+        Item(Icons.Rounded.CheckCircle, tr("שינויים לא הולכים לאיבוד"), tr("אם ערכת ולא שמרת, האפליקציה תשאל לפני שיוצאים.")),
+        Item(Icons.Rounded.Draw, tr("ציור על כל המסך"), tr("לוח ציור גדול שלא זז בזמן שמציירים, ורואים את עובי הקו לפני.")),
+        Item(Icons.Rounded.BatteryChargingFull, tr("פחות סוללה"), tr("הרקע והכפתורים כבר לא זזים כל הזמן.")),
     )
 }
 
@@ -97,9 +97,9 @@ fun WhatsNewOverlay() {
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(C.Violet.copy(alpha = 0.18f))
                             .padding(horizontal = 10.dp, vertical = 4.dp))
                 }
-                WhatsNew.items().forEachIndexed { k, it ->
+                WhatsNew.items().forEach {
                     Row(verticalAlignment = Alignment.Top) {
-                        IconTile(it.icon, 44.dp, if (k % 2 == 0) C.Accent else C.Primary)
+                        IconTile(it.icon, 44.dp)
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(it.title, color = C.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)

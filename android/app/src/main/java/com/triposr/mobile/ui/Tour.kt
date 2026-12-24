@@ -12,7 +12,7 @@ import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.remember
@@ -84,9 +84,9 @@ object Tour {
     private fun modelsText(ctx: Context): String {
         val a = DeviceTier.advice(ctx)
         return when {
-            a.tier == DeviceTier.Tier.STRONG -> tr("הטלפון שלך חזק, אז מומלץ המודל המדויק TripoSG. בכרטיס המואר לוחצים \"הורד\", וזה ממשיך לבד ברקע.")
-            a.tier == DeviceTier.Tier.MEDIUM && a.sgPossible -> tr("שני המודלים יעבדו אצלך: TripoSG מדויק יותר, TripoSR מהיר יותר. בחר בכרטיס המואר ולחץ \"הורד\".")
-            else -> tr("לטלפון שלך מתאים המודל המהיר TripoSR. בכרטיס המואר לוחצים \"הורד\", וזה ממשיך לבד ברקע.")
+            a.tier == DeviceTier.Tier.STRONG -> tr("הטלפון שלך חזק, אז מומלץ המודל הראשי, המדויק. בכרטיס המואר לוחצים \"הורד\", וזה ממשיך לבד ברקע.")
+            a.tier == DeviceTier.Tier.MEDIUM && a.sgPossible -> tr("שני המודלים יעבדו אצלך: הראשי מדויק יותר, והמהיר מוכן בשניות. בחר בכרטיס המואר ולחץ \"הורד\".")
+            else -> tr("לטלפון שלך מתאים המודל המהיר. בכרטיס המואר לוחצים \"הורד\", וזה ממשיך לבד ברקע.")
         }
     }
 
@@ -110,8 +110,8 @@ object Tour {
             tr("כל מה שאפשר ליצור במקום אחד, עם חיפוש. יש גם ציור ופיסול מאפס.")),
         Stop(Screen.Projects, "project", Icons.Rounded.Favorite, tr("הפרויקטים שלך"),
             tr("כל מה שיצרת נשמר כאן. לב שומר פרויקט לתמיד. פותחים פרויקט כדי לערוך אותו באצבע, לבדוק שהוא תקין ולייצא למדפסת.")),
-        Stop(Screen.More, "nav_more", Icons.Rounded.MoreHoriz, tr("עוד"),
-            tr("הגדרות, מראה כהה או בהיר, שפה ודיווח על בעיה. גם הסיור הזה מחכה שם אם תרצה לראות אותו שוב.")),
+        Stop(Screen.More, "nav_more", Icons.Rounded.Settings, tr("הגדרות"),
+            tr("המודלים, מראה כהה או בהיר, שפה ודיווח על תקלה. גם הסיור הזה מחכה שם אם תרצה לראות אותו שוב.")),
     )
 
     /** Makes the key ring with [name] and ends the tour on it; the model keeps downloading. */
@@ -136,7 +136,7 @@ object Tour {
         if (!stay) AppState.navigateRoot(Screen.Home)
     }
 
-    /** Shows [screen]: the models screen opens from "More", so the back button leads there. */
+    /** Shows [screen]: the models screen opens from Settings, so the back button leads there. */
     fun show(screen: Screen) {
         if (AppState.screen == screen) return
         if (screen == Screen.Models) { AppState.navigateRoot(Screen.More); AppState.navigate(Screen.Models) }
@@ -190,7 +190,7 @@ fun TourOverlay() {
             .fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.CardHigh)
             .border(1.dp, C.Violet, RoundedCornerShape(24.dp)).padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconTile(stop.icon, 40.dp, if (i % 2 == 0) C.Accent else C.Primary)
+                IconTile(stop.icon, 40.dp)
                 Spacer(Modifier.width(12.dp))
                 Text(stop.title, color = C.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             }

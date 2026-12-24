@@ -24,7 +24,7 @@ import com.triposr.mobile.ui.BottomNav
 import com.triposr.mobile.ui.CreateScreen
 import com.triposr.mobile.ui.DiagnosticsScreen
 import com.triposr.mobile.ui.HomeScreen
-import com.triposr.mobile.ui.PrintSection
+import com.triposr.mobile.ui.Panel
 import com.triposr.mobile.ui.ProcessingScreen
 import com.triposr.mobile.ui.ProjectsScreen
 import com.triposr.mobile.ui.ResultScreen
@@ -159,24 +159,27 @@ class ScreenshotTest {
         shot("05_processing_error") { ProcessingScreen() }
     }
 
-    @Test fun result() {
+    private fun openModel() {
         val m = sphere()
         AppState.mesh = m
         AppState.originalMesh = m
         AppState.project = AppState.projects.first()
-        shot("06_result") { ResultScreen() }
     }
 
-    @Test fun print() {
-        val pm = Printability.prepare(sphere())
-        shot("12_print") { Column { PrintSection(pm, false, false, baseCut = 3f, onShowThin = {}, onExport = {}) } }
+    /** The finished model, and each of its panels. */
+    @Test fun result() {
+        openModel()
+        shot("06_result") { ResultScreen() }
+        for (p in Panel.entries) shot("06_result_${p.name.lowercase()}") { ResultScreen(p) }
+        AppState.mesh = sphere()  // not the saved one: the "unsaved" line shows
+        shot("06_result_unsaved") { ResultScreen() }
     }
 
     @Test fun extras() = shot("13_extra") { com.triposr.mobile.ui.ExtraScreen() }
 
     @Test fun gallery() = shot("07_gallery", Screen.Projects) { ProjectsScreen() }
 
-    @Test fun settings() = shot("08_settings", Screen.Settings) { SettingsScreen() }
+    @Test fun settings() = shot("08_settings", Screen.More) { SettingsScreen() }
 
     @Test fun diagnostics() {
         Health.clear()
@@ -186,15 +189,16 @@ class ScreenshotTest {
         Health.clear()
     }
 
-    @Test fun models() = shot("14_models", Screen.Models) { com.triposr.mobile.ui.ModelsScreen() }
+    @Test fun models() = shot("14_models") { com.triposr.mobile.ui.ModelsScreen() }
 
-    /** The model advice for a strong, a mid-range and a basic phone. */
-    @Test fun modelAdvice() {
+    /** What is offered when a photo is ready and no model is: on a strong, a mid-range and a basic phone. */
+    @Test fun modelNeeded() {
+        ctx.getSharedPreferences("models", Context.MODE_PRIVATE).edit().clear().commit()
         for ((name, advice) in listOf(
-            "32_advice_strong" to com.triposr.mobile.DeviceTier.Advice(DeviceTier.Tier.STRONG, true, false),
-            "33_advice_medium" to com.triposr.mobile.DeviceTier.Advice(DeviceTier.Tier.MEDIUM, true, false),
-            "34_advice_basic" to com.triposr.mobile.DeviceTier.Advice(DeviceTier.Tier.WEAK, false, false))) {
-            shot(name) { androidx.compose.foundation.layout.Column(Modifier.padding(20.dp)) { com.triposr.mobile.ui.RecommendCard(advice) } }
+            "32_needed_strong" to com.triposr.mobile.DeviceTier.Advice(DeviceTier.Tier.STRONG, true, false),
+            "34_needed_basic" to com.triposr.mobile.DeviceTier.Advice(DeviceTier.Tier.WEAK, false, false))) {
+            val options = com.triposr.mobile.ui.ModelInfo.possible(ctx, advice)
+            shot(name) { Box(Modifier.padding(20.dp)) { com.triposr.mobile.ui.ModelNeededCard(com.triposr.mobile.ui.ModelInfo.recommended(advice), options, advice) {} } }
         }
     }
 
@@ -204,13 +208,16 @@ class ScreenshotTest {
         com.triposr.mobile.ui.PhotoTips.show = false
     }
 
-    @Test fun sculpt() = shot("31_sculpt") { com.triposr.mobile.ui.SculptScreen() }
+    @Test fun sculpt() {
+        shot("31_sculpt") { com.triposr.mobile.ui.SculptScreen() }
+        shot("31_sculpt_shapes") { com.triposr.mobile.ui.SculptScreen(ready = true) }
+    }
 
     @Test fun tour() {
         com.triposr.mobile.ui.Tour.step = 4
         AppState.navigateRoot(Screen.Home)  // the tour lights a part up only on its own screen
         // One frame is captured, before a screen part can report where it is: say where the cards are.
-        com.triposr.mobile.ui.Tour.bounds["cards"] = androidx.compose.ui.geometry.Rect(60f, 507f, 1176f, 1404f)
+        com.triposr.mobile.ui.Tour.bounds["cards"] = androidx.compose.ui.geometry.Rect(60f, 1203f, 1175f, 1904f)
         shot("30_tour", Screen.Home) { Box(Modifier.fillMaxSize()) { HomeScreen(); com.triposr.mobile.ui.TourOverlay() } }
         com.triposr.mobile.ui.Tour.step = -1
     }
@@ -254,31 +261,18 @@ class ScreenshotTest {
         com.triposr.mobile.ui.WhatsNew.show = false
     }
 
-    @Test fun createMenu() {
-        AppState.createMenu = true
-        shot("15_create_menu", Screen.Home) { Box(Modifier.fillMaxSize()) { HomeScreen(); com.triposr.mobile.ui.CreateMenu() } }
-        AppState.createMenu = false
-    }
-
-    /** The new navigation: Make, a group, More, in Hebrew, English and the light look. */
+    /** Everything that can be made, and one group of it. */
     @Test fun navigation() {
-        shot("20_make", Screen.Make) { com.triposr.mobile.ui.MakeScreen() }
-        AppState.category = "TEXT"; shot("21_category") { com.triposr.mobile.ui.CategoryScreen() }
-        AppState.category = "MOLD"; shot("22_category_molds") { com.triposr.mobile.ui.CategoryScreen() }
-        shot("23_more", Screen.More) { com.triposr.mobile.ui.MoreScreen() }
-        com.triposr.mobile.ui.Appearance.set(ctx, com.triposr.mobile.ui.Look.LIGHT)
-        try {
-            shot("light_20_make", Screen.Make) { com.triposr.mobile.ui.MakeScreen() }
-            AppState.category = "PHOTO"; shot("light_21_category") { com.triposr.mobile.ui.CategoryScreen() }
-            shot("light_23_more", Screen.More) { com.triposr.mobile.ui.MoreScreen() }
-        } finally { com.triposr.mobile.ui.Appearance.set(ctx, com.triposr.mobile.ui.Look.DARK) }
+        AppState.category = ""; shot("20_make", Screen.Make) { com.triposr.mobile.ui.MakeScreen() }
+        AppState.category = "TEXT"; shot("21_category", Screen.Make) { com.triposr.mobile.ui.MakeScreen() }
+        AppState.category = ""
     }
     @Test fun navigationEnglish() = english {
-        shot("en_20_make", Screen.Make) { com.triposr.mobile.ui.MakeScreen() }
-        AppState.category = "PHOTO"; shot("en_21_category") { com.triposr.mobile.ui.CategoryScreen() }
-        shot("en_23_more", Screen.More) { com.triposr.mobile.ui.MoreScreen() }
-        val m = sphere(); AppState.mesh = m; AppState.originalMesh = m; AppState.project = AppState.projects.first()
-        shot("en_06_result") { ResultScreen() }
+        AppState.category = ""; shot("en_20_make", Screen.Make) { com.triposr.mobile.ui.MakeScreen() }
+        openModel(); shot("en_06_result") { ResultScreen() }
+        shot("en_06_result_edit") { ResultScreen(Panel.EDIT) }
+        shot("en_06_result_share") { ResultScreen(Panel.SHARE) }
+        shot("en_31_sculpt") { com.triposr.mobile.ui.SculptScreen() }
     }
 
     /** The main screens in the light look. */
@@ -288,12 +282,11 @@ class ScreenshotTest {
             shot("light_01_home", Screen.Home) { HomeScreen() }
             AppState.input = sampleImage(); shot("light_03_create_image") { CreateScreen({}, {}, {}) }; AppState.input = null
             shot("light_07_gallery", Screen.Projects) { ProjectsScreen() }
-            shot("light_08_settings", Screen.Settings) { SettingsScreen() }
-            shot("light_14_models", Screen.Models) { com.triposr.mobile.ui.ModelsScreen() }
-            shot("light_15_create_menu") { com.triposr.mobile.ui.CreateMenuContent() }
+            shot("light_08_settings", Screen.More) { SettingsScreen() }
+            shot("light_14_models") { com.triposr.mobile.ui.ModelsScreen() }
+            AppState.category = ""; shot("light_20_make", Screen.Make) { com.triposr.mobile.ui.MakeScreen() }
             AppState.extraKind = Creations.Kind.MOLD; shot("light_x_mold") { com.triposr.mobile.ui.ExtraScreen() }
-            val m = sphere(); AppState.mesh = m; AppState.originalMesh = m; AppState.project = AppState.projects.first()
-            shot("light_06_result") { ResultScreen() }
+            openModel(); shot("light_06_result") { ResultScreen(Panel.EDIT) }
         } finally { com.triposr.mobile.ui.Appearance.set(ctx, com.triposr.mobile.ui.Look.DARK) }
     }
 
@@ -303,7 +296,6 @@ class ScreenshotTest {
     }
     @Test fun craftsEnglish() = english {
         for (k in Creations.Kind.entries) { AppState.extraKind = k; shot("en_x_${k.name.lowercase()}") { com.triposr.mobile.ui.ExtraScreen() } }
-        shot("en_15_create_menu") { com.triposr.mobile.ui.CreateMenuContent() }
     }
 
     @Test fun legal() = shot("16_legal") { com.triposr.mobile.ui.LegalScreen() }
@@ -316,12 +308,13 @@ class ScreenshotTest {
 
     @Test fun homeEnglish() = english { shot("en_01_home", Screen.Home) { HomeScreen() } }
     @Test fun createEnglish() = english { AppState.input = sampleImage(); shot("en_03_create_image") { CreateScreen({}, {}, {}) } }
-    @Test fun settingsEnglish() = english { shot("en_08_settings", Screen.Settings) { SettingsScreen() } }
-    @Test fun modelsEnglish() = english { shot("en_14_models", Screen.Models) { com.triposr.mobile.ui.ModelsScreen() } }
+    @Test fun settingsEnglish() = english { shot("en_08_settings", Screen.More) { SettingsScreen() } }
+    @Test fun modelsEnglish() = english { shot("en_14_models") { com.triposr.mobile.ui.ModelsScreen() } }
     @Test fun legalEnglish() = english { shot("en_16_legal") { com.triposr.mobile.ui.LegalScreen() } }
 
     @Test fun homeModelMissing() {
         ctx.getSharedPreferences("models", Context.MODE_PRIVATE).edit().clear().commit()
         shot("10_home_no_model", Screen.Home) { HomeScreen() }
+        shot("10_models_missing") { com.triposr.mobile.ui.ModelsScreen() }
     }
 }

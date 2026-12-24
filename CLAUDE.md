@@ -1,6 +1,6 @@
 # Sculpzy
 
-Android app (Galaxy S25 Ultra, SM8750): photo → 3D model, fully on-device (ONNX Runtime + QNN NPU).
+Android app (Galaxy S25 Ultra, SM8750): photo → 3D model, fully on-device (ONNX Runtime + QNN NPU). TripoSG is the main model, TripoSR the fast one.
 Package id is still `com.triposr.mobile`.
 
 ## Rules
@@ -16,10 +16,10 @@ Package id is still `com.triposr.mobile`.
 - `android/` app (Compose UI in `ui/`, `Services.kt` = downloads, updater, `RemoteConfig`, `Region`).
 - `convert/` model conversion (own TripoSG code in `sg_model.py`); `legal_pages.py` builds `docs/*.html`.
 - `docs/` legal texts, `PLAY_RELEASE.md` (store checklist), `ROADMAP.md`, `LEGAL.md`; `docs/future/` holds future tasks (one file each, index in its README).
-- No local Gradle (offline): CI compiles. `ui-screenshots.yml` renders screens for review.
+- Local build works when the Android SDK is at `/opt/android`: `ANDROID_HOME=/opt/android gradle -I android/local-init.gradle -p android :app:testGithubDebugUnitTest --tests '*ScreenshotTest*'` (PNGs in `android/app/build/screenshots`). CI builds and publishes the APK.
 
 ## Repositories
-- This repo (`Makeo3D`) holds the code and is **private** (since 15.11.2026). Each build publishes itself to makeo3d-public (secret `PUBLIC_REPO_TOKEN`). Check builds through git: the `apk-N` tag on the commit, and the `qa-results` / `ui-screenshots` branches (commit message names the sha); logs through the GitHub tools, not the public API.
+- This repo (`Makeo3D`) holds the code and is **public** (since 24.12.2026, so Actions minutes are free): never commit anything private. Each build publishes itself to makeo3d-public (secret `PUBLIC_REPO_TOKEN`). Check builds through git: the `apk-N` tag on the commit, and the `qa-results` / `ui-screenshots` branches (commit message names the sha); logs through the GitHub tools, not the public API.
 - `makeo3d-public` holds model releases, app builds, `config.json` (`min_build` switches old builds off), and the legal pages (Pages from `docs/`).
 - Copy new model releases with its "Copy a release" workflow.
 - Edit legal texts in `android/app/src/main/assets/legal/`, run `convert/legal_pages.py`, copy the html files to makeo3d-public `docs/`. Bump `Settings.TERMS_VERSION` on material changes.

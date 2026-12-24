@@ -32,8 +32,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -44,7 +50,6 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.GridView
@@ -54,7 +59,6 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material.icons.rounded.Warning
@@ -134,38 +138,33 @@ fun rememberModelStatus(pack: com.triposr.mobile.Pack = ModelStore.MAIN): ModelS
     return status
 }
 
-/** Floating glass navigation bar with a raised "create" orb in the middle. */
+/** The four main screens. The one on show is lit, icon and word together. */
 @Composable
 fun BottomNav(current: Screen) {
-    Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 4.dp), contentAlignment = Alignment.BottomCenter) {
-        Row(
-            Modifier.fillMaxWidth().height(70.dp).glass(RoundedCornerShape(35.dp), strong = true).padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            NavItem(Icons.Rounded.Home, tr("בית"), current == Screen.Home, "nav_home") { AppState.navigateRoot(Screen.Home) }
-            NavItem(Icons.Rounded.Add, tr("יצירה"), current == Screen.Make, "nav_make") { AppState.navigateRoot(Screen.Make) }
-            NavItem(Icons.Rounded.GridView, tr("הפרויקטים"), current == Screen.Projects, "nav_projects") { AppState.navigateRoot(Screen.Projects) }
-            val errors = remember(com.triposr.mobile.Health.tick.intValue) { com.triposr.mobile.Health.errorCount() }
-            NavItem(Icons.Rounded.MoreHoriz, tr("עוד"), current == Screen.More, "nav_more", dot = errors > 0) { AppState.navigateRoot(Screen.More) }
+    val errors = remember(com.triposr.mobile.Health.tick.intValue) { com.triposr.mobile.Health.errorCount() }
+    Column(Modifier.fillMaxWidth().background(C.Card)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(C.Stroke))
+        Row(Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            val m = Modifier.weight(1f)
+            NavItem(Icons.Rounded.Home, tr("בית"), current == Screen.Home, "nav_home", m) { AppState.navigateRoot(Screen.Home) }
+            NavItem(Icons.Rounded.AddCircle, tr("יצירה"), current == Screen.Make, "nav_make", m) { AppState.openCategory("") }
+            NavItem(Icons.Rounded.GridView, tr("הפרויקטים"), current == Screen.Projects, "nav_projects", m) { AppState.navigateRoot(Screen.Projects) }
+            NavItem(Icons.Rounded.Settings, tr("הגדרות"), current == Screen.More, "nav_more", m, dot = errors > 0) { AppState.navigateRoot(Screen.More) }
         }
     }
 }
 
 @Composable
-private fun NavItem(icon: ImageVector, label: String, selected: Boolean, mark: String, dot: Boolean = false, onClick: () -> Unit) {
-    Column(
-        Modifier.tourTarget(mark).clip(RoundedCornerShape(16.dp)).pressable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box {
-            Icon(icon, label, tint = if (selected) C.Violet else C.Faint, modifier = Modifier.size(24.dp))
-            if (dot) Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(C.Red))
+private fun NavItem(icon: ImageVector, label: String, selected: Boolean, mark: String, modifier: Modifier, dot: Boolean = false, onClick: () -> Unit) {
+    Column(modifier.tourTarget(mark).pressable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Box(Modifier.size(width = 58.dp, height = 30.dp).clip(CircleShape)
+            .background(if (selected) C.Violet.copy(alpha = 0.18f) else Color.Transparent), contentAlignment = Alignment.Center) {
+            Icon(icon, label, tint = if (selected) C.Violet else C.Faint, modifier = Modifier.size(23.dp))
+            if (dot) Box(Modifier.align(Alignment.TopEnd).padding(end = 13.dp, top = 3.dp).size(8.dp).clip(CircleShape).background(C.Red))
         }
-        Text(label, color = if (selected) C.Text else C.Faint, fontSize = 11.sp,
+        Text(label, color = if (selected) C.Text else C.Faint, fontSize = 12.sp, maxLines = 1,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
-        Box(Modifier.padding(top = 3.dp).size(width = 14.dp, height = 3.dp).clip(CircleShape)
-            .background(if (selected) C.Violet else Color.Transparent))
     }
 }
 
@@ -174,106 +173,11 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, mark: S
 fun Logo(size: Int = 56) {
     val shape = RoundedCornerShape((size * 40 / 176f).dp)
     Box(
-        Modifier.size(size.dp).shadow(16.dp, shape, ambientColor = C.Purple, spotColor = C.Purple).clip(shape)
+        Modifier.size(size.dp).clip(shape)
             .background(Brush.linearGradient(listOf(Color(0xFF6D5BFF), Color(0xFFD946EF)))),
     ) {
         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.triposr.mobile.R.drawable.logo_mark), null,
             Modifier.fillMaxSize())
-    }
-}
-
-@Composable
-private fun processorSummary(ctx: android.content.Context): String {
-    if (ProbeUi.running) return tr("בודק את המעבדים…")
-    if (!Capabilities.probed(ctx)) return tr("ייבדק אחרי הורדת המודל")
-    return tr("פועל על {0}", Capabilities.best(ctx).label)
-}
-
-@Composable
-private fun StatusPill(status: ModelStore.Status, modifier: Modifier) {
-    val (text, color) = when (status) {
-        ModelStore.Status.Ready -> (if (ProbeUi.running) tr("בודק את המעבדים…") else tr("המודל מוכן · עובד בלי אינטרנט")) to C.Green
-        is ModelStore.Status.Downloading -> tr("מוריד את המודל {0}%", (status.done * 100 / status.total)) to C.Violet
-        ModelStore.Status.Missing -> tr("צריך להוריד את המודל פעם אחת") to C.Amber
-        is ModelStore.Status.Failed -> tr("הורדת המודל נכשלה") to C.Red
-    }
-    Row(modifier.glass(CircleShape).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-        Spacer(Modifier.width(8.dp))
-        Text(text, color = C.Text, fontSize = 13.sp)
-    }
-}
-
-/** Card in the style of the reference: icon tile + title on one side, a preview panel on the other. */
-@Composable
-private fun FeatureCard(
-    icon: ImageVector, title: String, subtitle: String, modifier: Modifier = Modifier,
-    onClick: () -> Unit, preview: @Composable () -> Unit,
-) {
-    Row(
-        modifier.fillMaxWidth().height(124.dp).glass(RoundedCornerShape(26.dp)).pressable(onClick = onClick).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(0.9f).padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            IconTile(icon, 46.dp)
-            Column {
-                Text(title, color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(subtitle, color = C.Sub, fontSize = 12.sp, maxLines = 1)
-            }
-        }
-        Box(Modifier.weight(1.1f).fillMaxSize().clip(RoundedCornerShape(18.dp)).background(C.Sink)
-            .border(1.dp, C.veil(0x14), RoundedCornerShape(18.dp))) { preview() }
-    }
-}
-
-@Composable
-private fun PreviewPanel(image: android.graphics.Bitmap?, progress: Float, label: String) {
-    Box(Modifier.fillMaxSize()) {
-        if (image != null) Image(image.asImageBitmap(), null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().alpha(0.92f))
-        else Icon(Icons.Rounded.AddPhotoAlternate, null, tint = C.Faint, modifier = Modifier.size(36.dp).align(Alignment.Center))
-        Box(Modifier.fillMaxWidth().align(Alignment.BottomCenter)
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC0B0720)))).padding(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GlowBar(progress, Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                Text(label, color = C.Text, fontSize = 11.sp, maxLines = 1)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ThumbStack(projects: List<Project>) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        if (projects.isEmpty()) Text(tr("עוד אין מודלים"), color = C.Faint, fontSize = 12.sp)
-        projects.reversed().forEachIndexed { idx, p ->
-            val k = projects.size - 1 - idx
-            val bmp = rememberThumb(p)
-            Box(Modifier.offset(x = (k * 22 - 22).dp).size(64.dp).shadow(8.dp, RoundedCornerShape(16.dp))
-                .clip(RoundedCornerShape(16.dp)).background(C.CardHigh).border(1.dp, C.veil(0x33), RoundedCornerShape(16.dp))) {
-                if (bmp != null) Image(bmp.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProcessorPanel() {
-    val ctx = LocalContext.current
-    val results = remember(ProbeUi.tick, ProbeUi.running) { Capabilities.results(ctx) }
-    Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.SpaceEvenly) {
-        for (b in Backend.entries) {
-            val s = results[b]?.support ?: Support.UNKNOWN
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(when (s) {
-                    Support.OK -> C.Green; Support.UNKNOWN -> C.Faint; else -> C.Red
-                }))
-                Spacer(Modifier.width(8.dp))
-                Text(b.short, color = C.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(36.dp))
-                Text(s.label, color = C.Sub, fontSize = 11.sp, maxLines = 1)
-            }
-        }
     }
 }
 
@@ -299,51 +203,72 @@ private val thumbCache = object : android.util.LruCache<String, android.graphics
     override fun sizeOf(key: String, value: android.graphics.Bitmap) = value.byteCount / 1024
 }
 
-/** A project card: the model on a faint floor, its name, what it is and how detailed. */
+/** A project card: the model, its name, what it is and when; everything else is in its menu. */
 @Composable
 fun ProjectThumb(p: Project, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val bmp = rememberThumb(p)
     val drawn = remember(p.id, AppState.renders) { java.io.File(p.dir(ctx), "render.png").exists() }
-    Column(modifier.glass(RoundedCornerShape(22.dp)).pressable { AppState.open(p) }.padding(8.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1.15f).clip(RoundedCornerShape(16.dp)).background(C.Sink)) {
-            if (drawn) FloorGrid(Modifier.fillMaxSize())
+    var menu by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    Column(modifier.glass(RoundedCornerShape(20.dp)).pressable { AppState.open(p) }) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1.1f).background(C.veil(0x0A))) {
             if (bmp != null) Image(bmp.asImageBitmap(), null, contentScale = if (drawn) ContentScale.Fit else ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().padding(if (drawn) 6.dp else 0.dp))
+                modifier = Modifier.fillMaxSize().padding(if (drawn) 10.dp else 0.dp))
+            if (p.favorite) Icon(Icons.Rounded.Favorite, tr("אהבתי"), tint = Color(0xFFFF5C8A),
+                modifier = Modifier.align(Alignment.TopStart).padding(10.dp).size(20.dp))
         }
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+        Row(Modifier.padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
                 Text(p.name, color = C.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(projectKind(p) + " · " + tr("{0} פוליגונים", shortCount(p.triangles)), color = C.Faint, fontSize = 11.sp,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 2.dp))
+                Text(projectDate(p) + " · " + projectKind(p), color = C.Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            HeartButton(p)
+            Box {
+                Box(Modifier.size(38.dp).clip(CircleShape).pressable { menu = true }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.MoreVert, tr("אפשרויות"), tint = C.Sub, modifier = Modifier.size(20.dp))
+                }
+                DropdownMenu(menu, { menu = false }, containerColor = C.CardHigh, shape = RoundedCornerShape(18.dp)) {
+                    SourceItem(if (p.favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        if (p.favorite) tr("הסר מאהבתי") else tr("אהבתי")) { menu = false; AppState.toggleFavorite(p) }
+                    SourceItem(Icons.Rounded.Edit, tr("שנה שם")) { menu = false; renaming = true }
+                    SourceItem(Icons.Rounded.Delete, tr("מחק")) { menu = false; deleting = true }
+                }
+            }
         }
     }
+    if (renaming) RenameDialog(p) { renaming = false }
+    if (deleting) DeleteDialog(p) { deleting = false }
 }
 
-/** Like / unlike a project. Liked projects are kept for good. */
+/** A small round X that closes a message. */
 @Composable
-fun HeartButton(p: Project, modifier: Modifier = Modifier) {
-    Box(modifier.size(34.dp).clip(CircleShape).background(Color(0xAA120B2A)).border(1.dp, Color(0x33FFFFFF), CircleShape)
-        .pressable { AppState.toggleFavorite(p) }, contentAlignment = Alignment.Center) {
-        Icon(if (p.favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, tr(if (p.favorite) "הסר מאהבתי" else "אהבתי"),
-            tint = if (p.favorite) Color(0xFFFF5C8A) else Color.White, modifier = Modifier.size(18.dp))
+fun CloseX(onClick: () -> Unit) {
+    Box(Modifier.size(32.dp).clip(CircleShape).background(C.veil(0x14)).pressable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(Icons.Rounded.Close, tr("סגור"), tint = C.Sub, modifier = Modifier.size(18.dp))
     }
 }
 
+/** The one look of a message card: icon, title, words, and an X when it can be closed. */
 @Composable
-fun NoticeCard(text: String, onDismiss: () -> Unit) {
+fun MessageCard(icon: ImageVector, tint: Color, title: String, text: String?, onClose: (() -> Unit)? = null,
+                actions: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = null) {
     Section {
-        Row(verticalAlignment = Alignment.Top) {
-            Icon(Icons.Rounded.Warning, null, tint = C.Amber)
-            Spacer(Modifier.width(10.dp))
-            Text(text, color = C.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            Icon(Icons.Rounded.Close, tr("סגור"), tint = C.Sub, modifier = Modifier.pressable(onClick = onDismiss))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(icon, 40.dp, tint)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                if (text != null) Text(text, color = C.Sub, fontSize = 13.sp, lineHeight = 18.sp)
+            }
+            if (onClose != null) { Spacer(Modifier.width(8.dp)); CloseX(onClose) }
         }
+        actions?.invoke(this)
     }
 }
+
+@Composable
+fun NoticeCard(text: String, onDismiss: () -> Unit) = MessageCard(Icons.Rounded.Info, C.Amber, tr("לידיעתך"), text, onDismiss)
 
 @Composable
 fun CrashCard() {
@@ -352,32 +277,24 @@ fun CrashCard() {
     val ctx = LocalContext.current
     var report by remember { mutableStateOf(CrashLog.pendingReport) }
     val r = report ?: return
-    Section {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.BugReport, null, tint = C.Red)
-            Spacer(Modifier.width(10.dp))
-            Text(tr("האפליקציה נסגרה בפעם הקודמת בגלל תקלה"), color = C.Text, fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f))
-        }
-        Text(tr("העתק את הדוח והדבק אותו בצ'אט כדי שאוכל לתקן."), color = C.Sub, fontSize = 13.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GradientButton(tr("העתק דוח"), Modifier.weight(1f), icon = Icons.Rounded.ContentCopy) {
-                Actions.copy(ctx, r, tr("דוח הקריסה"))
-            }
-            SoftButton(tr("סגור"), Modifier.weight(0.6f)) { CrashLog.dismissPending(); report = null }
-        }
+    MessageCard(Icons.Rounded.BugReport, C.Red, tr("האפליקציה נסגרה בפעם הקודמת בגלל תקלה"),
+        tr("העתק את הדוח והדבק אותו בצ'אט כדי שאוכל לתקן."), onClose = { CrashLog.dismissPending(); report = null }) {
+        SoftButton(tr("העתק דוח"), Modifier.fillMaxWidth(), icon = Icons.Rounded.ContentCopy) { Actions.copy(ctx, r, tr("דוח הקריסה")) }
     }
 }
 
 object UpdateFlow {
+    /** The build whose card was closed on Home; Settings still offers it. */
+    var closed by mutableIntStateOf(0)
     var downloadId by mutableStateOf<Long?>(null)
     var progress by mutableFloatStateOf(0f)
 }
 
 @Composable
-fun UpdateCard() {
+fun UpdateCard(dismissible: Boolean = false) {
     val ctx = LocalContext.current
     val u = AppState.update ?: return
+    if (dismissible && UpdateFlow.closed == u.build) return
     val id = UpdateFlow.downloadId
     LaunchedEffect(id) {
         if (id == null) return@LaunchedEffect
@@ -388,15 +305,9 @@ fun UpdateCard() {
             delay(500)
         }
     }
-    Section {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(Icons.Rounded.SystemUpdate, 40.dp, Brush.linearGradient(listOf(Color(0xFF22C55E), Color(0xFF14B8A6))))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(tr("גרסה חדשה זמינה"), color = C.Text, fontWeight = FontWeight.Bold)
-                Text(tr("build {0} · {1} MB · המודל לא יורד שוב", u.build, u.sizeMb), color = C.Sub, fontSize = 12.sp)
-            }
-        }
+    MessageCard(Icons.Rounded.SystemUpdate, C.Green, tr("גרסה חדשה זמינה"),
+        tr("build {0} · {1} MB · המודל לא יורד שוב", u.build, u.sizeMb),
+        onClose = if (dismissible && id == null) ({ UpdateFlow.closed = u.build }) else null) {
         when {
             id == null -> GradientButton(tr("עדכן עכשיו"), Modifier.fillMaxWidth(), icon = Icons.Rounded.CloudDownload) {
                 UpdateFlow.downloadId = Updater.download(ctx, u)
@@ -409,65 +320,23 @@ fun UpdateCard() {
 }
 
 @Composable
-fun ModelCard(status: ModelStore.Status, compact: Boolean = true) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var error by remember { mutableStateOf<String?>(null) }
-    fun startDownload() {
-        error = null
-        scope.launch {
-            runCatching { ModelStore.startDownload(ctx) }
-                .onFailure { CrashLog.error("model download", it); error = if (it is ModelStore.UserError) it.message else tr("לא הצלחתי להתחיל הורדה: {0}", it.message) }
-        }
-    }
-    when (status) {
-        ModelStore.Status.Ready -> if (compact) Unit
-            else Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.CheckCircle, null, tint = C.Green, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(tr("המודל מותקן · {0} MB", ModelStore.sizeOnDisk(ctx) shr 20), color = C.Green)
-            }
-        ModelStore.Status.Missing -> Section {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconTile(Icons.Rounded.CloudDownload, 44.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(tr("הורדת מודל ה-AI"), color = C.Text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(tr("פעם אחת, כ-{0}. ממשיך ברקע, ובברירת מחדל מחכה לוויי־פיי", if (com.triposr.mobile.NpuPack.chip() != null) "0.9GB" else "1.7GB"), color = C.Sub, fontSize = 12.sp)
-                }
-            }
-            GradientButton(tr("הורד מודל"), Modifier.fillMaxWidth(), icon = Icons.Rounded.CloudDownload) { startDownload() }
-            error?.let { Text(it, color = C.Red, fontSize = 13.sp) }
-        }
-        is ModelStore.Status.Downloading -> Section {
-            val pct = status.done.toFloat() / status.total
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("מוריד את המודל"), color = C.Text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                GradientText("${(pct * 100).toInt()}%", 20.sp, brush = C.Primary)
-            }
-            GlowBar(pct, Modifier.fillMaxWidth(), C.Primary)
-            Text(tr("{0} / {1} MB · אפשר לצאת מהאפליקציה", status.done shr 20, status.total shr 20), color = C.Sub, fontSize = 12.sp)
-            WifiWait(status, ModelStore.MAIN)
-            SoftButton(tr("בטל הורדה"), Modifier.fillMaxWidth()) { ModelStore.cancel(ctx) }
-        }
-        is ModelStore.Status.Failed -> Section(title = tr("הורדת המודל נכשלה")) {
-            Text(status.message, color = C.Red, fontSize = 13.sp)
-            GradientButton(tr("נסה שוב"), Modifier.fillMaxWidth()) { startDownload() }
-        }
-    }
-}
-
-@Composable
 fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Unit) {
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { PhotoTips.showOnce(ctx) }
-    val status = rememberModelStatus()
+    val srStatus = rememberModelStatus()
+    val sgStatus = rememberModelStatus(ModelStore.TRIPOSG)
+    val advice = remember { com.triposr.mobile.DeviceTier.advice(ctx) }
+    val options = remember(sgStatus) { ModelInfo.possible(ctx, advice) }
+    // With no model on the phone yet, the one that suits it is the one picked.
+    var generator by remember { mutableStateOf(Settings.generator(ctx).let { if (it.ready(ctx)) it else ModelInfo.recommended(advice) }) }
+    val generatorStatus = if (generator == Generator.TRIPOSG) sgStatus else srStatus
+    val modelReady = remember(generator, generatorStatus) { generator.ready(ctx) }
+    var askModel by remember { mutableStateOf(false) }
     var backend by remember { mutableStateOf(Settings.backendChoice(ctx)) }
     var quality by remember { mutableStateOf(Settings.quality(ctx)) }
+    var steps by remember { mutableIntStateOf(Settings.sgSteps(ctx)) }
     var removeBg by remember { mutableStateOf(Settings.removeBackground(ctx)) }
     var smooth by remember { mutableStateOf(Settings.smooth(ctx)) }
-    var generator by remember { mutableStateOf(Settings.generator(ctx)) }
-    val generators = remember { Generator.available(ctx) }
     var sourceMenu by remember { mutableStateOf(false) }
     var showOriginal by remember { mutableStateOf(false) }
     var tapMode by remember { mutableStateOf(false) }
@@ -478,10 +347,10 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
     Column(Modifier.fillMaxSize()) {
         TopBar(tr("תמונה לתלת־ממד"), onBack = { AppState.back() })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.enter(0)) {
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box {
                 Box(
-                    Modifier.fillMaxWidth().height(280.dp).glass(RoundedCornerShape(28.dp))
+                    Modifier.fillMaxWidth().height(if (image == null) 240.dp else 280.dp).glass(RoundedCornerShape(24.dp))
                         .then(if (tapMode && image != null) Modifier else Modifier.pressable { sourceMenu = true }),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -532,7 +401,7 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
                             Text(tr("החלף"), color = C.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        IconTile(Icons.Rounded.AddPhotoAlternate, 64.dp, C.Primary)
+                        IconTile(Icons.Rounded.AddPhotoAlternate, 64.dp)
                         Spacer(Modifier.height(14.dp))
                         Text(tr("העלה תמונה"), color = C.Text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Text(tr("גלריה · מצלמה · קבצים"), color = C.Sub, fontSize = 13.sp)
@@ -554,116 +423,96 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
             }
             preview?.issues?.forEach { IssueCard(it) }
 
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).pressable { PhotoTips.show = true }.padding(vertical = 4.dp).enter(1),
+            if (image == null) Row(Modifier.fillMaxWidth().pressable { PhotoTips.show = true }.padding(horizontal = 6.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Rounded.Lightbulb, null, tint = C.Violet, modifier = Modifier.size(18.dp))
                 Text(tr("4 טיפים לצילום שיוצא מושלם"), color = C.Violet, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = C.Violet, modifier = Modifier.size(18.dp))
             }
 
-            if (generators.size > 1) Section(Modifier.enter(2), title = tr("מודל")) {
-                GeneratorCards(generators, generator) { generator = it; Settings.setGenerator(ctx, it) }
-                Text(generator.hint, color = C.Sub, fontSize = 12.sp)
+            // Two decisions in plain sight: which model, and how detailed. The rest waits under "more options".
+            if (options.size > 1) {
+                GroupTitle(tr("איזה מודל?"))
+                ChoiceCards(options, generator, { ModelInfo.title(it) }, { generator = it; Settings.setGenerator(ctx, it) },
+                    subtitle = { g -> if (g.ready(ctx)) (if (g == Generator.TRIPOSG) tr("חד ומדויק · כדקה וחצי") else tr("צבעוני · כמה שניות"))
+                        else tr("צריך להוריד") + " · " + ModelInfo.size(g) },
+                    icon = { ModelInfo.icon(it) })
             }
-            if (generator == Generator.TRIPOSR) {
-                Section(Modifier.enter(2), title = tr("מעבד")) {
-                    BackendPicker(backend) { backend = it; Settings.setBackendChoice(ctx, it) }
-                }
-                Section(Modifier.enter(3), title = tr("רמת פירוט")) {
-                    QualityCards(quality) { quality = it; Settings.setQuality(ctx, it) }
-                    Text("${quality.resolution}³ · ${quality.hint}", color = C.Sub, fontSize = 12.sp)
+            GroupTitle(tr("כמה פרטים?"))
+            if (generator == Generator.TRIPOSG) Segmented(listOf(Settings.DEFAULT_SG_STEPS, FINE_STEPS), steps,
+                { if (it == FINE_STEPS) tr("הכי חד · כ-3.5 דקות") else tr("רגיל · כ-1.5 דקות") }, { steps = it; Settings.setSgSteps(ctx, it) })
+            else Segmented(Quality.entries.toList(), quality, { it.label }, { quality = it; Settings.setQuality(ctx, it) })
+
+            Section {
+                Advanced(tr("עוד אפשרויות")) {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        ToggleRow(tr("הסרת רקע אוטומטית"), tr("מומלץ, אלא אם התמונה כבר בלי רקע"), removeBg) {
+                            removeBg = it; Settings.setRemoveBackground(ctx, it); AppState.refreshPreview(it)
+                        }
+                        ToggleRow(tr("החלקת משטח"), tr("מסיר מדרגות קטנות ושומר על הצורה"), smooth) { smooth = it; Settings.setSmooth(ctx, it) }
+                        AdvancedOptions(smooth, generator, steps) { steps = it }
+                        if (generator == Generator.TRIPOSR) {
+                            RowDivider()
+                            Text(tr("מעבד"), color = C.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            BackendPicker(backend) { backend = it; Settings.setBackendChoice(ctx, it) }
+                        }
+                    }
                 }
             }
-            Section(Modifier.enter(4)) {
-                ToggleRow(tr("הסרת רקע אוטומטית"), tr("מומלץ, אלא אם התמונה כבר בלי רקע"), removeBg) {
-                    removeBg = it; Settings.setRemoveBackground(ctx, it); AppState.refreshPreview(it)
-                }
-                ToggleRow(tr("החלקת משטח"), tr("מסיר מדרגות קטנות ושומר על הצורה"), smooth) {
-                    smooth = it; Settings.setSmooth(ctx, it)
-                }
-            }
-            AdvancedOptions(smooth, generator)
             Spacer(Modifier.height(4.dp))
         }
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-            val modelReady = status is ModelStore.Status.Ready || generator == Generator.TRIPOSG
-            if (!modelReady) {
-                Text(tr("קודם צריך להוריד את המודל (במסך הבית)"), color = C.Amber, fontSize = 13.sp,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), textAlign = TextAlign.Center)
-            }
-            GradientButton(tr("צור מודל 3D"), Modifier.fillMaxWidth(), sparkles = true,
-                enabled = image != null && modelReady && !AppState.isRunning) {
-                AppState.start(backend, quality, removeBg, smooth)
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val st = generatorStatus
+            if (!modelReady && st is ModelStore.Status.Downloading) {
+                DownloadLine(st) { ModelStore.cancel(ctx, generator.pack) }
+                WifiWait(st, generator.pack)
+                GradientButton(tr("אפשר ליצור כשההורדה תסתיים"), Modifier.fillMaxWidth(), enabled = false) {}
+            } else GradientButton(if (image == null) tr("בחר תמונה") else tr("צור מודל 3D"), Modifier.fillMaxWidth(),
+                if (image == null) Icons.Rounded.AddPhotoAlternate else Icons.Rounded.AutoAwesome, enabled = !AppState.isRunning) {
+                when {
+                    image == null -> onGallery()
+                    // Only now, when a model is really needed, ask for it. The card has an X.
+                    !modelReady -> askModel = true
+                    else -> { Settings.setGenerator(ctx, generator); AppState.start(backend, quality, removeBg, smooth) }
+                }
             }
         }
     }
+    if (askModel && !modelReady) ModelNeededDialog(generator, options, advice) { askModel = false }
 }
 
-/**
- * Settings that measurably change the finish (tested on real reconstructions), hidden until
- * opened. Object ratio, grey level and mask threshold were tested too and only distorted the
- * result, so they stay at TripoSR's values.
- */
+/** TripoSG's finer mode, close to the original's 50 steps. */
+private const val FINE_STEPS = 25
+
+/** Settings that measurably change the finish (tested on real reconstructions). */
 @Composable
-private fun AdvancedOptions(smoothOn: Boolean, generator: Generator) {
+private fun AdvancedOptions(smoothOn: Boolean, generator: Generator, steps: Int, onSteps: (Int) -> Unit) {
     val ctx = LocalContext.current
-    var open by remember { mutableStateOf(false) }
-    var steps by remember { mutableFloatStateOf(Settings.sgSteps(ctx).toFloat()) }
     var smartGuidance by remember { mutableStateOf(Settings.sgGuidanceInterval(ctx)) }
     var strength by remember { mutableFloatStateOf(Settings.smoothStrength(ctx).toFloat()) }
     var density by remember { mutableFloatStateOf(Settings.densityThreshold(ctx)) }
-    Section {
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open = !open }.padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Tune, null, tint = C.Violet, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
-            Text(tr("הגדרות מתקדמות"), color = C.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = C.Sub)
+    if (smoothOn) ValueSlider(tr("עוצמת החלקה: {0}", strength.roundToInt()), strength, { strength = it }, 1f..10f) {
+        Settings.setSmoothStrength(ctx, strength.roundToInt())
+    }
+    if (generator == Generator.TRIPOSG) {
+        var draft by remember(steps) { mutableFloatStateOf(steps.toFloat()) }
+        ValueSlider(tr("צעדי בנייה: {0}", draft.roundToInt()), draft, { draft = it }, 10f..50f) {
+            Settings.setSgSteps(ctx, draft.roundToInt()); onSteps(draft.roundToInt())
         }
-        AnimatedVisibility(open) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(tr("עוצמת החלקה: {0}", strength.roundToInt()) + if (strength.roundToInt() == Settings.DEFAULT_SMOOTH) tr(" (ברירת מחדל)") else "",
-                    color = C.Text, fontSize = 14.sp)
-                Slider(strength, { strength = it }, valueRange = 1f..10f, enabled = smoothOn,
-                    onValueChangeFinished = { Settings.setSmoothStrength(ctx, strength.roundToInt()) }, colors = sliderColors())
-                Text(if (smoothOn) tr("גבוה מעלים את \"הטבעות\" על המשטח, שמודפסות כפסים. נמוך שומר על פרטים קטנים.")
-                    else tr("מופעל רק כשהחלקת משטח דולקת."), color = C.Sub, fontSize = 12.sp)
-                Spacer(Modifier.height(6.dp))
-                if (generator == Generator.TRIPOSG) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((n, label) in listOf(Settings.DEFAULT_SG_STEPS to tr("רגיל · כ-1.5 דקות"), 25 to tr("איכות גבוהה · כ-3.5 דקות"))) {
-                            val on = steps.roundToInt() == n
-                            Text(label, color = if (on) Color.White else C.Sub, fontSize = 13.sp,
-                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(50))
-                                    .background(if (on) C.Violet else C.veil(0x14))
-                                    .pressable { steps = n.toFloat(); Settings.setSgSteps(ctx, n) }
-                                    .padding(horizontal = 12.dp, vertical = 9.dp), textAlign = TextAlign.Center)
-                        }
-                    }
-                    Text(tr("צעדי בנייה: {0}", steps.roundToInt()) + if (steps.roundToInt() == Settings.DEFAULT_SG_STEPS) tr(" (ברירת מחדל)") else "",
-                        color = C.Text, fontSize = 14.sp)
-                    Slider(steps, { steps = it.roundToInt().toFloat() }, valueRange = 10f..50f,
-                        onValueChangeFinished = { Settings.setSgSteps(ctx, steps.roundToInt()) }, colors = sliderColors())
-                    Text(tr("יותר צעדים: צורה נקייה יותר אבל לאט יותר. הזמן עולה בערך ביחס ישר."), color = C.Sub, fontSize = 12.sp)
-                    Spacer(Modifier.height(6.dp))
-                    ToggleRow(tr("הכוונה חכמה (ניסיוני)"),
-                        tr("מדלג על חישוב ההשוואה בחלק מהצעדים: כ-15% מהר יותר, הצורה כמעט זהה (98–99%)."),
-                        smartGuidance) { smartGuidance = it; Settings.setSgGuidanceInterval(ctx, it) }
-                } else {
-                    Text(tr("עובי ומילוי: %.0f").format(density) + if (density == TripoEngine.DENSITY_THRESHOLD) tr(" (ברירת מחדל)") else "",
-                        color = C.Text, fontSize = 14.sp)
-                    Slider(density, { density = it.roundToInt().toFloat() }, valueRange = 5f..50f,
-                        onValueChangeFinished = { Settings.setDensityThreshold(ctx, density) }, colors = sliderColors())
-                    Text(tr("נמוך: מודל מלא יותר וחלקים דקים עבים יותר, טוב להדפסה. גבוה: מודל רזה וחד יותר."),
-                        color = C.Sub, fontSize = 12.sp)
-                }
-                SoftButton(tr("אפס לברירת מחדל"), Modifier.fillMaxWidth()) {
-                    Settings.resetAdvanced(ctx)
-                    strength = Settings.DEFAULT_SMOOTH.toFloat(); density = TripoEngine.DENSITY_THRESHOLD
-                    steps = Settings.DEFAULT_SG_STEPS.toFloat()
-                }
-            }
+        Text(tr("יותר צעדים: צורה נקייה יותר אבל לאט יותר. הזמן עולה בערך ביחס ישר."), color = C.Sub, fontSize = 12.sp)
+        ToggleRow(tr("בנייה מהירה יותר"), tr("כ-15% מהר יותר, והצורה כמעט זהה (98–99%)"), smartGuidance) {
+            smartGuidance = it; Settings.setSgGuidanceInterval(ctx, it)
         }
+    } else {
+        ValueSlider(tr("עובי ומילוי: %.0f").format(density), density, { density = it.roundToInt().toFloat() }, 5f..50f) {
+            Settings.setDensityThreshold(ctx, density)
+        }
+        Text(tr("נמוך: מודל מלא יותר וחלקים דקים עבים יותר, טוב להדפסה. גבוה: מודל רזה וחד יותר."), color = C.Sub, fontSize = 12.sp)
+    }
+    SoftButton(tr("אפס לברירת מחדל"), Modifier.fillMaxWidth()) {
+        Settings.resetAdvanced(ctx)
+        strength = Settings.DEFAULT_SMOOTH.toFloat(); density = TripoEngine.DENSITY_THRESHOLD
+        onSteps(Settings.DEFAULT_SG_STEPS)
     }
 }
 
@@ -683,7 +532,7 @@ fun IssueCard(issue: ImageIssue) {
 }
 
 @Composable
-private fun SourceItem(icon: ImageVector, label: String, onClick: () -> Unit) {
+fun SourceItem(icon: ImageVector, label: String, onClick: () -> Unit) {
     DropdownMenuItem({ Text(label, color = C.Text, fontSize = 15.sp) }, onClick,
         leadingIcon = { Icon(icon, null, tint = C.Violet) })
 }
@@ -705,11 +554,11 @@ fun ProcessingScreen() {
         TopBar(if (job.error != null) tr("משהו השתבש") else tr("יוצר את המודל שלך"), onBack = { AppState.back() })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            ProgressRing(if (job.error != null) 0f else job.overall, Modifier.size(250.dp).enter(0), stroke = 9.dp) {
-                Box(Modifier.size(186.dp).clip(CircleShape).background(C.Sink), contentAlignment = Alignment.TopCenter) {
+            ProgressRing(if (job.error != null) 0f else job.overall, Modifier.size(230.dp), stroke = 8.dp) {
+                Box(Modifier.size(180.dp).clip(CircleShape).background(C.Sink), contentAlignment = Alignment.TopCenter) {
                     if (img != null) Image(img.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    if (job.error == null) Box(Modifier.fillMaxWidth().height(3.dp).offset(y = (186 * scan).dp)
-                        .background(Brush.horizontalGradient(listOf(Color.Transparent, C.Violet, C.Orange, Color.Transparent))))
+                    if (job.error == null) Box(Modifier.fillMaxWidth().height(3.dp).offset(y = (180 * scan).dp)
+                        .background(Brush.horizontalGradient(listOf(Color.Transparent, C.Violet, Color.Transparent))))
                 }
             }
 
@@ -739,12 +588,13 @@ fun ProcessingScreen() {
                 }
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.enter(1)) {
-                    GradientText("${(job.overall * 100).toInt()}%", 46.sp, brush = C.Primary)
+                    GradientText("${(job.overall * 100).toInt()}%", 46.sp, brush = SolidColor(C.Text))
                     Text(job.status, color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(6.dp))
                     val sec = if (LocalAnimations.current) rememberElapsed(job.startedAt) else 0L
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip(tr("רץ על {0}", job.backend.label), C.Violet)
+                        if (job.model.isNotEmpty()) Chip(job.model, C.Violet)
+                        Chip(tr("רץ על {0}", job.backend.label), C.Sub)
                         Chip("%d:%02d".format(sec / 60, sec % 60), C.Sub)
                     }
                 }
@@ -757,7 +607,7 @@ fun ProcessingScreen() {
                         s == job.stage && job.error == null -> StepState.ACTIVE
                         else -> StepState.PENDING
                     }
-                    StepRow(s.label, st, if (st == StepState.ACTIVE && s.ordinal >= Stage.DENOISE.ordinal)
+                    StepRow(job.label(s), st, if (st == StepState.ACTIVE && s.ordinal >= Stage.DENOISE.ordinal)
                         "${(job.stageProgress * 100).toInt()}%" else null)
                 }
             }
@@ -857,7 +707,7 @@ fun BackupCard(status: ModelStore.Status) {
     if (com.triposr.mobile.NpuPack.chip() == null) return
     var error by remember { mutableStateOf<String?>(null) }
     var confirm by remember { mutableStateOf(false) }
-    Section(title = tr("גיבוי למעבד רגיל (CPU / GPU)")) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(tr("לא חובה. הטלפון שלך יוצר עם מעבד הבינה המלאכותית (NPU). הגיבוי צריך רק אם תרצה ליצור על המעבד הרגיל, או אם ה-NPU מפסיק לעבוד."),
             color = C.Sub, fontSize = 12.sp)
         when (status) {
@@ -869,16 +719,7 @@ fun BackupCard(status: ModelStore.Status) {
                 }
                 if (!AppState.isRunning) SoftButton(tr("מחק את הגיבוי ופנה מקום"), Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = C.Red) { confirm = true }
             }
-            is ModelStore.Status.Downloading -> {
-                val pct = status.done.toFloat() / status.total
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("מוריד את הגיבוי"), color = C.Text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    GradientText("${(pct * 100).toInt()}%", 20.sp, brush = C.Primary)
-                }
-                GlowBar(pct, Modifier.fillMaxWidth(), C.Primary)
-                WifiWait(status, ModelStore.FULL)
-                SoftButton(tr("בטל"), Modifier.fillMaxWidth()) { ModelStore.cancel(ctx, ModelStore.FULL) }
-            }
+            is ModelStore.Status.Downloading -> { DownloadLine(status) { ModelStore.cancel(ctx, ModelStore.FULL) }; WifiWait(status, ModelStore.FULL) }
             else -> {
                 if (status is ModelStore.Status.Failed) Text(status.message, color = C.Red, fontSize = 13.sp)
                 SoftButton(tr("הורד גיבוי · כ־1.6GB"), Modifier.fillMaxWidth(), Icons.Rounded.CloudDownload) {
@@ -903,15 +744,6 @@ fun BackupCard(status: ModelStore.Status) {
         }) { Text(tr("מחק"), color = C.Red) } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = { confirm = false }) { Text(tr("ביטול"), color = C.Sub) } },
     )
-}
-
-/** Detail level as cards with a speed hint. */
-@Composable
-fun QualityCards(selected: Quality, onSelect: (Quality) -> Unit) {
-    ChoiceCards(Quality.entries.toList(), selected, { it.label }, onSelect, columns = 4,
-        subtitle = { "${it.resolution}³" },
-        icon = { when (it) { Quality.LOW -> Icons.Rounded.Bolt; Quality.MEDIUM -> Icons.Rounded.Tune
-            Quality.HIGH -> Icons.Rounded.AutoAwesome; Quality.MAX -> Icons.Rounded.Star } })
 }
 
 /** Seconds since [start], ticking every second. */

@@ -15,7 +15,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -38,7 +37,6 @@ import androidx.compose.ui.platform.LocalContext
 import com.triposr.mobile.ui.Actions
 import com.triposr.mobile.ui.BottomNav
 import com.triposr.mobile.ui.C
-import com.triposr.mobile.ui.CreateMenu
 import com.triposr.mobile.ui.CreateScreen
 import com.triposr.mobile.ui.LegalScreen
 import com.triposr.mobile.ui.ModelsScreen
@@ -146,8 +144,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val screen = AppState.screen
-        BackHandler(enabled = AppState.createMenu) { AppState.createMenu = false }
-        BackHandler(enabled = !AppState.createMenu && AppState.backStack.size > 1) { AppState.back() }
+        BackHandler(enabled = AppState.backStack.size > 1) { AppState.back() }
         BackHandler(enabled = StressTest.running) { StressTest.stopByUser("back") }
         var termsOk by remember { mutableStateOf(Settings.termsAccepted(ctx)) }
 
@@ -158,7 +155,7 @@ class MainActivity : ComponentActivity() {
                     targetState = screen,
                     modifier = Modifier.weight(1f),
                     transitionSpec = {
-                        (fadeIn(tween(320)) + scaleIn(tween(320), initialScale = 0.97f)) togetherWith fadeOut(tween(180))
+                        fadeIn(tween(200)) togetherWith fadeOut(tween(120))
                     },
                     label = "screen",
                 ) { s ->
@@ -172,20 +169,17 @@ class MainActivity : ComponentActivity() {
                         Screen.Processing -> ProcessingScreen()
                         Screen.Result -> ResultScreen()
                         Screen.Projects -> ProjectsScreen()
-                        Screen.Settings -> SettingsScreen()
                         Screen.Diagnostics -> DiagnosticsScreen()
                         Screen.Extra -> com.triposr.mobile.ui.ExtraScreen()
                         Screen.Models -> ModelsScreen()
                         Screen.Legal -> LegalScreen()
                         Screen.Make -> com.triposr.mobile.ui.MakeScreen()
-                        Screen.Category -> com.triposr.mobile.ui.CategoryScreen()
-                        Screen.More -> com.triposr.mobile.ui.MoreScreen()
+                        Screen.More -> SettingsScreen()
                         Screen.Sculpt -> com.triposr.mobile.ui.SculptScreen()
                     }
                 }
                 if (screen.isRoot) BottomNav(screen)
             }
-            CreateMenu()
             if (StressTest.running) StressBanner(Modifier.align(Alignment.BottomCenter))
             com.triposr.mobile.ui.PhotoTipsOverlay()
             LaunchedEffect(termsOk) {

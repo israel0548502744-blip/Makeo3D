@@ -1,0 +1,9 @@
+def mirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+def swap = { repos -> repos.all { r ->
+    if (r instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository && r.url.toString().contains("repo.maven.apache.org")) r.setUrl(mirror)
+} }
+gradle.beforeSettings { s ->
+    swap(s.pluginManagement.repositories)
+    s.dependencyResolutionManagement { swap(repositories) }
+}
+gradle.allprojects { p -> p.tasks.withType(Test).configureEach { systemProperty("robolectric.dependency.repo.url", mirror) } }

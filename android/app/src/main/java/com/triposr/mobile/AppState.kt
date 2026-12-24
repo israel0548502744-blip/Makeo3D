@@ -27,15 +27,13 @@ sealed interface Screen {
     data object Processing : Screen
     data object Result : Screen
     data object Projects : Screen
-    data object Settings : Screen
     data object Diagnostics : Screen
     data object Extra : Screen
     data object Models : Screen
     data object Legal : Screen
     /** Everything that can be made, in groups. */
     data object Make : Screen
-    /** One group of products ([AppState.category]). */
-    data object Category : Screen
+    /** Settings and everything around them. */
     data object More : Screen
     /** Drawing and sculpting from a plain shape. */
     data object Sculpt : Screen
@@ -51,7 +49,12 @@ data class JobState(
     val backend: Backend = Backend.GPU,
     /** Stages this job goes through (they differ per generator). */
     val plan: List<Stage> = Generator.TRIPOSR.stages,
+    /** The name of the model at work, for the progress screen. */
+    val model: String = "",
 ) {
+    /** What the user sees for [s]: the shape step names the model that runs it. */
+    fun label(s: Stage): String = if (s == Stage.DENOISE && model.isNotEmpty()) tr("בניית הצורה ({0})", model) else s.label
+
     /** 0..1 over the whole pipeline, weighted by how long each stage usually takes. */
     val overall: Float
         get() {
@@ -135,17 +138,15 @@ object AppState {
 
     val backStack = mutableStateListOf<Screen>(Screen.Home)
 
-    /** The "what do you want to make?" sheet opened by the + button. */
-    var createMenu by mutableStateOf(false)
     /** Which printable the creations screen opens on. */
     var extraKind by mutableStateOf(Creations.Kind.LITHOPHANE)
     /** 0 = terms, 1 = privacy, 2 = open-source licenses. */
     var legalTab by mutableIntStateOf(0)
 
-    /** The group the Category screen shows (a ui Category name). */
-    var category by mutableStateOf("PHOTO")
+    /** The one group the Make screen shows (a ui Category name); empty = everything. */
+    var category by mutableStateOf("")
 
-    fun openCategory(name: String) { category = name; navigate(Screen.Category) }
+    fun openCategory(name: String) { category = name; navigateRoot(Screen.Make) }
 
     /** What the product screen opens with: a saved product being changed, or a preset. Taken once. */
     class Draft(val kind: Creations.Kind, val text: String, val options: Creations.Options, val image: Bitmap?)
@@ -174,7 +175,6 @@ object AppState {
         set(v) { prefs().edit().putString("print_format", v).apply() }
 
     fun openExtra(kind: Creations.Kind) {
-        createMenu = false
         extraKind = kind
         navigate(Screen.Extra)
     }
@@ -340,7 +340,7 @@ object AppState {
         cancelRequested = false
         val generator = Settings.generator(app)
         job = JobState(backend = if (generator == Generator.TRIPOSG) Backend.NPU else choice ?: Capabilities.best(app),
-            status = tr("מתחיל..."), plan = generator.stages)
+            status = tr("מתחיל..."), plan = generator.stages, model = generator.label)
         navigate(Screen.Processing)
         ProcessingService.start(app)
         CrashLog.log("Job start: generator=${generator} backend=${choice ?: "AUTO"} quality=${quality} removeBg=${removeBackground} smooth=${smooth} " +
@@ -349,14 +349,14 @@ object AppState {
         runningJob = scope.launch {
             try {
                 fun stage(s: Stage, p: Float, status: String = s.label) {
-                    job = job?.copy(stage = s, stageProgress = p, status = status)
+                    job = job?.let { it.copy(stage = s, stageProgress = p, status = if (status == s.label) it.label(s) else status) }
                 }
                 if (generator == Generator.TRIPOSG) {
                     runTripoSG(image, removeBackground, smooth) { s, p -> stage(s, p) }
                     return@launch
                 }
                 stage(Stage.LOAD, 0f)
-                if (!ModelStore.triposrReady(app)) throw IllegalStateException(tr("צריך להוריד את המודל קודם (מסך הבית)"))
+                if (!ModelStore.triposrReady(app)) throw IllegalStateException(tr("צריך להוריד את המודל קודם"))
                 if (choice == null && !Capabilities.probed(app)) {
                     Capabilities.probe(app) { stage(Stage.LOAD, 0.2f, it) }
                 }
@@ -442,6 +442,8 @@ object AppState {
         val pv = ready ?: makePreview(image, removeBackground, tapPoints)
         framed = pv.framed
         val segSeconds = (System.nanoTime() - segStart) / 1e9
+        // TripoSR's sessions stay open between runs; TripoSG needs that memory (the background remover stays).
+        engine?.release()
         val steps = Settings.sgSteps(app)
         val t0 = System.nanoTime()
         val out = SgEngine(app).use { sg ->

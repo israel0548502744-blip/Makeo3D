@@ -19,17 +19,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
-import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material.icons.rounded.Warning
@@ -45,61 +40,68 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.triposr.mobile.AppState
-import com.triposr.mobile.BuildConfig
 import com.triposr.mobile.Creations
 import com.triposr.mobile.Creations.Kind
-import com.triposr.mobile.Health
 import com.triposr.mobile.Screen
 import com.triposr.mobile.tr
 
 /** One thing the user can make: what the lists, the search and "used lately" all show. */
-class Entry(val id: String, val icon: ImageVector, val label: () -> String, val blurb: () -> String, val open: () -> Unit)
+class Entry(val id: String, val icon: ImageVector, val group: Category?, val label: () -> String, val blurb: () -> String, val open: () -> Unit)
 
 /** The groups on the Make screen. Texts are Hebrew keys, translated when read. */
-enum class Category(private val labelHe: String, private val blurbHe: String, val icon: ImageVector, val warm: Boolean) {
-    PHOTO("מתמונה להדפסה", "ליתופן, מגנט, פאזל, תליון ועוד", Icons.Rounded.Image, false),
-    TEXT("שם וטקסט", "מחזיק מפתחות, שלט, סימנייה ועוד", Icons.Rounded.TextFields, true),
-    MOLD("תבניות יציקה", "נרות, סבון, גבס וסיליקון", Icons.Rounded.Science, true),
-    HOME("לבית ולשולחן", "מעמד לטלפון, מסגרת, קופסה", Icons.Rounded.PhoneAndroid, false);
+enum class Category(private val labelHe: String, private val blurbHe: String, val icon: ImageVector) {
+    PHOTO("מתמונה להדפסה", "ליתופן, מגנט, פאזל, תליון ועוד", Icons.Rounded.Image),
+    TEXT("שם וטקסט", "מחזיק מפתחות, שלט, סימנייה ועוד", Icons.Rounded.TextFields),
+    MOLD("תבניות יציקה", "נרות, סבון, גבס וסיליקון", Icons.Rounded.Science),
+    HOME("לבית ולשולחן", "מעמד לטלפון, מסגרת, קופסה", Icons.Rounded.PhoneAndroid);
 
     val label get() = tr(labelHe)
     val blurb get() = tr(blurbHe)
+    /** The group's own color, wherever it or its products show up. */
+    val color: Color get() = when (this) { PHOTO -> C.Blue; TEXT -> C.Pink; MOLD -> C.Orange; HOME -> C.Teal }
 }
 
 /** Everything that can be made, grouped. Nothing is listed anywhere else. */
 object Catalog {
-    private fun of(k: Kind) = Entry(k.name, k.icon(), { k.label }, { k.blurb() }) { AppState.openExtra(k) }
+    private fun of(k: Kind) = Entry(k.name, k.icon(), groupOf(k), { k.label }, { k.blurb() }) { AppState.openExtra(k) }
 
-    val photo3d = Entry("PHOTO3D", Icons.Rounded.ViewInAr, { tr("תמונה לתלת־ממד") }, { tr("מודל מלא מכל זווית, מתמונה אחת") }) { AppState.startNew() }
+    private fun groupOf(k: Kind): Category = when (k) {
+        in photoKinds -> Category.PHOTO
+        in textKinds -> Category.TEXT
+        Kind.MOLD -> Category.MOLD
+        else -> Category.HOME
+    }
+    private val photoKinds get() = listOf(Kind.LITHOPHANE, Kind.RELIEF, Kind.MAGNET, Kind.PENDANT, Kind.MEDAL, Kind.PUZZLE, Kind.PLANTER,
+        Kind.NIGHT, Kind.STENCIL, Kind.COOKIE)
+    private val textKinds get() = listOf(Kind.NAME, Kind.QR, Kind.SIGN, Kind.BOOKMARK, Kind.PETTAG, Kind.TOPPER, Kind.STAMP, Kind.SEAL)
 
-    val sculpt = Entry("SCULPT", Icons.Rounded.Edit, { tr("ציור ופיסול") }, { tr("מצורה או מציור באצבע, ומעצבים במגע") }) {
+    val photo3d = Entry("PHOTO3D", Icons.Rounded.ViewInAr, null, { tr("תמונה לתלת־ממד") }, { tr("מודל מלא מכל זווית, מתמונה אחת") }) { AppState.startNew() }
+
+    val sculpt = Entry("SCULPT", Icons.Rounded.Edit, null, { tr("ציור ופיסול") }, { tr("מצורה או מציור באצבע, ומעצבים במגע") }) {
         AppState.navigate(Screen.Sculpt)
     }
 
-    private val siliconeMaster = Entry("MOLD_MASTER", Icons.Rounded.Science, { tr("תבנית־אם לסיליקון") },
+    private val siliconeMaster = Entry("MOLD_MASTER", Icons.Rounded.Science, Category.MOLD, { tr("תבנית־אם לסיליקון") },
         { tr("יוצקים סיליקון ומקבלים תבנית גמישה") }) {
         AppState.draft = AppState.Draft(Kind.MOLD, "", Creations.Options(sizeMm = 80f, reliefMm = 12f, moldMaster = true), null)
         AppState.openExtra(Kind.MOLD)
     }
-    private val twoHalves = Entry("MOLD2", Icons.Rounded.ViewInAr, { tr("תבנית משני חצאים") },
+    private val twoHalves = Entry("MOLD2", Icons.Rounded.ViewInAr, Category.MOLD, { tr("תבנית משני חצאים") },
         { tr("לדגם תלת־ממד קיים: בחר דגם מהפרויקטים") }) {
         AppState.navigateRoot(Screen.Projects)
-        Actions.toast(AppState.app, tr("בחר דגם תלת־ממד, ובלשונית \"עריכה\" לחץ \"תבנית יציקה משני חצאים\""))
+        Actions.toast(AppState.app, tr("בחר דגם תלת־ממד, לחץ \"עריכה\" ואז \"תבנית יציקה משני חצאים\""))
     }
 
     fun entries(c: Category): List<Entry> = when (c) {
-        Category.PHOTO -> listOf(Kind.LITHOPHANE, Kind.RELIEF, Kind.MAGNET, Kind.PENDANT, Kind.MEDAL, Kind.PUZZLE, Kind.PLANTER,
-            Kind.NIGHT, Kind.STENCIL, Kind.COOKIE).map { of(it) }
-        Category.TEXT -> listOf(Kind.NAME, Kind.QR, Kind.SIGN, Kind.BOOKMARK, Kind.PETTAG, Kind.TOPPER, Kind.STAMP, Kind.SEAL).map { of(it) }
+        Category.PHOTO -> photoKinds.map { of(it) }
+        Category.TEXT -> textKinds.map { of(it) }
         Category.MOLD -> listOf(of(Kind.MOLD), siliconeMaster, twoHalves)
         Category.HOME -> listOf(Kind.STAND, Kind.FRAME, Kind.BOX).map { of(it) }
     }
@@ -128,10 +130,10 @@ fun SearchField(query: String, placeholder: String, onChange: (String) -> Unit) 
 
 /** A row that opens something: icon, title, a description that wraps, and a chevron. */
 @Composable
-fun OpenRow(icon: ImageVector, title: String, detail: String, warm: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun OpenRow(icon: ImageVector, title: String, detail: String, tint: Color = C.Violet, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp)).pressable(onClick = onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        IconTile(icon, 46.dp, if (warm) C.Primary else C.Accent)
+        IconTile(icon, 44.dp, tint)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -142,34 +144,31 @@ fun OpenRow(icon: ImageVector, title: String, detail: String, warm: Boolean = fa
 }
 
 @Composable
-fun EntryRow(e: Entry, index: Int = 0) = OpenRow(e.icon, e.label(), e.blurb(), warm = index % 2 == 1, onClick = e.open)
+fun EntryRow(e: Entry) = OpenRow(e.icon, e.label(), e.blurb(), e.group?.color ?: C.Violet, onClick = e.open)
 
 /** The main action: a photo into a 3D model. */
 @Composable
 fun PhotoHero(modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.Primary)
-        .pressable { AppState.startNew() }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(50.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.ViewInAr, null, tint = Color.White, modifier = Modifier.size(28.dp))
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.Primary)
+        .pressable { AppState.startNew() }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.ViewInAr, null, tint = Color.White, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(tr("תמונה לתלת־ממד"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(tr("תמונה לתלת־ממד"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text(tr("מודל מלא מכל זווית, מתמונה אחת"), color = Color(0xE6FFFFFF), fontSize = 13.sp)
         }
         Icon(Icons.Rounded.AddPhotoAlternate, null, tint = Color.White)
     }
 }
 
-@Composable
-fun CategoryRow(c: Category) = OpenRow(c.icon, c.label, c.blurb, c.warm) { AppState.openCategory(c.name) }
-
 /** Search results, or a line saying there are none. */
 @Composable
 fun SearchResults(query: String, within: List<Entry> = Catalog.all()) {
     val hits = Catalog.search(query, within)
     if (hits.isEmpty()) Text(tr("לא נמצאו תוצאות"), color = C.Sub, fontSize = 14.sp, modifier = Modifier.padding(8.dp))
-    hits.forEachIndexed { i, e -> EntryRow(e, i) }
+    hits.forEach { EntryRow(it) }
 }
 
 /** One place for "working", "done" and "something went wrong", the same on every screen. */
@@ -201,60 +200,33 @@ fun Advanced(title: String = tr("מתקדם"), content: @Composable () -> Unit) 
     if (open) content()
 }
 
-/** Make: everything that can be created, in groups, with a search across all of it. */
+/** Make: everything on one screen, in groups; the pills on top show one group, the search finds anything. */
 @Composable
 fun MakeScreen() {
     var query by remember { mutableStateOf("") }
+    val only = Category.entries.firstOrNull { it.name == AppState.category }
     Column(Modifier.fillMaxSize()) {
         TopBar(tr("יצירה"))
+        Box(Modifier.padding(horizontal = 20.dp)) { SearchField(query, tr("חיפוש יצירה… למשל \"מגנט\"")) { query = it } }
+        if (query.isBlank()) Pills(listOf<Category?>(null) + Category.entries, only, { it?.label ?: tr("הכול") },
+            Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) { AppState.category = it?.name ?: "" }
+        else Spacer(Modifier.height(12.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SearchField(query, tr("חיפוש יצירה… למשל \"מגנט\"")) { query = it }
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (query.isNotBlank()) SearchResults(query)
             else {
-                PhotoHero()
-                EntryRow(Catalog.sculpt, 1)
-                for (c in Category.entries) CategoryRow(c)
-            }
-            Spacer(Modifier.height(12.dp))
-        }
-    }
-}
-
-/** One group: its products as a list. */
-@Composable
-fun CategoryScreen() {
-    val c = runCatching { Category.valueOf(AppState.category) }.getOrDefault(Category.PHOTO)
-    val entries = Catalog.entries(c)
-    Column(Modifier.fillMaxSize()) {
-        TopBar(c.label, onBack = { AppState.back() })
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            entries.forEachIndexed { i, e -> EntryRow(e, i) }
-            Spacer(Modifier.height(12.dp))
-        }
-    }
-}
-
-/** More: everything that is not making or the user's projects. */
-@Composable
-fun MoreScreen() {
-    val ctx = LocalContext.current
-    val errors = remember(Health.tick.intValue) { Health.errorCount() }
-    Column(Modifier.fillMaxSize()) {
-        TopBar(tr("עוד"))
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OpenRow(Icons.Rounded.Memory, tr("מודלים ומעבדים"), tr("הורדה, מחיקה ובדיקת NPU/GPU")) { AppState.navigate(Screen.Models) }
-            OpenRow(Icons.Rounded.Settings, tr("הגדרות"), tr("מראה, שפה, ברירות מחדל ועדכונים"), warm = true) { AppState.navigate(Screen.Settings) }
-            OpenRow(Icons.Rounded.BugReport, tr("דווח על תקלה"),
-                if (errors > 0) tr("{0} שגיאות זוהו · לחץ להעתקה ושליחה", errors) else tr("שולח לנו דוח מצב שעוזר לתקן מהר")) {
-                AppState.navigate(Screen.Diagnostics)
-            }
-            OpenRow(Icons.Rounded.Gavel, tr("משפטי ופרטיות"), tr("תנאי שימוש, פרטיות ורישיונות"), warm = true) { AppState.openLegal(0) }
-            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.Info, null, tint = C.Faint, modifier = Modifier.size(18.dp))
-                Text("Sculpzy · " + tr("גרסה {0} (build {1})", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), color = C.Faint, fontSize = 13.sp)
+                if (only == null) {
+                    PhotoHero()
+                    EntryRow(Catalog.sculpt)
+                }
+                for (c in Category.entries) {
+                    if (only != null && c != only) continue
+                    if (only == null) GroupTitle(c.label)
+                    for (row in Catalog.entries(c).chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        for (e in row) ToolTile(e.icon, e.label(), c.color, Modifier.weight(1f), e.open)
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
             }
             Spacer(Modifier.height(12.dp))
         }

@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -86,7 +87,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.triposr.mobile.R
-import kotlin.math.sin
 
 /** Design tokens: deep-space purple, glass surfaces, pink→orange primary action. */
 /** The app's look: follow the phone, or always dark / light. Chosen in Settings. */
@@ -109,44 +109,45 @@ object C {
     var dark by mutableStateOf(true)
     private fun pick(d: Long, l: Long) = Color(if (dark) d else l)
 
-    val Bg get() = pick(0xFF07051A, 0xFFF4F0FC)
-    val BgMid get() = pick(0xFF150B36, 0xFFFBF9FF)
-    val BgLow get() = pick(0xFF0D0824, 0xFFECE6FA)
+    val Bg get() = pick(0xFF0C0B14, 0xFFF5F4FA)
+    val BgMid get() = pick(0xFF14111F, 0xFFF9F8FD)
+    val BgLow get() = pick(0xFF0C0B14, 0xFFF2F0F8)
 
-    // Surfaces: translucent white over the space background, or white cards on the light one.
-    val Card get() = pick(0xFF16112F, 0xFFFFFFFF)
-    val CardHigh get() = pick(0xFF221A45, 0xFFF1ECFB)
-    val Stroke get() = pick(0x29FFFFFF, 0x24372A6E)
-    val GlassTop get() = pick(0x1AFFFFFF, 0xFFFFFFFF)
-    val GlassBottom get() = pick(0x08FFFFFF, 0xF2FFFFFF)
+    // Surfaces: flat cards a step lighter than the ground, or white cards on the light one.
+    val Card get() = pick(0xFF181624, 0xFFFFFFFF)
+    val CardHigh get() = pick(0xFF232032, 0xFFFFFFFF)
+    val Stroke get() = pick(0x1FFFFFFF, 0x1F372A6E)
     /** The bottom sheet's own ground. */
-    val SheetTop get() = pick(0xFF241A4D, 0xFFFFFFFF)
-    val SheetBottom get() = pick(0xFF120C2C, 0xFFF1ECFB)
+    val SheetTop get() = pick(0xFF1C1929, 0xFFFFFFFF)
+    val SheetBottom get() = pick(0xFF14121E, 0xFFF5F4FA)
 
     val Purple get() = pick(0xFF8B5CF6, 0xFF7C3AED)
-    val Violet get() = pick(0xFFC084FC, 0xFF7C3AED)
+    val Violet get() = pick(0xFFA78BFA, 0xFF6D3BEB)
     val Magenta get() = pick(0xFFD946EF, 0xFFC026D3)
     val Pink get() = pick(0xFFF0509E, 0xFFE0408F)
     val Orange get() = pick(0xFFFF9554, 0xFFE8742A)
-    val Text get() = pick(0xFFF6F3FF, 0xFF1C1637)
-    val Sub get() = pick(0xFFB3ABD6, 0xFF5F5880)
-    val Faint get() = pick(0xFF7D75A8, 0xFF8C86A8)
+    val Text get() = pick(0xFFF4F2FA, 0xFF1B182B)
+    val Sub get() = pick(0xFFABA6BF, 0xFF5D5874)
+    val Faint get() = pick(0xFF817C97, 0xFF807B96)
     val Green get() = pick(0xFF4ADE80, 0xFF15803D)
     val Red get() = pick(0xFFFB7185, 0xFFE11D48)
     val Amber get() = pick(0xFFFBBF24, 0xFFB45309)
+    // One quiet color per group of products, the same wherever the group shows up.
+    val Blue get() = pick(0xFF7CB0FF, 0xFF2563EB)
+    val Teal get() = pick(0xFF5FE0C8, 0xFF0F766E)
 
     /** A faint layer on a surface ([alpha] 0..255 as on dark): white on dark, deep purple on light. */
     fun veil(alpha: Int) = if (dark) Color(255, 255, 255, alpha) else Color(55, 42, 110, (alpha * 0.75f).toInt())
     /** A slightly sunken area (picture wells, segmented tracks). */
     val Sink get() = pick(0x33000000, 0x14372A6E)
 
-    val Primary get() = Brush.horizontalGradient(listOf(Color(0xFFE6479F), Color(0xFFFF6F6A), Color(0xFFFFA04C)))
-    val Accent get() = Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFFD946EF)))
+    /** The brand's one gradient (the logo's): the main button, progress and whatever is chosen. */
+    val Primary get() = Brush.linearGradient(listOf(Color(0xFF6F56F8), Color(0xFFA24DF0)))
+    val Accent get() = Primary
     val Title get() = if (dark) Brush.horizontalGradient(listOf(Color(0xFFF1ECFF), Color(0xFFC3B2FF), Color(0xFFEADFFF)))
         else Brush.horizontalGradient(listOf(Color(0xFF2A1F5C), Color(0xFF6D28D9), Color(0xFF2A1F5C)))
-    val GlassFill get() = Brush.verticalGradient(listOf(GlassTop, GlassBottom))
-    val GlassEdge get() = if (dark) Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x0AFFFFFF)))
-        else Brush.verticalGradient(listOf(Color(0x24372A6E), Color(0x14372A6E)))
+    val GlassFill get() = SolidColor(Card)
+    val GlassEdge get() = SolidColor(Stroke)
 }
 
 @OptIn(ExperimentalTextApi::class)
@@ -193,35 +194,21 @@ fun TripoTheme(animations: Boolean = true, content: @Composable () -> Unit) {
     }
 }
 
-/** Deep-space gradient with slowly drifting nebula glows. */
+/** The ground: one color with a soft light at the top. Still, so an idle screen costs no battery. */
 @Composable
 fun SpaceBackground(modifier: Modifier = Modifier) {
-    val animate = LocalAnimations.current
-    val t = if (animate) {
-        val inf = rememberInfiniteTransition(label = "space")
-        inf.animateFloat(0f, 1f, infiniteRepeatable(tween(16000, easing = LinearEasing)), label = "t").value
-    } else 0.3f
     Canvas(modifier.fillMaxSize()) {
         drawRect(Brush.verticalGradient(listOf(C.BgMid, C.Bg, C.BgLow)))
-        val w = size.width; val h = size.height
-        val phase = t * 6.2832f
-        val glow = if (C.dark) 1f else 0.3f  // the same lights, much softer on the light ground
-        drawCircle(Brush.radialGradient(listOf(Color(0x557C3AED).let { it.copy(alpha = it.alpha * glow) }, Color.Transparent),
-            center = Offset(w * (0.15f + 0.05f * sin(phase)), h * 0.12f), radius = w * 0.9f),
-            radius = w * 0.9f, center = Offset(w * (0.15f + 0.05f * sin(phase)), h * 0.12f))
-        drawCircle(Brush.radialGradient(listOf(Color(0x40DB2777).let { it.copy(alpha = it.alpha * glow) }, Color.Transparent),
-            center = Offset(w * 0.95f, h * (0.55f + 0.04f * sin(phase + 2f))), radius = w * 0.75f),
-            radius = w * 0.75f, center = Offset(w * 0.95f, h * (0.55f + 0.04f * sin(phase + 2f))))
-        drawCircle(Brush.radialGradient(listOf(Color(0x332563EB).let { it.copy(alpha = it.alpha * glow) }, Color.Transparent),
-            center = Offset(w * 0.1f, h * 0.9f), radius = w * 0.8f),
-            radius = w * 0.8f, center = Offset(w * 0.1f, h * 0.9f))
+        val at = Offset(size.width * 0.5f, -size.width * 0.25f)
+        val glow = if (C.dark) Color(0x476F56F8) else Color(0x226F56F8)
+        drawCircle(Brush.radialGradient(listOf(glow, Color.Transparent), at, size.width), size.width, at)
     }
 }
 
-/** Frosted-glass surface. */
+/** A card surface. */
 fun Modifier.glass(shape: Shape = RoundedCornerShape(24.dp), strong: Boolean = false): Modifier =
     this.clip(shape)
-        .background(if (strong) (if (C.dark) Brush.verticalGradient(listOf(Color(0x24FFFFFF), Color(0x0FFFFFFF))) else SolidColor(Color(0xF7FFFFFF))) else C.GlassFill)
+        .background(if (strong) C.CardHigh else C.Card)
         .border(1.dp, C.GlassEdge, shape)
 
 /** Fades and slides content in once, staggered by [index]. */
@@ -255,38 +242,85 @@ fun GradientText(text: String, size: TextUnit, modifier: Modifier = Modifier, br
         fontFamily = Rubik, letterSpacing = (-0.5).sp))
 }
 
+/** The screen's name: large on the four main screens, next to a back arrow on the inner ones. */
 @Composable
-fun TopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
+fun TopBar(title: String, onBack: (() -> Unit)? = null, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    val root = onBack == null
     Row(
-        Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().height(if (root) 76.dp else 64.dp).padding(start = if (root) 20.dp else 12.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (onBack != null) CircleIcon(Icons.AutoMirrored.Rounded.ArrowBack, tr("חזרה"), onClick = onBack)
-        Text(title, color = C.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
+        Column(Modifier.weight(1f)) {
+            Text(title, color = C.Text, fontSize = if (root) 28.sp else 19.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, color = C.Sub, fontSize = 12.sp, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
         actions()
     }
 }
 
 @Composable
 fun CircleIcon(icon: ImageVector, label: String, size: Dp = 42.dp, tint: Color = C.Text, onClick: () -> Unit) {
-    Box(Modifier.size(size).glass(CircleShape).pressable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, tint = tint, modifier = Modifier.size(size * 0.5f))
+    Box(Modifier.size(size).clip(CircleShape).background(C.veil(0x14)).pressable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = tint, modifier = Modifier.size(size * 0.52f))
+    }
+}
+
+/** A block of a screen: its name above, its content in one card. */
+@Composable
+fun Section(modifier: Modifier = Modifier, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (title != null) GroupTitle(title)
+        Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+    }
+}
+
+/** Rows that belong together, in one card with thin lines between them (see [NavRow]). */
+@Composable
+fun Group(title: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (title != null) GroupTitle(title)
+        Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 6.dp), content = content)
     }
 }
 
 @Composable
-fun Section(modifier: Modifier = Modifier, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier.fillMaxWidth().glass().padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (title != null) Text(title, color = C.Text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-        content()
+fun GroupTitle(text: String) =
+    Text(text, color = C.Sub, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, top = 6.dp))
+
+/** A slider with its name on one side and its value on the other. [text] is "name: value". */
+@Composable
+fun ValueSlider(text: String, value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointRange<Float>,
+                enabled: Boolean = true, onDone: (() -> Unit)? = null) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text.substringBeforeLast(": "), color = C.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            if (": " in text) Text(text.substringAfterLast(": "), color = C.Violet, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Slider(value, onChange, Modifier.fillMaxWidth().height(36.dp), valueRange = range, enabled = enabled,
+            onValueChangeFinished = onDone, colors = sliderColors())
     }
 }
 
-/** Pill-shaped primary action with a glow and a soft light sweep. */
+/** A choice between a few short words, in one look for the whole app. */
+@Composable
+fun <T> Pills(options: List<T>, selected: T, label: (T) -> String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
+    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (o in options) {
+            val on = o == selected
+            Text(label(o), color = if (on) Color.White else C.Sub, fontSize = 14.sp, maxLines = 1,
+                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                modifier = Modifier.clip(CircleShape).background(if (on) C.Primary else SolidColor(C.veil(0x14)))
+                    .pressable { onSelect(o) }.padding(horizontal = 15.dp, vertical = 9.dp))
+        }
+    }
+}
+
+/** The one main action of a screen. */
 @Composable
 fun GradientButton(
     text: String,
@@ -296,37 +330,23 @@ fun GradientButton(
     sparkles: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val animate = LocalAnimations.current && enabled
-    val sweep = if (animate) {
-        val inf = rememberInfiniteTransition(label = "sweep")
-        inf.animateFloat(-0.4f, 1.4f, infiniteRepeatable(tween(2600, delayMillis = 900, easing = LinearEasing)), label = "x").value
-    } else -1f
-    Box(
-        modifier.height(58.dp)
-            .shadow(if (enabled) 18.dp else 0.dp, CircleShape, ambientColor = C.Pink, spotColor = C.Pink)
-            .clip(CircleShape).background(C.Primary)
-            .drawWithContent {
-                drawContent()
-                if (sweep > -0.5f) {
-                    val x = size.width * sweep
-                    drawRect(Brush.linearGradient(listOf(Color.Transparent, Color(0x55FFFFFF), Color.Transparent),
-                        start = Offset(x - 120f, 0f), end = Offset(x + 120f, size.height)))
-                }
-            }
-            .alpha(if (enabled) 1f else 0.45f)
-            .pressable(enabled, onClick),
-        contentAlignment = Alignment.Center,
+    Row(
+        modifier.height(54.dp).alpha(if (enabled) 1f else 0.4f).pressable(enabled, onClick)
+            .clip(ButtonShape).background(C.Primary).padding(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 22.dp)) {
-            if (sparkles) { Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)) }
-            else if (icon != null) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(21.dp)); Spacer(Modifier.width(8.dp)) }
-            Text(text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1)
-            if (sparkles) { Spacer(Modifier.width(10.dp)); Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+        (if (sparkles) Icons.Rounded.AutoAwesome else icon)?.let {
+            Icon(it, null, tint = Color.White, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
         }
+        Text(text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
-/** Secondary glass pill button. */
+val ButtonShape = RoundedCornerShape(16.dp)
+
+/** Any other action: quiet, so it never competes with the main button. */
 @Composable
 fun SoftButton(
     text: String,
@@ -337,20 +357,21 @@ fun SoftButton(
     onClick: () -> Unit,
 ) {
     Row(
-        modifier.height(52.dp).glass(CircleShape, strong = true).alpha(if (enabled) 1f else 0.45f)
-            .pressable(enabled, onClick).padding(horizontal = 18.dp),
+        modifier.height(50.dp).alpha(if (enabled) 1f else 0.4f).pressable(enabled, onClick)
+            .clip(ButtonShape).background(C.veil(0x17)).padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { Icon(icon, null, tint = color, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
-        Text(text, color = color, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+        Text(text, color = color, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, disabled: (T) -> Boolean = { false }) {
     Row(
-        Modifier.fillMaxWidth().clip(CircleShape).background(C.Sink).border(1.dp, C.Stroke, CircleShape).padding(4.dp),
+        Modifier.fillMaxWidth().clip(CircleShape).background(C.veil(0x10)).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (o in options) {
@@ -420,7 +441,7 @@ fun ProgressRing(progress: Float, modifier: Modifier = Modifier, stroke: Dp = 10
             val sw = stroke.toPx()
             val d = size.minDimension - sw * 2
             val tl = Offset((size.width - d) / 2, (size.height - d) / 2)
-            val ring = Brush.sweepGradient(listOf(C.Purple, C.Magenta, C.Pink, C.Orange, C.Purple))
+            val ring = Brush.sweepGradient(listOf(Color(0xFF6F56F8), Color(0xFFB04DF0), Color(0xFF6F56F8)))
             drawArc(C.veil(0x1F), 0f, 360f, false, tl, Size(d, d), style = Stroke(sw))
             drawArc(ring, -90f, 360f * p, false, tl, Size(d, d), alpha = 0.25f, style = Stroke(sw * 2.6f, cap = StrokeCap.Round))
             drawArc(ring, -90f, 360f * p, false, tl, Size(d, d), style = Stroke(sw, cap = StrokeCap.Round))
@@ -437,12 +458,12 @@ fun Chip(text: String, color: Color = C.Violet) {
             .padding(horizontal = 10.dp, vertical = 4.dp))
 }
 
-/** Rounded square with a gradient and an icon (feature/menu tiles). */
+/** An icon on a soft square of its own color. */
 @Composable
-fun IconTile(icon: ImageVector, size: Dp = 48.dp, brush: Brush = C.Accent) {
-    Box(Modifier.size(size).shadow(10.dp, RoundedCornerShape(size / 3.2f), ambientColor = C.Purple, spotColor = C.Purple)
-        .clip(RoundedCornerShape(size / 3.2f)).background(brush), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * 0.5f))
+fun IconTile(icon: ImageVector, size: Dp = 44.dp, tint: Color = C.Violet) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(size / 3.4f)).background(tint.copy(alpha = if (C.dark) 0.16f else 0.12f)),
+        contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.52f))
     }
 }
 
@@ -493,10 +514,8 @@ private fun ChoiceCard(
     Box(
         modifier
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(
-                C.veil(0x1F).let { it.copy(alpha = it.alpha / 0.12f * (0.10f + 0.10f * glow)) }, C.veil(0x08))))
-            .border(if (selected) 1.6.dp else 1.dp,
-                if (selected) Brush.linearGradient(listOf(C.Violet, C.Magenta, C.Orange)) else C.GlassEdge, shape)
+            .background(C.veil(0x0D)).background(C.Violet.copy(alpha = 0.14f * glow))
+            .border(1.5.dp, if (selected) C.Violet else Color.Transparent, shape)
             .alpha(if (disabled) 0.45f else 1f)
             .pressable(onClick = onClick)
             .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = if (compact) 10.dp else 12.dp),
@@ -525,38 +544,20 @@ private fun ChoiceCard(
     }
 }
 
-/** Scrollable row of pills for quick choices with short labels (QR type, letter style…). */
+/** Quick choices with short labels (QR type, letter style…). */
 @Composable
-fun <T> ChoiceChips(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit,
-                    icon: (T) -> ImageVector? = { null }) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (o in options) {
-            val on = o == selected
-            Row(
-                Modifier.clip(CircleShape)
-                    .background(if (on) C.Primary else SolidColor(C.veil(0x14)))
-                    .border(1.dp, if (on) SolidColor(Color(0x40FFFFFF)) else C.GlassEdge, CircleShape)
-                    .pressable { onSelect(o) }
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                icon(o)?.let { Icon(it, null, tint = if (on) Color.White else C.Sub, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)) }
-                Text(label(o), color = if (on) Color.White else C.Sub, fontSize = 14.sp,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-            }
-        }
-    }
-}
+fun <T> ChoiceChips(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) =
+    Pills(options, selected, label, Modifier.fillMaxWidth(), onSelect)
 
 /** One row of a settings-style list: icon tile, title, optional detail and badge, chevron. */
 @Composable
 fun NavRow(icon: ImageVector, title: String, detail: String? = null, badge: String? = null,
-           badgeColor: Color = C.Red, brush: Brush = C.Accent, onClick: () -> Unit) {
+           badgeColor: Color = C.Red, tint: Color = C.Violet, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).pressable(onClick = onClick).padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).pressable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconTile(icon, 38.dp, brush)
+        IconTile(icon, 38.dp, tint)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -573,4 +574,4 @@ fun NavRow(icon: ImageVector, title: String, detail: String? = null, badge: Stri
 
 /** Thin divider between rows inside a [Section]. */
 @Composable
-fun RowDivider() = Box(Modifier.fillMaxWidth().height(1.dp).background(C.veil(0x12)))
+fun RowDivider() = Box(Modifier.fillMaxWidth().height(1.dp).background(C.veil(0x10)))

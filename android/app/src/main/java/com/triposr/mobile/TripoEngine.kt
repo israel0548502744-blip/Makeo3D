@@ -22,7 +22,7 @@ enum class Stage(val label: String, val weight: Float) {
     LOAD(tr("טעינת המודל"), 0.10f),
     SEGMENT(tr("הסרת רקע"), 0.05f),
     ENCODE(tr("ניתוח התמונה"), 0.20f),
-    DENOISE(tr("בניית הצורה (TripoSG)"), 0.70f),
+    DENOISE(tr("בניית הצורה"), 0.70f),
     FIELD(tr("בניית שדה תלת־ממד"), 0.35f),
     SURFACE(tr("יצירת רשת פוליגונים"), 0.08f),
     COLOR(tr("צביעה והחלקה"), 0.07f),
@@ -70,7 +70,8 @@ class TripoEngine(private val context: Context) : AutoCloseable {
      * [onAttempt] is called before each try, so a native crash can be traced to the backend.
      */
     fun load(chain: List<Backend>, onStatus: (String) -> Unit, onAttempt: (Backend) -> Unit) {
-        if (backend == chain.first() && encoder != null) return
+        // Already open from the last run: still report where it runs, or the progress screen keeps its first guess.
+        if (backend == chain.first() && encoder != null) { onAttempt(encoderBackend); return }
         closeSessions()
         var last: Throwable? = null
         for (b in chain) {
@@ -104,6 +105,9 @@ class TripoEngine(private val context: Context) : AutoCloseable {
         if (last is ModelStore.UserError) throw last
         throw IllegalStateException(tr("לא הצלחתי לטעון את המודל על אף מעבד: {0}", last?.message), last)
     }
+
+    /** Frees the 3D model's memory; the background remover stays open for the previews. */
+    fun release() { if (encoder != null) { CrashLog.log("TripoSR sessions closed to free memory"); closeSessions() } }
 
     @Synchronized
     fun segmenter(): OrtSession = segmenter ?: run {

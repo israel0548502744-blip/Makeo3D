@@ -28,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -177,7 +179,7 @@ fun ExtraScreen() {
                     val img = image
                     if (img != null) Image(img.asImageBitmap(), null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(14.dp))
                     else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        IconTile(Icons.Rounded.AddPhotoAlternate, 56.dp, C.Primary)
+                        IconTile(Icons.Rounded.AddPhotoAlternate, 56.dp)
                         Spacer(Modifier.height(10.dp))
                         Text(tr("בחר תמונה"), color = C.Text, fontWeight = FontWeight.Bold)
                     }
@@ -188,21 +190,18 @@ fun ExtraScreen() {
                 Creations.Kind.LITHOPHANE -> Section(title = tr("אפשרויות")) {
                     ToggleRow(tr("גלילי (מנורה)"), tr("התמונה מסביב לגליל. שמים בפנים נורת LED"), lamp) { lamp = it }
                     if (lamp) {
-                        Text(tr("קוטר: %.0f מ״מ (הגובה לפי יחס התמונה)").format(lampMm), color = C.Text, fontSize = 14.sp)
-                        Slider(lampMm, { lampMm = (it / 5).toInt() * 5f }, valueRange = 50f..120f, colors = sliderColors())
+                        ValueSlider(tr("קוטר: %.0f מ״מ (הגובה לפי יחס התמונה)").format(lampMm), lampMm, { lampMm = (it / 5).toInt() * 5f }, 50f..120f)
                     }
                     ToggleRow(tr("מסגרת"), if (lamp) tr("שוליים עבים למעלה ולמטה") else tr("שוליים עבים שמחזיקים את הלוח ישר"), frame) { frame = it }
                     ToggleRow(tr("נגטיב"), tr("הופך בהיר וכהה"), invert) { invert = it }
-                    Text(tr("עובי מקסימלי: %.1f מ״מ").format(maxMm), color = C.Text, fontSize = 14.sp)
-                    Slider(maxMm, { maxMm = (it * 2).toInt() / 2f }, valueRange = 2f..5f, colors = sliderColors())
+                    ValueSlider(tr("עובי מקסימלי: %.1f מ״מ").format(maxMm), maxMm, { maxMm = (it * 2).toInt() / 2f }, 2f..5f)
                     Text(tr("עבה יותר = ניגודיות גבוהה יותר, אבל צריך אור חזק יותר. הדק ביותר 0.8 מ״מ."), color = C.Sub, fontSize = 12.sp)
                 }
                 Creations.Kind.RELIEF -> {
                     ExtraNeeded(Extras.DEPTH)
                     Section(title = tr("אפשרויות")) {
                         ToggleRow(tr("רקע שטוח"), tr("רק האובייקט בולט"), flatBg) { flatBg = it }
-                        Text(tr("גובה התבליט: %.0f מ״מ").format(reliefMm), color = C.Text, fontSize = 14.sp)
-                        Slider(reliefMm, { reliefMm = it.toInt().toFloat() }, valueRange = 3f..15f, colors = sliderColors())
+                        ValueSlider(tr("גובה התבליט: %.0f מ״מ").format(reliefMm), reliefMm, { reliefMm = it.toInt().toFloat() }, 3f..15f)
                     }
                 }
                 Creations.Kind.NAME -> Section(title = tr("אפשרויות")) {
@@ -212,26 +211,21 @@ fun ExtraScreen() {
                         when (it) { Templates.TagStyle.OUTLINE -> tr("קו מתאר סביב"); Templates.TagStyle.PLATE -> tr("לוחית קלאסית"); Templates.TagStyle.ROUND -> tr("קצוות מעוגלים") }
                     })
                     ToggleRow(tr("חור לטבעת"), tr("למחזיק מפתחות. כבוי: שלט"), keyring) { keyring = it }
-                    Text(tr("גובה אותיות: %.0f מ״מ").format(letterMm), color = C.Text, fontSize = 14.sp)
-                    Slider(letterMm, { letterMm = it.toInt().toFloat() }, valueRange = 8f..30f, colors = sliderColors())
+                    ValueSlider(tr("גובה אותיות: %.0f מ״מ").format(letterMm), letterMm, { letterMm = it.toInt().toFloat() }, 8f..30f)
                 }
                 Creations.Kind.COOKIE -> Section(title = tr("אפשרויות")) {
                     ToggleRow(tr("הסרת רקע"), tr("לתמונה של אובייקט. כבוי: הצורה היא הקווים הכהים בציור"), flatBg) { flatBg = it }
-                    Text(tr("גודל: %.0f מ״מ").format(cookieMm), color = C.Text, fontSize = 14.sp)
-                    Slider(cookieMm, { cookieMm = (it / 5).toInt() * 5f }, valueRange = 40f..140f, colors = sliderColors())
+                    ValueSlider(tr("גודל: %.0f מ״מ").format(cookieMm), cookieMm, { cookieMm = (it / 5).toInt() * 5f }, 40f..140f)
                     Text(tr("להב 0.9 מ״מ בגובה 14 מ״מ, עם שפה רחבה למטה לאחיזה."), color = C.Sub, fontSize = 12.sp)
                 }
                 Creations.Kind.STAMP -> Section(title = tr("אפשרויות")) {
-                    Text(tr("אורך: %.0f מ״מ").format(stampMm), color = C.Text, fontSize = 14.sp)
-                    Slider(stampMm, { stampMm = (it / 5).toInt() * 5f }, valueRange = 25f..120f, colors = sliderColors())
+                    ValueSlider(tr("אורך: %.0f מ״מ").format(stampMm), stampMm, { stampMm = (it / 5).toInt() * 5f }, 25f..120f)
                 }
                 Creations.Kind.MOLD -> Section(title = tr("אפשרויות")) {
                     ToggleRow(tr("תבנית־אם לסיליקון"), tr("הצורה בולטת בתוך קופסה: יוצקים סיליקון ומקבלים תבנית גמישה. כבוי: יוצקים ישר לתוך ההדפסה"), moldMaster) { moldMaster = it }
                     ToggleRow(tr("הסרת רקע"), tr("לתמונה של אובייקט. כבוי: הצורה היא הקווים הכהים בציור"), flatBg) { flatBg = it }
-                    Text(tr("גודל: %.0f מ״מ").format(cookieMm), color = C.Text, fontSize = 14.sp)
-                    Slider(cookieMm, { cookieMm = (it / 5).toInt() * 5f }, valueRange = 40f..140f, colors = sliderColors())
-                    Text(tr("עומק היציקה: %.0f מ״מ").format(moldMm), color = C.Text, fontSize = 14.sp)
-                    Slider(moldMm, { moldMm = it.toInt().toFloat() }, valueRange = 5f..30f, colors = sliderColors())
+                    ValueSlider(tr("גודל: %.0f מ״מ").format(cookieMm), cookieMm, { cookieMm = (it / 5).toInt() * 5f }, 40f..140f)
+                    ValueSlider(tr("עומק היציקה: %.0f מ״מ").format(moldMm), moldMm, { moldMm = it.toInt().toFloat() }, 5f..30f)
                     Advanced {
                     ToggleRow(tr("פנים עם עומק"), if (Extras.ready(ctx, Extras.DEPTH)) tr("היציקה יוצאת תבליט לפי העומק בתמונה. כבוי: פנים שטוחות")
                         else tr("צריך את \"מפת עומק\" מהשיפורים בהגדרות"), moldRelief) { moldRelief = it }
@@ -247,8 +241,7 @@ fun ExtraScreen() {
                         if (kind == Creations.Kind.MEDAL) ToggleRow(tr("רקע שטוח"), tr("רק הדמות בולטת"), flatBg) { flatBg = it }
                         kind.toggle?.let { ToggleRow(it, "", alt) { v -> alt = v } }
                         if (kind.max > 0f) {
-                            Text((kind.sizeLabel ?: "%.0f").format(size), color = C.Text, fontSize = 14.sp)
-                            Slider(size, { sizes[kind] = it.toInt().toFloat() }, valueRange = kind.min..kind.max, colors = sliderColors())
+                            ValueSlider((kind.sizeLabel ?: "%.0f").format(size), size, { sizes[kind] = it.toInt().toFloat() }, kind.min..kind.max)
                         }
                     }
             }
@@ -271,7 +264,7 @@ fun ExtraScreen() {
                 Creations.Kind.MOLD -> image != null && (!moldRelief || Extras.ready(ctx, Extras.DEPTH))
                 else -> image != null
             }
-            GradientButton(tr("צור {0}", kind.label), Modifier.fillMaxWidth(), sparkles = true, enabled = ready && busy == null) {
+            GradientButton(tr("צור {0}", kind.label), Modifier.fillMaxWidth(), enabled = ready && busy == null) {
                 val mm = if (kind.max > 0f) size else when (kind) {
                     Creations.Kind.NAME -> letterMm
                     Creations.Kind.COOKIE, Creations.Kind.MOLD -> cookieMm
@@ -295,118 +288,8 @@ private fun ExtraNeeded(e: Extras.Extra) {
 /** Settings section: the optional enhancement models, each downloaded only on request. */
 @Composable
 fun ExtrasSection() {
-    Section(title = tr("שיפורים להורדה (לא חובה)")) {
-        Text(tr("מודלים נוספים שמשפרים את התוצאה. כל אחד יורד רק אם תבחר בו, ואפשר למחוק בכל רגע."), color = C.Sub, fontSize = 12.sp)
-        for (e in Extras.all) ExtraRow(e, rememberModelStatus(e.pack))
-    }
-}
-
-/** Extra image-to-3D models (Settings). Only on chips with a pack compiled in CI. */
-@Composable
-fun ModelPacksSection() {
-    if (com.triposr.mobile.NpuPack.chip() == null) return
-    val ctx = LocalContext.current
-    if (!com.triposr.mobile.Region.triposgAllowed(ctx) && !ModelStore.isReady(ctx, ModelStore.TRIPOSG)) return
-    val scope = rememberCoroutineScope()
-    val pack = ModelStore.TRIPOSG
-    val status = rememberModelStatus(pack)
-    var size by remember { mutableStateOf<Long?>(null) }
-    var err by remember { mutableStateOf<String?>(null) }
-    var importing by remember { mutableStateOf<String?>(null) }
-    var testing by remember { mutableStateOf(false) }
-    var testResult by remember { mutableStateOf<String?>(null) }
-    val probe = rememberModelStatus(ModelStore.SG_PROBE)
-    var probeSize by remember { mutableStateOf<Long?>(null) }
-    LaunchedEffect(Unit) { probeSize = runCatching { ModelStore.availableSize(ModelStore.SG_PROBE) }.getOrNull() }
-    LaunchedEffect(Unit) { size = runCatching { ModelStore.availableSize(pack) }.getOrNull() }
-    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        if (tree == null) return@rememberLauncherForActivityResult
-        err = null
-        scope.launch {
-            importing = tr("בודק את התיקייה…")
-            runCatching { ModelStore.importFrom(ctx, pack, tree) { importing = it } }
-                .onSuccess { bad ->
-                    err = if (bad.isEmpty()) null else tr("חסרים או לא שלמים {0} קבצים: {1}", bad.size, bad.take(4).joinToString()) +
-                        if (bad.size > 4) "…" else ""
-                }
-                .onFailure { CrashLog.error("TripoSG import", it); err = tr("הייבוא נכשל: {0}", it.message) }
-            importing = null
-        }
-    }
-    Section(title = tr("מודלים נוספים")) {
-        Text(tr("אחרי ההורדה אפשר לבחור במסך היצירה איזה מודל יבנה את התלת־ממד."), color = C.Sub, fontSize = 12.sp)
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.veil(0x14)).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconTile(Icons.Rounded.Memory, 36.dp, C.Accent)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(tr("TripoSG · ניסיוני"), color = C.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Text(tr("צורה מדויקת וחדה יותר מ-TripoSR, עם הצבעים מהתמונה. רץ על ה-NPU, כ-1.5 דקות למודל."), color = C.Sub, fontSize = 12.sp)
-                }
-            }
-            when (status) {
-                ModelStore.Status.Ready -> {
-                    SoftButton(if (testing) tr("בודק טעינה…") else tr("בדיקת טעינה ל-NPU"), Modifier.fillMaxWidth(), enabled = !testing) {
-                        testing = true
-                        scope.launch {
-                            testResult = withContext(Dispatchers.Default) {
-                                runCatching { com.triposr.mobile.SgEngine(ctx).use { it.loadTest() } }
-                                    .getOrElse { tr("הבדיקה נכשלה: {0}", it.message) }
-                            }
-                            testing = false
-                        }
-                    }
-                    testResult?.let { Text(it + tr("\n(נשמר גם בדוח המלא)"), color = C.Sub, fontSize = 11.sp) }
-                    when (probe) {
-                        ModelStore.Status.Ready -> Text(tr("קבצי הבדיקה מותקנים ונכללים בבדיקה"), color = C.Faint, fontSize = 11.sp)
-                        is ModelStore.Status.Downloading -> GlowBar(probe.done.toFloat() / probe.total, Modifier.fillMaxWidth(), C.Primary)
-                        else -> SoftButton(tr("הורד קבצי בדיקה") + (probeSize?.let { " · ${it shr 20} MB" } ?: ""), Modifier.fillMaxWidth(),
-                            enabled = probeSize != null) {
-                            scope.launch {
-                                runCatching { ModelStore.startDownload(ctx, ModelStore.SG_PROBE) }
-                                    .onFailure { CrashLog.error("TripoSG probe download", it); err = it.message }
-                            }
-                        }
-                    }
-                    SoftButton(tr("מחק · {0} MB", ModelStore.sizeOnDisk(ctx, pack) shr 20), Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = C.Red) {
-                        if (Settings.generator(ctx) == Generator.TRIPOSG) Settings.setGenerator(ctx, Generator.TRIPOSR)
-                        ModelStore.delete(ctx, pack)
-                    }
-                }
-                is ModelStore.Status.Downloading -> {
-                    GlowBar(status.done.toFloat() / status.total, Modifier.fillMaxWidth(), C.Primary)
-                    WifiWait(status, pack)
-                    SoftButton(tr("בטל"), Modifier.fillMaxWidth()) { ModelStore.cancel(ctx, pack) }
-                }
-                else -> if (importing != null) {
-                    Text(importing!!, color = C.Sub, fontSize = 12.sp)
-                } else {
-                    if (status is ModelStore.Status.Failed) Text(status.message, color = C.Red, fontSize = 12.sp)
-                    if (size == null) Text(tr("החבילה עוד לא פורסמה לשבב הזה"), color = C.Faint, fontSize = 12.sp)
-                    SoftButton(tr("הורד") + (size?.let { " · ${it shr 20} MB" } ?: ""), Modifier.fillMaxWidth(),
-                        Icons.Rounded.CloudDownload, enabled = size != null) {
-                        err = null
-                        scope.launch {
-                            runCatching { ModelStore.startDownload(ctx, pack) }
-                                .onFailure { CrashLog.error("TripoSG download", it); err = it.message }
-                        }
-                    }
-                    Text(tr("מעדיף להוריד עם אפליקציית הורדות (למשל 1DM)? העתק את הקישורים, הורד את כל הקבצים לתיקייה אחת ובחר אותה."),
-                        color = C.Faint, fontSize = 12.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SoftButton(tr("העתק קישורים"), Modifier.weight(1f)) {
-                            val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
-                            cm.setPrimaryClip(android.content.ClipData.newPlainText("TripoSG", ModelStore.links(pack).joinToString("\n")))
-                            android.widget.Toast.makeText(ctx, tr("{0} קישורים הועתקו", pack.files().size), android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                        SoftButton(tr("ייבוא מתיקייה"), Modifier.weight(1f)) { pickFolder.launch(null) }
-                    }
-                }
-            }
-            err?.let { Text(it, color = C.Red, fontSize = 12.sp) }
-            Text(tr("רישיון: MIT (VAST-AI-Research). חלקים מקוד המודל מבוססים על Tencent Hunyuan."), color = C.Faint, fontSize = 11.sp)
-        }
+    Section(title = tr("תוספות (לא חובה)")) {
+        Extras.all.forEachIndexed { i, e -> if (i > 0) RowDivider(); ExtraRow(e, rememberModelStatus(e.pack)) }
     }
 }
 
@@ -418,46 +301,39 @@ private fun ExtraRow(e: Extras.Extra, status: ModelStore.Status) {
     var active by remember { mutableStateOf(Extras.active(ctx, e)) }
     var err by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { size = runCatching { ModelStore.availableSize(e.pack) }.getOrNull() }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.veil(0x14)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconTile(when (e) {
                 Extras.DEPTH -> Icons.Rounded.Terrain
-                Extras.TAP -> Icons.Rounded.CheckCircle
-                Extras.UPSCALE -> Icons.Rounded.Lightbulb
+                Extras.TAP -> Icons.Rounded.TouchApp
+                Extras.UPSCALE -> Icons.Rounded.AutoAwesome
                 else -> Icons.Rounded.AddPhotoAlternate
-            }, 36.dp, C.Accent)
-            Spacer(Modifier.width(10.dp))
+            }, 38.dp)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(e.title, color = C.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Text(e.detail, color = C.Sub, fontSize = 12.sp)
+                Text(e.title, color = C.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text(e.detail, color = C.Sub, fontSize = 12.sp, lineHeight = 16.sp)
             }
-        }
-        when (status) {
-            ModelStore.Status.Ready -> {
-                if (e.usesToggle) ToggleRow(tr("פעיל"), null, active) { active = it; Extras.setActive(ctx, e, it) }
-                SoftButton(tr("מחק · {0} MB", ModelStore.sizeOnDisk(ctx, e.pack) shr 20), Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = C.Red) {
+            Spacer(Modifier.width(8.dp))
+            when (status) {
+                ModelStore.Status.Ready -> CircleIcon(Icons.Rounded.Delete, tr("מחק · {0} MB", ModelStore.sizeOnDisk(ctx, e.pack) shr 20), 40.dp, C.Red) {
                     Enhance.close(); ModelStore.delete(ctx, e.pack)
                 }
-            }
-            is ModelStore.Status.Downloading -> {
-                GlowBar(status.done.toFloat() / status.total, Modifier.fillMaxWidth(), C.Primary)
-                WifiWait(status, e.pack)
-                SoftButton(tr("בטל"), Modifier.fillMaxWidth()) { ModelStore.cancel(ctx, e.pack) }
-            }
-            else -> {
-                if (status is ModelStore.Status.Failed) Text(status.message, color = C.Red, fontSize = 12.sp)
-                SoftButton(tr("הורד") + (size?.let { " · ${maxOf(1, it shr 20)} MB" } ?: ""), Modifier.fillMaxWidth(),
-                    Icons.Rounded.CloudDownload, enabled = size != null) {
-                    err = null
-                    scope.launch {
-                        runCatching { ModelStore.startDownload(ctx, e.pack) }
-                            .onFailure { CrashLog.error("extra download ${e.pack.key}", it); err = it.message }
-                    }
-                }
+                is ModelStore.Status.Downloading -> {}
+                else -> Text(size?.let { sizeText(it) } ?: tr("הורד"), color = if (size != null) C.Violet else C.Faint, fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(C.veil(0x14))
+                        .pressable(enabled = size != null) {
+                            err = null
+                            scope.launch {
+                                runCatching { ModelStore.startDownload(ctx, e.pack) }
+                                    .onFailure { CrashLog.error("extra download ${e.pack.key}", it); err = it.message }
+                            }
+                        }.padding(horizontal = 12.dp, vertical = 10.dp))
             }
         }
+        if (status is ModelStore.Status.Ready && e.usesToggle) ToggleRow(tr("פעיל"), null, active) { active = it; Extras.setActive(ctx, e, it) }
+        if (status is ModelStore.Status.Downloading) { DownloadLine(status) { ModelStore.cancel(ctx, e.pack) }; WifiWait(status, e.pack) }
+        if (status is ModelStore.Status.Failed) Text(status.message, color = C.Red, fontSize = 12.sp)
         err?.let { Text(it, color = C.Red, fontSize = 12.sp) }
-        Text(tr("רישיון: {0}", e.license), color = C.Faint, fontSize = 11.sp, textAlign = TextAlign.Start)
     }
 }

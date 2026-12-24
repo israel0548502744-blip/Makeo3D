@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -75,10 +76,10 @@ fun PhotoTipsOverlay() {
             Text(tr("4 טיפים לדגם מושלם"), color = C.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             Text(tr("ככה הטלפון רואה את החפץ הכי טוב, והדגם יוצא חד ובצבעים הנכונים."), color = C.Sub, fontSize = 15.sp, lineHeight = 21.sp)
             Spacer(Modifier.height(4.dp))
-            Tip(Icons.Rounded.ViewInAr, C.Accent, tr("חפץ אחד במרכז"), tr("שימלא את רוב התמונה, בלי שום דבר שמסתיר אותו"))
-            Tip(Icons.Rounded.Image, C.Primary, tr("רקע פשוט"), tr("קיר או שולחן חלק. את הרקע האפליקציה מורידה לבד"))
-            Tip(Icons.Rounded.Lightbulb, C.Accent, tr("הרבה אור"), tr("ליד חלון ביום. בלי צללים חזקים ובלי פלאש"))
-            Tip(Icons.Rounded.PhoneAndroid, C.Primary, tr("ישר או קצת מלמעלה"), tr("מגובה החפץ או מעט מעליו, לא מלמטה"))
+            Tip(Icons.Rounded.ViewInAr, C.Violet, tr("חפץ אחד במרכז"), tr("שימלא את רוב התמונה, בלי שום דבר שמסתיר אותו"))
+            Tip(Icons.Rounded.Image, C.Violet, tr("רקע פשוט"), tr("קיר או שולחן חלק. את הרקע האפליקציה מורידה לבד"))
+            Tip(Icons.Rounded.Lightbulb, C.Violet, tr("הרבה אור"), tr("ליד חלון ביום. בלי צללים חזקים ובלי פלאש"))
+            Tip(Icons.Rounded.PhoneAndroid, C.Violet, tr("ישר או קצת מלמעלה"), tr("מגובה החפץ או מעט מעליו, לא מלמטה"))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.Violet.copy(alpha = 0.14f)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.Rounded.Info, null, tint = C.Violet, modifier = Modifier.size(20.dp))
@@ -91,10 +92,10 @@ fun PhotoTipsOverlay() {
 }
 
 @Composable
-private fun Tip(icon: ImageVector, brush: Brush, title: String, text: String) {
+private fun Tip(icon: ImageVector, tint: Color, title: String, text: String) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.Card).border(1.dp, C.Stroke, RoundedCornerShape(20.dp)).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        IconTile(icon, 46.dp, brush)
+        IconTile(icon, 46.dp, tint)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)

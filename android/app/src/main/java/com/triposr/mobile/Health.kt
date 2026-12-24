@@ -115,7 +115,7 @@ object Health {
                 else -> {}
             }
         }
-        if (!ModelStore.triposrReady(ctx)) report(tr("מודלים"), tr("המודל הראשי עוד לא הורד"), Level.WARNING)
+        if (!ModelStore.triposrReady(ctx) && !ModelStore.isReady(ctx, ModelStore.TRIPOSG)) report(tr("מודלים"), tr("עוד לא הורד מודל"), Level.WARNING)
     }
 
     private fun processors(ctx: Context) {

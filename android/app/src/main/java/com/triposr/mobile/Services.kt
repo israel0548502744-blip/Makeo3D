@@ -192,7 +192,7 @@ object ModelStore {
     }
     private val TRIPOSG_V3 = Pack("triposg_v3", "TripoSG", "triposg-v3") { NpuPack.chip()?.let { SgEngine.files(it) } ?: emptyList() }
     /**
-     * TripoSG compiled for this chip's NPU (experimental, ~2.7 GB): the DiT in int8 weights /
+     * TripoSG compiled for this chip's NPU, the main model (~2.7 GB): the DiT in int8 weights /
      * 16-bit activations, a third of the float size; shapes 99.4-99.7% the same (sg_eval.py int8).
      * DINOv2 and the VAE are the same files as in v3, so a finished v3 download keeps them.
      */
@@ -273,7 +273,8 @@ object ModelStore {
             val req = DownloadManager.Request(Uri.parse(asset.url))
                 .setTitle(pack.title)
                 .setDescription(name)
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                // One file of a pack per download: a notice that stays after each one piled up dozens.
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                 .setDestinationInExternalFilesDir(ctx, "models", name)
                 .setAllowedOverMetered(mobile)
             edit.putLong("size_${name}", asset.size).putLong("id_${name}", dm.enqueue(req))
