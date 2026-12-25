@@ -1,5 +1,11 @@
 # Before publishing on Google Play
 
+> **חובה לפני העלאה לגוגל פליי (ישראל, 25.12.2026):**
+> 1. להחליף את מפתח החתימה במפתח חדש, שנשמר רק ב-Secrets של GitHub ולא בקוד.
+> 2. להפוך את הריפו הזה לפרטי.
+>
+> לא מעלים לפני ששני הדברים נעשו.
+
 Status 2026-10-24. Items marked ✅ are done in the app; the rest need the owner.
 
 ## Legal documents
