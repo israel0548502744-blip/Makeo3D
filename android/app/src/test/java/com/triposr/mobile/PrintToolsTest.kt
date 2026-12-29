@@ -21,6 +21,31 @@ import kotlin.math.sqrt
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class PrintToolsTest {
+    @Test fun framingKeepsTheWholeModel() {
+        val cube = Sculpt.shape(Sculpt.Shape.entries.first(), 60f, 6).first
+        val tall = TestShapes.figure(60)
+        for (aspect in listOf(720f / 1280, 1f, 1.8f)) for ((name, m) in listOf("cube" to cube, "figure" to tall)) {
+            val d = Framing.distance(m, aspect, 12f)
+            // Through the viewer's own camera, at every angle of the turn.
+            val proj = FloatArray(16); val view = FloatArray(16); val model = FloatArray(16); val mvp = FloatArray(16)
+            android.opengl.Matrix.perspectiveM(proj, 0, Framing.FOV, aspect, 0.05f, 50f)
+            android.opengl.Matrix.setLookAtM(view, 0, 0f, 0.1f, d, 0f, 0f, 0f, 0f, 1f, 0f)
+            var edge = 0f
+            for (yaw in 0 until 360 step 7) {
+                android.opengl.Matrix.setIdentityM(model, 0)
+                android.opengl.Matrix.rotateM(model, 0, 12f, 1f, 0f, 0f); android.opengl.Matrix.rotateM(model, 0, yaw.toFloat(), 0f, 1f, 0f)
+                android.opengl.Matrix.multiplyMM(mvp, 0, view, 0, model, 0); android.opengl.Matrix.multiplyMM(mvp, 0, proj, 0, mvp.copyOf(), 0)
+                val out = FloatArray(4)
+                for (v in 0 until m.vertexCount) {
+                    android.opengl.Matrix.multiplyMV(out, 0, mvp, 0, floatArrayOf(m.positions[v * 3], m.positions[v * 3 + 1], m.positions[v * 3 + 2], 1f), 0)
+                    edge = maxOf(edge, kotlin.math.abs(out[0] / out[3]), kotlin.math.abs(out[1] / out[3]))
+                }
+            }
+            println("framing $name aspect %.2f: distance %.2f, reaches %.2f of the edge".format(aspect, d, edge))
+            assertTrue("$name $aspect $edge", edge in 0.8f..1f)
+        }
+    }
+
     @Test fun chessSet() {
         val t0 = System.nanoTime()
         val dense = TestShapes.figure(150)

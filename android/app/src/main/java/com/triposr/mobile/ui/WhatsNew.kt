@@ -24,8 +24,8 @@ import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Toys
 import androidx.compose.material.icons.rounded.ContentCut
-import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,7 +52,7 @@ import com.triposr.mobile.tr
  */
 object WhatsNew {
     /** Which notes these are; shown when the phone has seen an older number. */
-    const val NOTES = 4
+    const val NOTES = 5
 
     var show by mutableStateOf(false)
 
@@ -73,9 +73,9 @@ object WhatsNew {
     class Item(val icon: ImageVector, val title: String, val text: String)
 
     fun items() = listOf(
+        Item(Icons.Rounded.Toys, tr("צעצוע מציור, ושח אישי"), tr("ציור של ילד על דף הופך לבובה, והדגמים שלך הופכים לכלי שח. שניהם במסך יצירה.")),
         Item(Icons.Rounded.Brush, tr("צביעה באצבע"), tr("משנים צבע לכל חלק בדגם, או לוקחים צבע מהדגם עצמו.")),
-        Item(Icons.Rounded.Apps, tr("סגנונות"), tr("הופכים דגם לקוביות, ללבני משחק או לפאות גדולות.")),
-        Item(Icons.Rounded.Link, tr("חיבור שני דגמים"), tr("כובע על דמות, או שתי דמויות יחד: בוחרים מקום, גודל וסיבוב.")),
+        Item(Icons.Rounded.Apps, tr("סגנונות וחיבור"), tr("הופכים דגם לקוביות או ללבני משחק, ומחברים שני דגמים, כמו כובע על דמות.")),
         Item(Icons.Rounded.ContentCut, tr("הדפסה חכמה יותר"), tr("בוחרים גודל ורואים כמה חומר, זמן ומחיר. אפשר להוסיף בסיס עם שם, או לחתוך דגם גדול לחלקים עם פינים.")),
         Item(Icons.Rounded.Collections, tr("כמה דברים בבת אחת"), tr("בוחרים כמה תמונות והן נהפכות לדגמים אחת אחרי השנייה. רשימת שמות נהפכת למחזיקי מפתחות או שלטים על לוח אחד.")),
         Item(Icons.Rounded.Movie, tr("סרטון לפני ואחרי"), tr("הסרטון לרשתות נפתח בתמונה שלך, והדגם מחליף אותה.")),

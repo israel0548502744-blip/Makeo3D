@@ -210,9 +210,27 @@ class MeshView(context: Context) : GLSurfaceView(context) {
         return !multi && !beside
     }
 
+    /** The distance the whole model was framed at; the user's own zoom differs from it. */
+    private var framed = 0f
+
+    /** Steps back (or in) until the whole model is in the picture, however wide it is. */
+    private fun frame() {
+        val m = lastMesh ?: return
+        if (width == 0 || height == 0) return
+        framed = Framing.distance(m, width.toFloat() / height, 15f)
+        renderer.distance = framed
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (framed == 0f || renderer.distance == framed) frame()
+    }
+
     fun setMesh(mesh: Mesh?) {
         if (mesh === lastMesh) return
+        val first = lastMesh == null
         lastMesh = mesh
+        if (first) frame()
         queueEvent { renderer.upload(mesh) }
         requestRender()
     }
@@ -229,6 +247,7 @@ class MeshView(context: Context) : GLSurfaceView(context) {
 
     fun resetView() {
         renderer.yaw = 30f; renderer.pitch = 15f; renderer.distance = 2.4f
+        frame()
         renderer.panX = 0f; renderer.panY = 0f
         requestRender()
     }
@@ -511,7 +530,7 @@ internal class MeshRenderer : GLSurfaceView.Renderer {
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
         GLES30.glViewport(0, 0, width, height)
-        Matrix.perspectiveM(proj, 0, 40f, width.toFloat() / height, 0.05f, 50f)
+        Matrix.perspectiveM(proj, 0, Framing.FOV, width.toFloat() / height, 0.05f, 50f)
     }
 
     override fun onDrawFrame(gl: GL10?) {

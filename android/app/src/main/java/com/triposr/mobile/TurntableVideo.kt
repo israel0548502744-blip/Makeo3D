@@ -80,7 +80,9 @@ object TurntableVideo {
             r.onSurfaceCreated(null, null)
             r.upload(mesh)
             r.onSurfaceChanged(null, W, H)
-            r.distance = 2.9f; r.pitch = if (photo == null) 12f else 6f
+            r.pitch = if (photo == null) 12f else 6f
+            // Clear of the label at the top and the mark at the bottom.
+            r.distance = Framing.distance(mesh, W.toFloat() / H, r.pitch, side = 0.9f, top = 0.72f, bottom = 0.7f)
             val mark = Layer(mark(ctx), 0, H - 160)
             val before = photo?.let { Layer(opening(it), 0, 0) }
             val beforeLabel = photo?.let { Layer(label(ctx, tr("לפני")), (W - 220) / 2, 70) }
@@ -158,7 +160,10 @@ object TurntableVideo {
         val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 52f; typeface = font(ctx); textAlign = Paint.Align.CENTER }
         val small = Paint(big).apply { textSize = 30f; color = Color.argb(200, 220, 210, 255) }
         c.drawText("Sculpzy", W / 2f, 70f, big)
-        c.drawText(tr("מתמונה אחת למודל תלת־ממד, ישירות בטלפון"), W / 2f, 120f, small)
+        val line = tr("מתמונה אחת למודל תלת־ממד, ישירות בטלפון")
+        // Other languages are longer: the line shrinks to stay whole.
+        small.textSize *= (W * 0.92f / small.measureText(line)).coerceAtMost(1f)
+        c.drawText(line, W / 2f, 120f, small)
     }
 
     /** A picture laid over the frame at ([left], [top]) in pixels from the top left corner. */
