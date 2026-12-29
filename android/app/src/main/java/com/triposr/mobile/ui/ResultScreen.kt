@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Apps
@@ -619,6 +620,8 @@ fun ResultScreen(start: Panel? = null) {
                         },
                         format = quick, onFormat = { AppState.printFormat = it.name },
                         tools = if (project.group == "craft" && project.kind != "SCULPT") null else { {
+                            NavRow(Icons.Rounded.Straighten, tr("גודל אמיתי לפי מטבע"), tr("מצלמים את החפץ ליד מטבע, והדגם מקבל את גודלו"), tint = C.Blue) { tool3d = "coin" }
+                            RowDivider()
                             NavRow(Icons.Rounded.EmojiEvents, if (busy) tr("עובד…") else tr("בסיס עם שם"), tr("הדגם עומד על לוחית עם כיתוב"), tint = C.Orange) { if (!busy) tool3d = "base" }
                             RowDivider()
                             NavRow(Icons.Rounded.ContentCut, Creations.busy ?: tr("חיתוך לחלקים"), tr("לדגם גדול מהמדפסת, עם פינים לחיבור"), tint = C.Teal) {
@@ -691,6 +694,9 @@ fun ResultScreen(start: Panel? = null) {
             out.onSuccess { take(it); styled = source to it }
             out.onFailure { CrashLog.error("style", it); Actions.toast(ctx, tr("הפעולה נכשלה: {0}", it.message)) }
         }
+    }
+    if (tool3d == "coin") CoinSizeDialog(remember(project.id) { if (project.hasPhoto(ctx)) project.source(ctx) else null }, { tool3d = "" }) { mm ->
+        AppState.setPrintSize(mm); sizeMm = mm
     }
     if (tool3d == "video") VideoDialog({ tool3d = "" }) { makeVideo(it) }
     if (tool3d == "parts") PartsDialog(print?.report, { tool3d = "" }) { n, axis -> Creations.partsOf(AppState.mesh ?: mesh, n, axis, baseCut) }

@@ -21,6 +21,13 @@ import kotlin.math.sqrt
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class PrintToolsTest {
+    @Test fun realSizeFromACoin() {
+        fun p(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x, y)
+        // A shekel 90 px wide, and an object 600 px long on a slant (360, 480).
+        assertEquals(120f, com.triposr.mobile.ui.realSize(18f, p(10f, 10f), p(100f, 10f), p(0f, 0f), p(360f, 480f))!!, 0.01f)
+        assertEquals("marks on one spot say nothing", null, com.triposr.mobile.ui.realSize(18f, p(5f, 5f), p(5f, 5f), p(0f, 0f), p(300f, 400f)))
+    }
+
     @Test fun framingKeepsTheWholeModel() {
         val cube = Sculpt.shape(Sculpt.Shape.entries.first(), 60f, 6).first
         val tall = TestShapes.figure(60)

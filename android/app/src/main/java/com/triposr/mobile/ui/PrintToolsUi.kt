@@ -2,7 +2,9 @@ package com.triposr.mobile.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -66,7 +68,7 @@ fun StyleDialog(onClose: () -> Unit, onMake: (Styles.Style, Float) -> Unit) {
 @Composable
 internal fun ToolDialog(title: String, action: String?, onClose: () -> Unit, onDone: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
     val card = @Composable {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(C.CardHigh).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(C.CardHigh).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, color = C.Text, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 CloseX(onClose)
