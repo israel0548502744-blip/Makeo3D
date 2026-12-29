@@ -1,5 +1,10 @@
 package com.triposr.mobile.ui
 
+import com.triposr.mobile.Backup
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Save
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import com.triposr.mobile.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -105,9 +110,13 @@ internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
 fun ProjectsScreen() {
     var query by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("") }
-    fun inTab(p: Project, key: String) = key.isEmpty() || (if (key == "fav") p.favorite else p.group == key)
+    fun inTab(p: Project, key: String) = key.isEmpty() || when {
+        key == "fav" -> p.favorite
+        key.startsWith("album:") -> p.album == key.removePrefix("album:")
+        else -> p.group == key
+    }
     // Only filters that hold something; a filter that emptied goes back to everything.
-    val tabs = listOf("" to tr("הכול"), "fav" to tr("אהבתי"), "sg" to tr("מדויק"), "sr" to tr("מהיר"), "craft" to tr("להדפסה"))
+    val tabs = (listOf("" to tr("הכול"), "fav" to tr("אהבתי")) + AppState.albums.map { "album:$it" to it } + listOf("sg" to tr("מדויק"), "sr" to tr("מהיר"), "craft" to tr("להדפסה")))
         .filter { (k, _) -> k.isEmpty() || AppState.projects.any { inTab(it, k) } }
     val at = tabs.firstOrNull { it.first == tab } ?: tabs.first()
     val list = AppState.projects.filter { inTab(it, at.first) && (query.isBlank() || it.name.contains(query, ignoreCase = true)) }
@@ -140,6 +149,19 @@ fun ProjectsScreen() {
                 }
             }
         }
+    }
+}
+
+/** Puts a project in an album: one that exists, a new one, or none. */
+@Composable
+fun AlbumDialog(p: Project, onDone: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    val albums = AppState.albums
+    fun put(a: String) { AppState.setAlbum(p, a.trim()); onDone() }
+    ToolDialog(tr("אלבום"), tr("שמור"), onDone, { if (name.isNotBlank()) put(name) }, enabled = name.isNotBlank()) {
+        if (albums.isNotEmpty()) Pills(albums, p.album, { it }) { put(it) }
+        OutlinedTextField(name, { name = it.take(24) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(tr("אלבום חדש")) }, colors = fieldColors())
+        if (p.album.isNotEmpty()) SoftButton(tr("הוצא מהאלבום"), Modifier.fillMaxWidth()) { put("") }
     }
 }
 
@@ -191,7 +213,19 @@ fun SettingsScreen() {
                 var keep by remember { mutableStateOf(Settings.keepProjects(ctx)) }
                 Label(tr("כמה פרויקטים לשמור"))
                 Pills((listOf(10, 20, 50, 100, 0) + keep).distinct(), keep, { if (it == 0) tr("הכול") else it.toString() }) { keep = it; Settings.setKeepProjects(ctx, it) }
-                Text(tr("כשיש יותר, הישנים נמחקים לבד. פרויקט שסימנת בלב לא נמחק אף פעם."), color = C.Sub, fontSize = 13.sp, lineHeight = 18.sp)
+                Text(tr("כשיש יותר, הישנים נמחקים לבד. פרויקט שסימנת בלב או שמת באלבום לא נמחק אף פעם."), color = C.Sub, fontSize = 13.sp, lineHeight = 18.sp)
+            }
+            Group(tr("גיבוי ומעבר לטלפון חדש")) {
+                val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { u -> if (u != null) Backup.save(ctx, u) }
+                val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) Backup.restore(ctx, u) }
+                val busy = Backup.status
+                NavRow(Icons.Rounded.Save, busy ?: tr("גיבוי כל הפרויקטים"), tr("קובץ אחד לשמירה בדרייב או במחשב")) {
+                    if (busy == null) { if (AppState.projects.isEmpty()) Actions.toast(ctx, tr("עוד אין מודלים")) else save.launch(Backup.fileName()) }
+                }
+                RowDivider()
+                NavRow(Icons.Rounded.Restore, tr("שחזור מגיבוי"), Backup.result ?: tr("הפרויקטים שכבר כאן נשארים"), tint = C.Teal) {
+                    if (busy == null) load.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed"))
+                }
             }
             Group(tr("עזרה")) {
                 val waiting = CrashLog.pendingReport != null || errors > 0

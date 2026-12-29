@@ -49,7 +49,7 @@ fun PartsDialog(report: PrintReport?, onClose: () -> Unit, onMake: (Int, PrintTo
 }
 
 @Composable
-private fun ToolDialog(title: String, action: String, onClose: () -> Unit, onDone: () -> Unit, content: @Composable () -> Unit) {
+internal fun ToolDialog(title: String, action: String, onClose: () -> Unit, onDone: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
     val card = @Composable {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(C.CardHigh).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -57,7 +57,7 @@ private fun ToolDialog(title: String, action: String, onClose: () -> Unit, onDon
                 CloseX(onClose)
             }
             content()
-            GradientButton(action, Modifier.fillMaxWidth()) { onClose(); onDone() }
+            GradientButton(action, Modifier.fillMaxWidth(), enabled = enabled) { onClose(); onDone() }
         }
     }
     // Screenshot tests can't see a dialog's own window.

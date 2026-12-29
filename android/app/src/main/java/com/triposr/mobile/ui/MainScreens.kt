@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
@@ -212,6 +213,7 @@ fun ProjectThumb(p: Project, modifier: Modifier = Modifier) {
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var albums by remember { mutableStateOf(false) }
     Column(modifier.glass(RoundedCornerShape(20.dp)).pressable { AppState.open(p) }) {
         Box(Modifier.fillMaxWidth().aspectRatio(1.1f).background(C.veil(0x0A))) {
             if (bmp != null) Image(bmp.asImageBitmap(), null, contentScale = if (drawn) ContentScale.Fit else ContentScale.Crop,
@@ -232,11 +234,14 @@ fun ProjectThumb(p: Project, modifier: Modifier = Modifier) {
                     SourceItem(if (p.favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         if (p.favorite) tr("הסר מאהבתי") else tr("אהבתי")) { menu = false; AppState.toggleFavorite(p) }
                     SourceItem(Icons.Rounded.Edit, tr("שנה שם")) { menu = false; renaming = true }
+                    SourceItem(Icons.Rounded.Folder, if (p.album.isEmpty()) tr("הוסף לאלבום") else tr("אלבום: {0}", p.album)) { menu = false; albums = true }
+                    SourceItem(Icons.Rounded.ContentCopy, tr("שכפל")) { menu = false; AppState.duplicate(p) }
                     SourceItem(Icons.Rounded.Delete, tr("מחק")) { menu = false; deleting = true }
                 }
             }
         }
     }
+    if (albums) AlbumDialog(p) { albums = false }
     if (renaming) RenameDialog(p) { renaming = false }
     if (deleting) DeleteDialog(p) { deleting = false }
 }

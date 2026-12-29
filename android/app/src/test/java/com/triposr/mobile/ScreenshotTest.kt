@@ -186,6 +186,7 @@ class ScreenshotTest {
     @Test fun printTools() {
         openModel()
         shot("38_base_dialog") { com.triposr.mobile.ui.BaseDialog("נועה", {}) {} }
+        shot("40_album_dialog") { com.triposr.mobile.ui.AlbumDialog(AppState.projects.first()) {} }
         shot("39_parts_dialog") { com.triposr.mobile.ui.PartsDialog(Printability.prepared(sphere()).report, {}) { _, _ -> } }
     }
 
@@ -200,6 +201,8 @@ class ScreenshotTest {
     @Test fun extras() = shot("13_extra") { com.triposr.mobile.ui.ExtraScreen() }
 
     @Test fun gallery() = shot("07_gallery", Screen.Projects) { ProjectsScreen() }
+
+    @Test @Config(qualifiers = "w411dp-h2300dp-xhdpi") fun settingsWhole() = shot("41_settings_whole", Screen.More) { SettingsScreen() }
 
     @Test fun settings() = shot("08_settings", Screen.More) { SettingsScreen() }
 

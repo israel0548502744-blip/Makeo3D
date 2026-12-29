@@ -105,6 +105,8 @@ data class Project(
     val favorite: Boolean = false,
     /** The first project made from the same photo, when this one was made again from it; empty = this is the first. */
     val origin: String = "",
+    /** The album the user put it in; empty = none. */
+    val album: String = "",
 ) {
     /** The same for every project made from one photo. */
     val photo: String get() = origin.ifEmpty { id }
@@ -592,7 +594,7 @@ object AppState {
             put("name", p.name); put("created", p.created); put("backend", p.backend)
             put("quality", p.quality); put("seconds", p.seconds)
             put("vertices", p.vertices); put("triangles", p.triangles)
-            put("timings", JSONObject(p.timings)); put("kind", p.kind); put("params", p.params); put("favorite", p.favorite); put("origin", p.origin)
+            put("timings", JSONObject(p.timings)); put("kind", p.kind); put("params", p.params); put("favorite", p.favorite); put("origin", p.origin); put("album", p.album)
         }.toString())
     }
 
@@ -605,7 +607,7 @@ object AppState {
                 val timings = t?.keys()?.asSequence()?.associateWith { t.getDouble(it) } ?: emptyMap()
                 Project(dir.name, j.getString("name"), j.getLong("created"), j.optString("backend"),
                     j.optString("quality"), j.optDouble("seconds"), j.optInt("vertices"), j.optInt("triangles"), timings,
-                    j.optString("kind"), j.optString("params"), j.optBoolean("favorite"), j.optString("origin"))
+                    j.optString("kind"), j.optString("params"), j.optBoolean("favorite"), j.optString("origin"), j.optString("album"))
             }.getOrNull()
         }?.sortedByDescending { it.created } ?: emptyList()
         synchronized(projects) { projects.clear(); projects.addAll(list) }
@@ -661,26 +663,39 @@ object AppState {
     private fun prune(fresh: Project) {
         val keep = Settings.keepProjects(app)
         if (keep <= 0) return
-        val old = projects.filter { !it.favorite && it.id != fresh.id && it.id != project?.id }.drop(keep - 1)
+        val old = projects.filter { !it.favorite && it.album.isEmpty() && it.id != fresh.id && it.id != project?.id }.drop(keep - 1)
         if (old.isEmpty()) return
         CrashLog.log("Cleared ${old.size} old project(s): the newest ${keep} are kept")
         old.forEach { delete(it) }
     }
 
-    fun toggleFavorite(p: Project) {
-        val n = p.copy(favorite = !p.favorite)
+    fun toggleFavorite(p: Project) = change(p.copy(favorite = !p.favorite))
+
+    fun rename(p: Project, name: String) = change(p.copy(name = name))
+
+    /** The albums in use, by name. */
+    val albums: List<String> get() = projects.map { it.album }.filter { it.isNotEmpty() }.distinct().sorted()
+    fun setAlbum(p: Project, album: String) = change(p.copy(album = album))
+
+    private fun change(n: Project) {
         writeMeta(n)
-        val i = projects.indexOfFirst { it.id == p.id }
+        val i = projects.indexOfFirst { it.id == n.id }
         if (i >= 0) projects[i] = n
-        if (project?.id == p.id) project = n
+        if (project?.id == n.id) project = n
     }
 
-    fun rename(p: Project, name: String) {
-        val n = p.copy(name = name)
-        writeMeta(n)
-        val i = projects.indexOfFirst { it.id == p.id }
-        if (i >= 0) projects[i] = n
-        if (project?.id == p.id) project = n
+    /** A second copy of [p], to change without touching the first. */
+    fun duplicate(p: Project) {
+        scope.launch(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            val n = p.copy(id = now.toString(), name = tr("{0} (עותק)", p.name), created = now, favorite = false, origin = p.photo)
+            val ok = runCatching { check(p.dir(app).copyRecursively(n.dir(app))); writeMeta(n) }
+                .onFailure { CrashLog.error("duplicate ${p.id}", it); n.dir(app).deleteRecursively() }.isSuccess
+            withContext(Dispatchers.Main) {
+                // No clean-up here: the oldest project may be the very one that was copied.
+                if (ok) projects.add(0, n) else notice = tr("השכפול נכשל. בדוק שיש מקום פנוי בטלפון.")
+            }
+        }
     }
 
     /** Saves an edited mesh over the project's stored mesh. */
