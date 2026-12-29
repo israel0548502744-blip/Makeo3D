@@ -109,13 +109,15 @@ fun ExtraScreen() {
     var wick by remember { mutableStateOf(o0?.wick ?: false) }
     var copies by remember { mutableStateOf(o0?.copies ?: 1) }
     var alt by remember { mutableStateOf(o0?.alt ?: false) }
+    var many by remember { mutableStateOf(o0?.many ?: false) }
+    val names = if (many && kind.list) Creations.names(text) else emptyList()
     val sizes = remember { mutableStateMapOf<Creations.Kind, Float>().also { m -> if (o0 != null && kind.max > 0f) m[kind] = o0.sizeMm.coerceIn(kind.min, kind.max) } }
     val size = sizes[kind] ?: kind.def
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) image = Actions.loadBitmap(ctx, uri) ?: run { Actions.toast(ctx, tr("לא הצלחתי לפתוח את התמונה")); null }
     }
     val busy = Creations.busy
-    val usesImage = kind.needsImage || (kind == Creations.Kind.STAMP && stampImage) || kind.need == Creations.Need.EITHER
+    val usesImage = kind.needsImage || (kind == Creations.Kind.STAMP && stampImage) || (kind.need == Creations.Need.EITHER && !many)
     val fieldColors = OutlinedTextFieldDefaults.colors(focusedTextColor = C.Text, unfocusedTextColor = C.Text,
         focusedBorderColor = C.Violet, unfocusedBorderColor = C.Faint, focusedLabelColor = C.Violet, unfocusedLabelColor = C.Sub)
 
@@ -162,14 +164,22 @@ fun ExtraScreen() {
                     if (qrType == Templates.QrType.WIFI) Text(tr("הסיסמה נשמרת בתוך הקוד המודפס: כל מי שסורק אותו יכול לראות אותה."),
                         color = C.Amber, fontSize = 12.sp)
                 }
-                Creations.Kind.NAME -> Field(text, tr("שם או טקסט"), { text = it })
+                Creations.Kind.NAME -> if (!many) Field(text, tr("שם או טקסט"), { text = it })
                 Creations.Kind.STAMP -> {
                     ToggleRow(tr("מתמונה"), tr("ציור כהה על רקע לבן במקום טקסט"), stampImage) { stampImage = it }
                     if (!stampImage) Field(text, tr("טקסט לחותמת"), { text = it })
                 }
                 else -> {}
             }
-            kind.textLabel?.let { label -> Field(text, label, { text = it }) }
+            if (!many || !kind.list) kind.textLabel?.let { label -> Field(text, label, { text = it }) }
+            if (kind.list) {
+                if (many) {
+                    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), minLines = 4, maxLines = 10,
+                        label = { Text(tr("שם בכל שורה")) }, colors = fieldColors)
+                    Text(if (names.size >= Creations.MAX_NAMES) tr("עד {0} שמות בפעם אחת", Creations.MAX_NAMES) else tr("{0} שמות", names.size), color = C.Sub, fontSize = 13.sp)
+                }
+                ToggleRow(tr("רשימת שמות"), tr("לאירוע או לכיתה: אחד לכל שם, מסודרים יחד להדפסה"), many) { many = it; if (!it) text = text.lines().first() }
+            }
             if (kind != Creations.Kind.QR) kind.secondLabel?.let { label -> Field(second, label, { second = it }, KeyboardType.Phone) }
 
             if (usesImage) {
@@ -264,14 +274,14 @@ fun ExtraScreen() {
                 Creations.Kind.MOLD -> image != null && (!moldRelief || Extras.ready(ctx, Extras.DEPTH))
                 else -> image != null
             }
-            GradientButton(tr("צור {0}", kind.label), Modifier.fillMaxWidth(), enabled = ready && busy == null) {
+            GradientButton(if (names.size > 1) tr("צור {0} · {1} שמות", kind.label, names.size) else tr("צור {0}", kind.label), Modifier.fillMaxWidth(), enabled = ready && busy == null) {
                 val mm = if (kind.max > 0f) size else when (kind) {
                     Creations.Kind.NAME -> letterMm
                     Creations.Kind.COOKIE, Creations.Kind.MOLD -> cookieMm
                     else -> stampMm
                 }
                 Creations.create(kind, image, text, Creations.Options(frame, maxMm, invert, if (kind == Creations.Kind.MOLD) moldMm else reliefMm, flatBg, mm, keyring, tagStyle,
-                    if (lamp) lampMm else 0f, stampImage, qrType, second, caption, moldMaster, moldRelief, wick, copies, alt))
+                    if (lamp) lampMm else 0f, stampImage, qrType, second, caption, moldMaster, moldRelief, wick, copies, alt, many && kind.list))
             }
         }
     }

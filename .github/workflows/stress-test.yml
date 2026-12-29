@@ -7,6 +7,10 @@ name: Stress test (emulator)
 # 2,000 free monthly minutes, so it no longer runs on every push.
 on:
   workflow_dispatch:
+    inputs:
+      stages:
+        description: "all, or videos (only the sharing videos, a few minutes)"
+        default: all
 
 permissions:
   contents: write
@@ -55,7 +59,7 @@ jobs:
           cores: 4
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: APK=$RUNNER_TEMP/app.apk bash .github/qa/stress.sh
+          script: STAGES=${{ inputs.stages }} APK=$RUNNER_TEMP/app.apk bash .github/qa/stress.sh
 
       - name: Publish to the stress-results branch
         if: always()

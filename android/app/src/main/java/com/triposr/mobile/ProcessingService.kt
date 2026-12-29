@@ -38,7 +38,8 @@ class ProcessingService : Service() {
             val nm = ctx.getSystemService(NotificationManager::class.java)
             ensureChannels(ctx)
             if (job != null && (job.done || job.error != null)) {
-                val text = if (job.done) tr("המודל מוכן! לחץ לצפייה") else tr("שגיאה: {0}", job.error)
+                val text = if (job.done && job.total > 1) tr("{0} מודלים מוכנים! לחץ לצפייה", job.total - job.failed)
+                    else if (job.done) tr("המודל מוכן! לחץ לצפייה") else tr("שגיאה: {0}", job.error)
                 nm.notify(ID_DONE, Notification.Builder(ctx, CHANNEL_DONE)
                     .setSmallIcon(R.drawable.ic_launcher_foreground)
                     .setContentTitle("Sculpzy")
@@ -78,11 +79,14 @@ class ProcessingService : Service() {
         if (wakeLock == null) {
             wakeLock = getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TripoSR:processing")
-                .apply { acquire(60 * 60 * 1000L) }
+                .apply { setReferenceCounted(false); acquire(60 * 60 * 1000L) }
         }
         if (ticker == null) {
             ticker = AppState.scope.launch {
+                var ticks = 0
                 while (true) {
+                    // A long queue can outlast the first hour: the hold is renewed as long as there is work.
+                    if (++ticks % 1000 == 0) wakeLock?.acquire(60 * 60 * 1000L)
                     delay(700)
                     if (!AppState.isRunning) break
                     getSystemService(NotificationManager::class.java).notify(ID_PROGRESS, progressNotification())
@@ -98,7 +102,8 @@ class ProcessingService : Service() {
         val pct = ((job?.overall ?: 0f) * 100).toInt()
         return Notification.Builder(this, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(tr("יוצר מודל תלת־ממד… {0}%", pct))
+            .setContentTitle(if (job != null && job.number + PhotoQueue.items.size > 1) tr("מודל {0} מתוך {1} · {2}%", job.number, job.number + PhotoQueue.items.size, pct)
+                else tr("יוצר מודל תלת־ממד… {0}%", pct))
             .setContentText(job?.status ?: "")
             .setProgress(100, pct, false)
             .setOngoing(true)

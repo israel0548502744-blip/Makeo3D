@@ -240,6 +240,7 @@
 | `apk-136` (לא פורסמה) | סבב 2: `PrintTools.kt` (בסיס עם שם, חיתוך ל-2–4 חלקים עם חורים ופינים), חלונית הדפסה קצרה, 3MF עם אובייקט נפרד לכל חלק, `dropFloaters` שומר לוחיות ופינים |
 | `apk-137` | סבב 3: `Backup.kt` (כל הפרויקטים לקובץ zip אחד ובחזרה, דרך הגדרות), אלבומים (`Project.album`, לא נמחקים אוטומטית), שכפול פרויקט |
 | `apk-138` | סבב 4: צביעה באצבע (`MeshEditor.paint`, `TexturePaint` כותב גם לטקסטורה, `ui/PaintUi.kt`), סגנונות (`Styles.kt`: קוביות, לבנים, פאות), חיבור דגמים (`Joiner.kt`, `ui/JoinUi.kt`). תיקון: "תיקון אוטומטי" כבר לא מוחק בסיס, חלקים חתוכים או דגם מחובר (`Printability.belonging`); `MeshTools.joined` מחבר פינות כפולות לפני עריכה |
+| `apk-139` | סבב 5: תור תמונות (`PhotoQueue.kt`, הלולאה ב-`AppState.start`; התמונות נשמרות בקבצים ושורדות סגירה), רשימת שמות (`Creations.makeKit`, `PrintTools.beds`), סרטון לפני ואחרי (`TurntableVideo`). תיקון: מודל שמסתיים ברקע כבר לא מחליף את הדגם שעל המסך. בדיקות: `PhotoQueueTest`, `NameListTest`; הסרטון נבדק באמולטור: Stress test עם `stages=videos` |
 
 **לקח (29.12.2026):** בנייה 136 נפלה בשלב הפרסום ("Resource not accessible by integration") אחרי שנדחף commit שמשנה קובץ workflow באמצע הבנייה. כשמשנים `.github/workflows`, לחכות שהבנייה הקודמת תסתיים, או להסתמך על הבנייה הבאה.
 

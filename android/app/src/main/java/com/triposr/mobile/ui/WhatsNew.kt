@@ -22,6 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Collections
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Save
@@ -50,7 +52,7 @@ import com.triposr.mobile.tr
  */
 object WhatsNew {
     /** Which notes these are; shown when the phone has seen an older number. */
-    const val NOTES = 3
+    const val NOTES = 4
 
     var show by mutableStateOf(false)
 
@@ -75,6 +77,8 @@ object WhatsNew {
         Item(Icons.Rounded.Apps, tr("סגנונות"), tr("הופכים דגם לקוביות, ללבני משחק או לפאות גדולות.")),
         Item(Icons.Rounded.Link, tr("חיבור שני דגמים"), tr("כובע על דמות, או שתי דמויות יחד: בוחרים מקום, גודל וסיבוב.")),
         Item(Icons.Rounded.ContentCut, tr("הדפסה חכמה יותר"), tr("בוחרים גודל ורואים כמה חומר, זמן ומחיר. אפשר להוסיף בסיס עם שם, או לחתוך דגם גדול לחלקים עם פינים.")),
+        Item(Icons.Rounded.Collections, tr("כמה דברים בבת אחת"), tr("בוחרים כמה תמונות והן נהפכות לדגמים אחת אחרי השנייה. רשימת שמות נהפכת למחזיקי מפתחות או שלטים על לוח אחד.")),
+        Item(Icons.Rounded.Movie, tr("סרטון לפני ואחרי"), tr("הסרטון לרשתות נפתח בתמונה שלך, והדגם מחליף אותה.")),
         Item(Icons.Rounded.Save, tr("גיבוי, אלבומים ושכפול"), tr("כל הפרויקטים לקובץ אחד ובחזרה, מההגדרות. בתפריט של כל פרויקט: אלבום ושכפול.")),
         Item(Icons.Rounded.CheckCircle, tr("בדיקת תמונה והשוואה"), tr("האפליקציה אומרת לפני היצירה אם התמונה מתאימה, ואפשר להשוות בין שני המודלים.")),
     )

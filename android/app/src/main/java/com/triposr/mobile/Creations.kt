@@ -80,6 +80,8 @@ object Creations {
         val secondLabel get() = secondHe?.let { tr(it) }
         val toggle get() = toggleHe?.let { tr(it) }
         val sizeLabel get() = sizeHe?.let { tr(it) }
+        /** Can be made for a whole list of names at once. */
+        val list get() = this == NAME || this == SIGN || this == BOOKMARK || this == TOPPER
         val about get() = if (aboutHe.isEmpty()) "" else tr(aboutHe)
     }
 
@@ -110,6 +112,8 @@ object Creations {
         val copies: Int = 1,
         /** The product's own switch ([Kind.toggle]). */
         val alt: Boolean = false,
+        /** The text is a list of names, one in each line, and each gets its own product ([Kind.list]). */
+        val many: Boolean = false,
     )
 
     /** Status line while something is being built, null when idle. */
@@ -119,8 +123,13 @@ object Creations {
     private const val SIZE_MM = Printability.TARGET_MM
     private const val SAMPLES = 300 // along the longest side: 0.33 mm per sample at 100 mm
 
-    fun create(kind: Kind, image: Bitmap?, text: String, o: Options) =
-        build(kind.label, kind.name, image, encode(text, o)) { make(kind, image, text, o) }
+    const val MAX_NAMES = 40
+
+    /** The names in a list: one in each line, empty lines skipped. */
+    fun names(text: String) = text.lines().map { it.trim().take(40) }.filter { it.isNotEmpty() }.take(MAX_NAMES)
+
+    fun create(kind: Kind, image: Bitmap?, text: String, o: Options) = if (o.many && kind.list) kit(kind, text, o)
+        else build(kind.label, kind.name, image, encode(text, o)) { make(kind, image, text, o) }
 
     /** A product's text and options as JSON, kept with the project so it can be changed later. */
     fun encode(text: String, o: Options): String = org.json.JSONObject().apply {
@@ -128,7 +137,7 @@ object Creations {
         put("reliefMm", o.reliefMm.toDouble()); put("flatBackground", o.flatBackground); put("sizeMm", o.sizeMm.toDouble())
         put("keyring", o.keyring); put("tagStyle", o.tagStyle.name); put("cylinderMm", o.cylinderMm.toDouble())
         put("stampImage", o.stampImage); put("qrType", o.qrType.name); put("qrSecond", o.qrSecond); put("caption", o.caption)
-        put("moldMaster", o.moldMaster); put("moldRelief", o.moldRelief); put("wick", o.wick); put("copies", o.copies); put("alt", o.alt)
+        put("moldMaster", o.moldMaster); put("moldRelief", o.moldRelief); put("wick", o.wick); put("copies", o.copies); put("alt", o.alt); put("many", o.many)
     }.toString()
 
     fun decode(params: String): Pair<String, Options>? = runCatching {
@@ -137,7 +146,7 @@ object Creations {
             j.getDouble("reliefMm").toFloat(), j.getBoolean("flatBackground"), j.getDouble("sizeMm").toFloat(), j.getBoolean("keyring"),
             Templates.TagStyle.valueOf(j.getString("tagStyle")), j.getDouble("cylinderMm").toFloat(), j.getBoolean("stampImage"),
             Templates.QrType.valueOf(j.getString("qrType")), j.optString("qrSecond"), j.optString("caption"),
-            j.optBoolean("moldMaster"), j.optBoolean("moldRelief"), j.optBoolean("wick"), j.optInt("copies", 1), j.optBoolean("alt"))
+            j.optBoolean("moldMaster"), j.optBoolean("moldRelief"), j.optBoolean("wick"), j.optInt("copies", 1), j.optBoolean("alt"), j.optBoolean("many"))
     }.getOrNull()
 
     /** Builds the product right away, on the calling thread (also what the quality tests call). */
@@ -166,6 +175,42 @@ object Creations {
             Kind.PETTAG -> Crafts.petTag(text, o.qrSecond, o)
             Kind.BOX -> Crafts.box(text, o)
         }
+
+    /** One product for each name, laid out on as few beds as they fit on. */
+    fun makeKit(kind: Kind, names: List<String>, o: Options, onName: (Int) -> Unit = {}): List<Mesh> =
+        PrintTools.beds(names.mapIndexed { i, n -> onName(i + 1); make(kind, null, n, o).first })
+
+    /** The whole list as projects, one for each bed. */
+    private fun kit(kind: Kind, text: String, o: Options) {
+        if (busy != null) return
+        val names = names(text)
+        busy = tr("יוצר {0}…", kind.label); error = null
+        AppState.scope.launch {
+            try {
+                if (names.isEmpty()) throw IllegalStateException(tr("צריך להכניס שם או טקסט"))
+                val t0 = System.nanoTime()
+                val beds = makeKit(kind, names, o) { busy = tr("יוצר {0} מתוך {1}…", it, names.size) }
+                beds.forEach { MeshCheck.verify(it, "${kind.name} list") }
+                val seconds = (System.nanoTime() - t0) / 1e9
+                CrashLog.log("Created ${names.size} × ${kind.name} on ${beds.size} beds in %.1fs: ${beds.sumOf { it.triangleCount }} triangles".format(seconds))
+                val saved = beds.mapIndexed { i, m ->
+                    AppState.saveProject(m, MeshRender.render(m, colors = true), "—", kind.label, seconds, emptyMap(),
+                        name = tr("{0} · {1} שמות", kind.label, names.size) + if (beds.size > 1) " " + tr("(לוח {0} מתוך {1})", i + 1, beds.size) else "",
+                        kind = kind.name, params = encode(text, o))
+                }
+                AppState.used(kind.name)
+                withContext(Dispatchers.Main) {
+                    if (saved.size > 1) AppState.notice = tr("השמות לא נכנסו ללוח אחד, אז נשמרו {0} פרויקטים.", saved.size)
+                    AppState.showNew(beds[0], saved[0])
+                }
+            } catch (e: Throwable) {
+                CrashLog.error("create list ${kind.name}", e)
+                error = (e.message ?: e.javaClass.simpleName).take(200)
+            } finally {
+                busy = null
+            }
+        }
+    }
 
     /** A shape to sculpt (see [Sculpt]); it opens straight in touch editing. */
     fun sculpt(label: String, make: () -> Pair<Mesh, Bitmap>) = build(label, "SCULPT", null, "", edit = true, make = make)

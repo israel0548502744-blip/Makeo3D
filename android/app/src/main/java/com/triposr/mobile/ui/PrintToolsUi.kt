@@ -79,3 +79,14 @@ internal fun ToolDialog(title: String, action: String?, onClose: () -> Unit, onD
     if (LocalInspectionMode.current) Box(Modifier.padding(16.dp)) { card() }
     else Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) { Box(Modifier.padding(16.dp)) { card() } }
 }
+
+/** Asks whether the video opens with the photo the model was made from. */
+@Composable
+fun VideoDialog(onClose: () -> Unit, onMake: (Boolean) -> Unit) {
+    var photo by remember { mutableStateOf(true) }
+    ToolDialog(tr("סרטון לרשתות"), tr("צור סרטון"), onClose, { onMake(photo) }) {
+        Pills(listOf(true, false), photo, { if (it) tr("לפני ואחרי") else tr("רק הדגם") }) { photo = it }
+        Text(if (photo) tr("נפתח בתמונה המקורית, ואז הדגם מחליף אותה ומסתובב. התמונה תופיע בסרטון.") else tr("הדגם מסתובב סיבוב שלם."),
+            color = C.Sub, fontSize = 13.sp, lineHeight = 18.sp)
+    }
+}

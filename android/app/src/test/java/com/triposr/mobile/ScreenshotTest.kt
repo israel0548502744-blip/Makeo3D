@@ -207,6 +207,24 @@ class ScreenshotTest {
         AppState.preview = null
     }
 
+    @Test fun photoQueue() {
+        AppState.input = sampleImage(1)
+        for (i in 0..5) PhotoQueue.items.add(PhotoQueue.Item(java.io.File("x$i"), sampleImage(i % 3)))
+        try {
+            shot("46_photo_queue") { CreateScreen({}, {}, {}) }
+            AppState.framed = sampleImage()
+            AppState.job = JobState(stage = Stage.FIELD, stageProgress = 0.62f, status = "בניית שדה תלת־ממד", backend = Backend.GPU, number = 2)
+            shot("47_queue_running") { ProcessingScreen() }
+        } finally { PhotoQueue.items.clear(); AppState.input = null; AppState.job = null }
+    }
+
+    @Test fun nameList() {
+        AppState.extraKind = Creations.Kind.NAME
+        AppState.draft = AppState.Draft(Creations.Kind.NAME, "נועה\nאיתי\nיעל\nדניאל\nתמר", Creations.Options(many = true), null)
+        shot("48_name_list") { com.triposr.mobile.ui.ExtraScreen() }
+        shot("49_video_dialog") { com.triposr.mobile.ui.VideoDialog({}) {} }
+    }
+
     @Test fun extras() = shot("13_extra") { com.triposr.mobile.ui.ExtraScreen() }
 
     @Test fun gallery() = shot("07_gallery", Screen.Projects) { ProjectsScreen() }

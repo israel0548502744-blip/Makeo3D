@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -115,6 +116,7 @@ import com.triposr.mobile.CrashLog
 import com.triposr.mobile.Generator
 import com.triposr.mobile.ImageIssue
 import com.triposr.mobile.ModelStore
+import com.triposr.mobile.PhotoQueue
 import com.triposr.mobile.Project
 import com.triposr.mobile.Quality
 import com.triposr.mobile.Screen
@@ -325,8 +327,9 @@ fun UpdateCard(dismissible: Boolean = false) {
 }
 
 @Composable
-fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Unit) {
+fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Unit, onSeveral: () -> Unit = {}) {
     val ctx = LocalContext.current
+    LaunchedEffect(PhotoQueue.items.size) { if (AppState.input == null && !AppState.isRunning) AppState.nextPhoto() }
     LaunchedEffect(Unit) { PhotoTips.showOnce(ctx) }
     val srStatus = rememberModelStatus()
     val sgStatus = rememberModelStatus(ModelStore.TRIPOSG)
@@ -415,10 +418,13 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
                 DropdownMenu(sourceMenu, { sourceMenu = false }, containerColor = C.CardHigh,
                     shape = RoundedCornerShape(18.dp)) {
                     SourceItem(Icons.Rounded.PhotoLibrary, tr("גלריה")) { sourceMenu = false; onGallery() }
+                    SourceItem(Icons.Rounded.Collections, tr("כמה תמונות, אחת אחרי השנייה")) { sourceMenu = false; onSeveral() }
                     SourceItem(Icons.Rounded.PhotoCamera, tr("מצלמה")) { sourceMenu = false; onCamera() }
                     SourceItem(Icons.Rounded.FolderOpen, tr("קבצים")) { sourceMenu = false; onFiles() }
                 }
             }
+
+            if (PhotoQueue.items.isNotEmpty()) QueueStrip()
 
             if (tapAvailable && image != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SoftButton(if (tapMode) tr("סיום בחירה") else tr("בחר אובייקט בנגיעה"), Modifier.weight(1f), Icons.Rounded.TouchApp) {
@@ -472,7 +478,7 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
                 DownloadLine(st) { ModelStore.cancel(ctx, generator.pack) }
                 WifiWait(st, generator.pack)
                 GradientButton(tr("אפשר ליצור כשההורדה תסתיים"), Modifier.fillMaxWidth(), enabled = false) {}
-            } else GradientButton(if (image == null) tr("בחר תמונה") else tr("צור מודל 3D"), Modifier.fillMaxWidth(),
+            } else GradientButton(if (image == null) tr("בחר תמונה") else if (PhotoQueue.items.isNotEmpty()) tr("צור {0} מודלים", PhotoQueue.items.size + 1) else tr("צור מודל 3D"), Modifier.fillMaxWidth(),
                 if (image == null) Icons.Rounded.AddPhotoAlternate else Icons.Rounded.AutoAwesome, enabled = !AppState.isRunning) {
                 when {
                     image == null -> onGallery()
@@ -552,6 +558,23 @@ fun PhotoCard(issues: List<ImageIssue>) {
     }
 }
 
+/** The photos waiting behind the one on screen; each can be taken out. */
+@Composable
+fun QueueStrip() {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(tr("בתור: עוד {0}", PhotoQueue.items.size), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (i in PhotoQueue.items) Box(Modifier.size(72.dp).clip(RoundedCornerShape(16.dp))) {
+                Image(i.thumb.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(26.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f))
+                    .pressable { PhotoQueue.remove(i) }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Close, tr("הסר מהתור"), tint = Color.White, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun SourceItem(icon: ImageVector, label: String, onClick: () -> Unit) {
     DropdownMenuItem({ Text(label, color = C.Text, fontSize = 15.sp) }, onClick,
@@ -572,7 +595,8 @@ fun ProcessingScreen() {
         .animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Reverse), label = "s").value else 0.5f
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(if (job.error != null) tr("משהו השתבש") else tr("יוצר את המודל שלך"), onBack = { AppState.back() })
+        TopBar(if (job.error != null) tr("משהו השתבש") else if (job.number + PhotoQueue.items.size > 1) tr("מודל {0} מתוך {1}", job.number, job.number + PhotoQueue.items.size)
+            else tr("יוצר את המודל שלך"), onBack = { AppState.back() })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
             ProgressRing(if (job.error != null) 0f else job.overall, Modifier.size(230.dp), stroke = 8.dp) {
@@ -598,7 +622,7 @@ fun ProcessingScreen() {
                         SoftButton(tr("למסך המודלים"), Modifier.fillMaxWidth(), Icons.Rounded.CloudDownload) {
                             AppState.navigate(Screen.Models)
                         }
-                    } else if (job.backend != Backend.CPU) {
+                    } else if (job.backend != Backend.CPU && AppState.input != null) {
                         val next = Backend.entries[job.backend.ordinal + 1]
                         SoftButton(tr("נסה שוב עם {0}", next.short), Modifier.fillMaxWidth()) {
                             Settings.setBackendChoice(ctx, next)
@@ -636,7 +660,7 @@ fun ProcessingScreen() {
                 color = C.Faint, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
         Box(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-            if (job.error == null) SoftButton(tr("ביטול"), Modifier.fillMaxWidth()) { AppState.cancel() }
+            if (job.error == null) SoftButton(if (PhotoQueue.items.isNotEmpty()) tr("עצור את התור") else tr("ביטול"), Modifier.fillMaxWidth()) { AppState.cancel() }
             else SoftButton(tr("חזרה"), Modifier.fillMaxWidth()) { AppState.job = null; AppState.back() }
         }
     }

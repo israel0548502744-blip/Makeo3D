@@ -143,7 +143,7 @@ fun ResultScreen(start: Panel? = null) {
     var showThin by remember { mutableStateOf(false) }
     var baseCut by remember { mutableFloatStateOf(0f) }
     var sizeMm by remember(project.id) { mutableFloatStateOf(mesh.sizeMm ?: Printability.TARGET_MM) }
-    var tool3d by remember { mutableStateOf("") }  // the open tool: "base", "parts", "style", "join" or none
+    var tool3d by remember { mutableStateOf("") }  // the open tool: "base", "parts", "style", "join", "video" or none
     var styled by remember(project.id) { mutableStateOf<Pair<Mesh, Mesh>?>(null) }  // what the style was made from, and the result
     // Joining another model: both of them, and where the second one stands now.
     var joining by remember { mutableStateOf<com.triposr.mobile.Joiner?>(null) }
@@ -250,6 +250,25 @@ fun ResultScreen(start: Panel? = null) {
         CrashLog.log("Export ${fmt.name} in %.2fs (${mesh.triangleCount} triangles, texture ${mesh.texture?.size ?: 0}px)".format(s))
         exportTime = tr("ייצוא {0}: %.1f ש׳", fmt.label).format(s)
         return r
+    }
+
+    fun makeVideo(withPhoto: Boolean) {
+        video = 0f
+        scope.launch {
+            runCatching {
+                withContext(Dispatchers.Default) {
+                    File(ctx.cacheDir, "export/Sculpzy.mp4").also {
+                        it.parentFile?.mkdirs()
+                        TurntableVideo.render(ctx, mesh, it, if (withPhoto) project.source(ctx) else null) { p -> video = p }
+                    }
+                }
+            }.onSuccess { Actions.shareVideo(ctx, it) }
+                .onFailure {
+                    CrashLog.error("turntable video", it)
+                    Actions.toast(ctx, tr("יצירת הסרטון נכשלה: {0}", it.message))
+                }
+            video = null
+        }
     }
 
     fun export(fmt: ExportFormat = format, action: (android.net.Uri) -> Unit) {
@@ -579,22 +598,7 @@ fun ResultScreen(start: Panel? = null) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             SoftButton(video?.let { tr("מכין… {0}%", (it * 100).toInt()) } ?: tr("סרטון לרשתות"),
                                 Modifier.weight(1f), Icons.Rounded.Movie, enabled = video == null) {
-                                video = 0f
-                                scope.launch {
-                                    runCatching {
-                                        withContext(Dispatchers.Default) {
-                                            File(ctx.cacheDir, "export/Sculpzy.mp4").also {
-                                                it.parentFile?.mkdirs()
-                                                TurntableVideo.render(ctx, mesh, it) { p -> video = p }
-                                            }
-                                        }
-                                    }.onSuccess { Actions.shareVideo(ctx, it) }
-                                        .onFailure {
-                                            CrashLog.error("turntable video", it)
-                                            Actions.toast(ctx, tr("יצירת הסרטון נכשלה: {0}", it.message))
-                                        }
-                                    video = null
-                                }
+                                if (project.hasPhoto(ctx)) tool3d = "video" else makeVideo(false)
                             }
                             SoftButton(tr("צפייה ב־AR"), Modifier.weight(1f), Icons.AutoMirrored.Rounded.OpenInNew, enabled = !busy) {
                                 export(ExportFormat.GLB) { Actions.openExternal(ctx, it) }
@@ -688,6 +692,7 @@ fun ResultScreen(start: Panel? = null) {
             out.onFailure { CrashLog.error("style", it); Actions.toast(ctx, tr("הפעולה נכשלה: {0}", it.message)) }
         }
     }
+    if (tool3d == "video") VideoDialog({ tool3d = "" }) { makeVideo(it) }
     if (tool3d == "parts") PartsDialog(print?.report, { tool3d = "" }) { n, axis -> Creations.partsOf(AppState.mesh ?: mesh, n, axis, baseCut) }
     needModel?.let { g ->
         val advice = remember { DeviceTier.advice(ctx) }

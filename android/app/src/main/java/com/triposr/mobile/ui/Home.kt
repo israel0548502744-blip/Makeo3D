@@ -302,7 +302,7 @@ private fun BlockTitle(title: String, more: String? = null, onMore: () -> Unit =
 private fun JobCard() {
     val job = AppState.job ?: return
     val running = AppState.isRunning
-    if (!running && !(job.done && AppState.mesh != null)) return
+    if (!running && !(job.done)) return
     Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp))
         .pressable { if (running) AppState.navigate(Screen.Processing) else AppState.showResult() }.padding(12.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -317,7 +317,8 @@ private fun JobCard() {
                 Icon(if (running) Icons.Rounded.ViewInAr else Icons.Rounded.CheckCircle, null,
                     tint = if (running) C.Violet else C.Green, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(if (running) tr("יוצר מודל…") else tr("המודל מוכן!"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(if (running) { val all = job.number + com.triposr.mobile.PhotoQueue.items.size; if (all > 1) tr("יוצר מודל {0} מתוך {1}", job.number, all) else tr("יוצר מודל…") }
+                    else if (job.total > 1) tr("{0} מודלים מוכנים!", job.total - job.failed) else tr("המודל מוכן!"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
             if (running) GlowBar(job.overall, Modifier.fillMaxWidth())
             Text(if (running) job.status else tr("לחץ לצפייה"), color = C.Sub, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

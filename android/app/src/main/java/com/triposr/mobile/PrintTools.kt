@@ -206,6 +206,50 @@ object PrintTools {
         return Heightfield.toViewer(pos, col, tri)
     }
 
+    // ---------------------------------------------------------------- many small products on one bed
+
+    /** A common printer bed, with room for the edges. */
+    const val BED_MM = 200f
+
+    /**
+     * [items] (flat products in viewer space) laid out in reading order on as many beds as they
+     * need, [gap] mm apart, so the slicer sees each as an object of its own.
+     */
+    fun beds(items: List<Mesh>, gap: Float = 6f, maxTriangles: Int = 1_500_000): List<Mesh> {
+        class Bed { val pos = ArrayList<FloatArray>(); val col = ArrayList<FloatArray>(); val tri = ArrayList<IntArray>(); var n = 0; var count = 0 }
+        val beds = arrayListOf(Bed())
+        var x = 0f; var y = 0f; var row = 0f
+        for (m in items) {
+            val v = Box(m.positions)
+            val k = (m.sizeMm ?: Printability.TARGET_MM) / max(v.size(0), max(v.size(1), v.size(2)))
+            val w = v.size(0) * k; val d = v.size(2) * k
+            if (x > 0f && x + w > BED_MM) { x = 0f; y += row + gap; row = 0f }
+            if (beds.last().n > 0 && (y + d > BED_MM || beds.last().count + m.triangleCount > maxTriangles)) { beds += Bed(); x = 0f; y = 0f; row = 0f }
+            val bed = beds.last()
+            // Viewer space back to millimetres, Z up; the far side of the bed comes first.
+            val q = FloatArray(m.positions.size)
+            for (i in 0 until m.vertexCount) {
+                q[i * 3] = (m.positions[i * 3] - v.lo[0]) * k + x
+                q[i * 3 + 1] = -(m.positions[i * 3 + 2] - v.lo[2]) * k - y
+                q[i * 3 + 2] = (m.positions[i * 3 + 1] - v.lo[1]) * k
+            }
+            bed.pos += q; bed.col += m.colors
+            val first = bed.n
+            bed.tri += IntArray(m.indices.size) { m.indices[it] + first }
+            bed.n += m.vertexCount; bed.count += m.triangleCount
+            x += w + gap; row = max(row, d)
+        }
+        return beds.filter { it.n > 0 }.map { b ->
+            val pos = FloatArray(b.n * 3); val col = FloatArray(b.n * 3); val tri = IntArray(b.count * 3)
+            var p = 0; var t = 0
+            for (i in b.pos.indices) {
+                b.pos[i].copyInto(pos, p); b.col[i].copyInto(col, p); p += b.pos[i].size
+                b.tri[i].copyInto(tri, t); t += b.tri[i].size
+            }
+            Heightfield.toViewer(pos, col, tri)
+        }
+    }
+
     // ---------------------------------------------------------------- where the pins go
 
     /** The outline of the mesh at height [z]: segments x1, y1, x2, y2, solid on their left. */

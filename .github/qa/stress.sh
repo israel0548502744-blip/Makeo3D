@@ -46,6 +46,20 @@ restart() { # [extra am args]
   adb shell am start -n $ACT "$@"
 }
 
+note "=== Videos for sharing ==="
+adb shell am start -n $ACT --ez qa_video true
+wait_log "QA videos done" 400 || note "the videos did not finish"
+adb logcat -d -s TripoSR:I | grep "QA video" | tee -a "$OUT/summary.txt"
+for v in before_after turn; do
+  adb pull "/sdcard/Android/data/$PKG/files/$v.mp4" "$OUT/$v.mp4" >/dev/null 2>&1 || { note "FAIL: no $v.mp4"; fails=$((fails+1)); }
+done
+check_crash videos
+if [ "${STAGES:-all}" = videos ]; then
+  if [ $fails -eq 0 ]; then note "RESULT: PASS (videos only)"; else note "RESULT: FAIL"; fi
+  exit 0
+fi
+restart
+
 note "=== Seed 12 projects (32k to 520k triangles) ==="
 adb shell am start -n $ACT --ei qa_seed 12
 wait_log "QA seed done" 600 || note "seed did not finish in 10 min"

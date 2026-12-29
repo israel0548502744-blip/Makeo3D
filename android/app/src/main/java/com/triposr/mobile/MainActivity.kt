@@ -94,14 +94,24 @@ class MainActivity : ComponentActivity() {
                 Settings.acceptTerms(this); com.triposr.mobile.ui.Tour.finish(this, stay = true)
                 StressTest.seed(it)
             }
+            if (intent.getBooleanExtra("qa_video", false)) StressTest.videos()
             intent.getIntExtra("qa_stress", 0).takeIf { it > 0 }?.let { StressTest.start(it) { r -> CrashLog.log("QA stress result: ${r}") } }
         }
         when (intent?.action) {
             Intent.ACTION_SEND -> {
                 @Suppress("DEPRECATION")
                 intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { uri ->
-                    Actions.loadBitmap(this, uri)?.let { AppState.setImage(it, Actions.sourceInfo(this, uri)); AppState.navigate(Screen.Create) }
+                    Actions.loadBitmap(this, uri)?.let {
+                        val busy = AppState.isRunning
+                        AppState.offer(it, Actions.sourceInfo(this, uri))
+                        if (busy) Actions.toast(this, tr("התמונה נוספה לתור")) else AppState.navigate(Screen.Create)
+                    }
                 }
+            }
+            Intent.ACTION_SEND_MULTIPLE -> {
+                @Suppress("DEPRECATION")
+                val uris = intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+                if (uris.isNotEmpty()) { addPhotos(uris); AppState.navigate(if (AppState.isRunning) Screen.Processing else Screen.Create) }
             }
             CreateWidget.ACTION_CREATE -> { AppState.startNew(); pendingPick = AppState.input == null }
             CreateWidget.ACTION_PROJECTS -> AppState.navigateRoot(Screen.Projects)
@@ -109,14 +119,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Several photos: they wait in line and become models one after the other. */
+    private fun addPhotos(uris: List<Uri>) {
+        if (uris.size > PhotoQueue.MAX) Actions.toast(this, tr("עד {0} תמונות בפעם אחת", PhotoQueue.MAX))
+        AppState.addPhotos(uris.map { u -> { Actions.loadBitmap(applicationContext, u) } }) { bad ->
+            Actions.toast(this, tr("{0} תמונות לא נפתחו", bad))
+        }
+    }
+
     @androidx.compose.runtime.Composable
     private fun App() {
         val ctx = LocalContext.current
         val onImage: (Uri?) -> Unit = { uri ->
-            if (uri != null) Actions.loadBitmap(ctx, uri)?.let { AppState.setImage(it, Actions.sourceInfo(ctx, uri)) }
+            if (uri != null) Actions.loadBitmap(ctx, uri)?.let { if (AppState.isRunning) Actions.toast(ctx, tr("התמונה נוספה לתור")); AppState.offer(it, Actions.sourceInfo(ctx, uri)) }
                 ?: Actions.toast(ctx, tr("לא הצלחתי לפתוח את התמונה"))
         }
         val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia(), onImage)
+        val several = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(PhotoQueue.MAX)) { if (it.isNotEmpty()) addPhotos(it) }
         val files = rememberLauncherForActivityResult(ActivityResultContracts.GetContent(), onImage)
         val cameraUri = remember { Actions.cameraUri(ctx) }
         val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -163,6 +182,7 @@ class MainActivity : ComponentActivity() {
                         Screen.Home -> HomeScreen()
                         Screen.Create -> CreateScreen(
                             onGallery = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onSeveral = { several.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             onCamera = { camera.launch(cameraUri) },
                             onFiles = { files.launch("image/*") },
                         )

@@ -22,7 +22,8 @@ import java.nio.ByteOrder
 /**
  * A short vertical video of the model turning once, with a "Made with Sculpzy" mark, for
  * sharing on TikTok, Instagram or WhatsApp. Drawn with the viewer's own renderer into the
- * encoder's input surface (no pixel copies), H.264 in MP4.
+ * encoder's input surface (no pixel copies), H.264 in MP4. With the photo it was made from, the
+ * video opens on the photo and a line passes over it, leaving the model in its place.
  */
 object TurntableVideo {
     private const val W = 720
@@ -30,7 +31,7 @@ object TurntableVideo {
     private const val FPS = 30
     private const val SECONDS = 6
 
-    fun render(ctx: Context, mesh: Mesh, out: File, progress: (Float) -> Unit) {
+    fun render(ctx: Context, mesh: Mesh, out: File, photo: Bitmap? = null, progress: (Float) -> Unit) {
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, W, H).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, 6_000_000)
@@ -79,12 +80,33 @@ object TurntableVideo {
             r.onSurfaceCreated(null, null)
             r.upload(mesh)
             r.onSurfaceChanged(null, W, H)
-            r.distance = 2.9f; r.pitch = 12f
-            val mark = Watermark(ctx)
-            val frames = FPS * SECONDS
+            r.distance = 2.9f; r.pitch = if (photo == null) 12f else 6f
+            val mark = Layer(mark(ctx), 0, H - 160)
+            val before = photo?.let { Layer(opening(it), 0, 0) }
+            val beforeLabel = photo?.let { Layer(label(ctx, tr("לפני")), (W - 220) / 2, 70) }
+            val afterLabel = photo?.let { Layer(label(ctx, tr("אחרי")), (W - 220) / 2, 70) }
+            val hold = if (photo == null) 0 else (FPS * PHOTO_SECONDS).toInt()
+            val wipe = if (photo == null) 0 else (FPS * WIPE_SECONDS).toInt()
+            val frames = hold + wipe + FPS * SECONDS
             for (f in 0 until frames) {
-                r.yaw = 30f + 360f * f / frames
+                val turn = ((f - hold - wipe) / (FPS * SECONDS).toFloat()).coerceAtLeast(0f)
+                // From the photo the turn starts slowly, facing the way the photo does.
+                r.yaw = if (photo == null) 30f + 360f * turn else 360f * (0.4f * turn + 0.6f * turn * turn * (3 - 2 * turn))
                 r.onDrawFrame(null)
+                if (afterLabel != null && f < hold + wipe + FPS * 2) afterLabel.draw()
+                if (before != null && f < hold + wipe) {
+                    // The photo covers what the line has not passed yet.
+                    val x = if (f < hold) 0 else (W * (f - hold + 1f) / wipe).toInt()
+                    GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
+                    GLES30.glScissor(x, 0, (W - x).coerceAtLeast(0), H)
+                    before.draw(); beforeLabel!!.draw()
+                    if (x > 0) {
+                        GLES30.glScissor((x - 3).coerceAtLeast(0), 0, 6, H)
+                        GLES30.glClearColor(1f, 1f, 1f, 1f); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+                        GLES30.glClearColor(0.071f, 0.066f, 0.106f, 1f)
+                    }
+                    GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+                }
                 mark.draw()
                 EGLExt.eglPresentationTimeANDROID(display, surface, f * 1_000_000_000L / FPS)
                 EGL14.eglSwapBuffers(display, surface)
@@ -102,29 +124,60 @@ object TurntableVideo {
         }
     }
 
-    /** The "Made with Sculpzy" mark at the bottom, drawn as a textured quad over each frame. */
-    private class Watermark(ctx: Context) {
+    /** Where the model starts to replace the photo, and how long that takes. */
+    private const val PHOTO_SECONDS = 1.5f
+    private const val WIPE_SECONDS = 0.9f
+
+    /** The photo for the opening: whole, on a soft dark copy of itself that fills the frame. */
+    internal fun opening(photo: Bitmap, w: Int = W, h: Int = H): Bitmap {
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
+        fun fit(b: Bitmap, s: Float) = android.graphics.RectF((w - b.width * s) / 2, (h - b.height * s) / 2, (w + b.width * s) / 2, (h + b.height * s) / 2)
+        // Shrunk to a few pixels and stretched back: a cheap blur.
+        var soft = photo
+        while (soft.width > 24 && soft.height > 24) soft = Bitmap.createScaledBitmap(soft, soft.width / 2, soft.height / 2, true)
+        c.drawBitmap(soft, null, fit(soft, maxOf(w / soft.width.toFloat(), h / soft.height.toFloat())), smooth)
+        c.drawColor(Color.argb(150, 10, 8, 20))
+        c.drawBitmap(photo, null, fit(photo, minOf(w * 0.92f / photo.width, h * 0.72f / photo.height)), smooth)
+        return out
+    }
+
+    private fun font(ctx: Context) = runCatching { Typeface.createFromAsset(ctx.assets, "fonts/Rubik-Bold.ttf") }.getOrDefault(Typeface.DEFAULT_BOLD)
+
+    /** "Before" or "after", as a small label at the top. */
+    private fun label(ctx: Context, text: String): Bitmap = Bitmap.createBitmap(220, 84, Bitmap.Config.ARGB_8888).also {
+        val c = Canvas(it)
+        c.drawRoundRect(0f, 0f, 220f, 84f, 42f, 42f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(255, 40, 34, 66) })
+        c.drawText(text, 110f, 56f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 42f; typeface = font(ctx); textAlign = Paint.Align.CENTER })
+    }
+
+    /** The "Made with Sculpzy" mark at the bottom. */
+    private fun mark(ctx: Context): Bitmap = Bitmap.createBitmap(W, 160, Bitmap.Config.ARGB_8888).also {
+        val c = Canvas(it)
+        val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 52f; typeface = font(ctx); textAlign = Paint.Align.CENTER }
+        val small = Paint(big).apply { textSize = 30f; color = Color.argb(200, 220, 210, 255) }
+        c.drawText("Sculpzy", W / 2f, 70f, big)
+        c.drawText(tr("מתמונה אחת למודל תלת־ממד, ישירות בטלפון"), W / 2f, 120f, small)
+    }
+
+    /** A picture laid over the frame at ([left], [top]) in pixels from the top left corner. */
+    private class Layer(bmp: Bitmap, left: Int, top: Int) {
         private val program: Int
         private val tex = IntArray(1)
         private val quad: java.nio.FloatBuffer
 
         init {
-            val bmp = Bitmap.createBitmap(W, 160, Bitmap.Config.ARGB_8888)
-            val c = Canvas(bmp)
-            val font = runCatching { Typeface.createFromAsset(ctx.assets, "fonts/Rubik-Bold.ttf") }.getOrDefault(Typeface.DEFAULT_BOLD)
-            val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 52f; typeface = font; textAlign = Paint.Align.CENTER }
-            val small = Paint(big).apply { textSize = 30f; color = Color.argb(200, 220, 210, 255) }
-            c.drawText("Sculpzy", W / 2f, 70f, big)
-            c.drawText(tr("מתמונה אחת למודל תלת־ממד, ישירות בטלפון"), W / 2f, 120f, small)
             GLES30.glGenTextures(1, tex, 0)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex[0])
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
             GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bmp, 0)
+            // x, y, u, v (the bitmap's first row is its top).
+            val x0 = -1f + 2f * left / W; val x1 = x0 + 2f * bmp.width / W
+            val y1 = 1f - 2f * top / H; val y0 = y1 - 2f * bmp.height / H
+            val v = floatArrayOf(x0, y0, 0f, 1f, x1, y0, 1f, 1f, x0, y1, 0f, 0f, x1, y1, 1f, 0f)
             bmp.recycle()
-            // Bottom strip of the frame: x, y, u, v (the bitmap's first row is its top).
-            val y0 = -1f; val y1 = -1f + 2f * 160 / H
-            val v = floatArrayOf(-1f, y0, 0f, 1f, 1f, y0, 1f, 1f, -1f, y1, 0f, 0f, 1f, y1, 1f, 0f)
             quad = ByteBuffer.allocateDirect(v.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(v).also { it.position(0) }
             program = link(
                 "#version 300 es\nlayout(location=0) in vec2 aPos; layout(location=1) in vec2 aUv; out vec2 vUv;\n" +

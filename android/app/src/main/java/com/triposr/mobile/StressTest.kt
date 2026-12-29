@@ -96,6 +96,20 @@ object StressTest {
     }
 
     /** Test builds only (CI): saves [count] sculpted shapes, from light to very dense like TripoSG's. */
+    /** Both kinds of the video for sharing, left where adb can fetch them. */
+    fun videos() {
+        AppState.scope.launch {
+            for (photo in listOf(true, false)) runCatching {
+                val (m, icon) = Sculpt.shape(Sculpt.Shape.entries.first(), 60f, 7)
+                val f = java.io.File(AppState.app.getExternalFilesDir(null), if (photo) "before_after.mp4" else "turn.mp4")
+                val t0 = System.currentTimeMillis()
+                TurntableVideo.render(AppState.app, m, f, if (photo) icon else null) { }
+                CrashLog.log("QA video ${f.name}: ${f.length()} bytes in ${System.currentTimeMillis() - t0} ms")
+            }.onFailure { CrashLog.error("QA video", it) }
+            CrashLog.log("QA videos done")
+        }
+    }
+
     fun seed(count: Int) {
         AppState.scope.launch {
             CrashLog.log("QA seed: making ${count} projects")
