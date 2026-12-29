@@ -37,6 +37,8 @@ sealed interface Screen {
     data object More : Screen
     /** Drawing and sculpting from a plain shape. */
     data object Sculpt : Screen
+    /** The same photo made by both models, side by side. */
+    data object Compare : Screen
 }
 
 data class JobState(
@@ -101,7 +103,12 @@ data class Project(
     val params: String = "",
     /** Liked by the user: listed under its own tab and never cleared away. */
     val favorite: Boolean = false,
+    /** The first project made from the same photo, when this one was made again from it; empty = this is the first. */
+    val origin: String = "",
 ) {
+    /** The same for every project made from one photo. */
+    val photo: String get() = origin.ifEmpty { id }
+
     /** Gallery tab: "sr", "sg" or "craft". */
     val group: String get() = when {
         kind == Generator.TRIPOSG.name || (kind.isEmpty() && Stage.DENOISE.name in timings) -> "sg"
@@ -248,6 +255,8 @@ object AppState {
 
     fun setImage(bmp: Bitmap, info: SourceInfo = SourceInfo()) {
         input = bmp
+        origin = ""
+        compareAfter = null
         framed = null
         preview = null
         sourceInfo = info
@@ -334,11 +343,11 @@ object AppState {
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 
-    fun start(choice: Backend?, quality: Quality, removeBackground: Boolean, smooth: Boolean) {
+    fun start(choice: Backend?, quality: Quality, removeBackground: Boolean, smooth: Boolean,
+              generator: Generator = Settings.generator(app)) {
         val image = input ?: return
         if (runningJob?.isActive == true) return
         cancelRequested = false
-        val generator = Settings.generator(app)
         job = JobState(backend = if (generator == Generator.TRIPOSG) Backend.NPU else choice ?: Capabilities.best(app),
             status = tr("מתחיל..."), plan = generator.stages, model = generator.label)
         navigate(Screen.Processing)
@@ -416,7 +425,7 @@ object AppState {
     private suspend fun finish(m: Mesh, thumb: Bitmap, backend: String, quality: String, timings: Map<String, Double>, seconds: Double,
                                source: Bitmap, kind: String) {
         val p = saveProject(m, thumb, backend, quality, (System.currentTimeMillis() - job!!.startedAt) / 1000.0, timings,
-            source = source, kind = kind)
+            source = source, kind = kind, origin = origin)
         CrashLog.log(("Job done in %.1fs (pipeline %.1fs): geometry %.2fs, texture %s, ${m.triangleCount} triangles, " +
             "texture ${m.texture?.size ?: 0}px").format(p.seconds, seconds, p.geometrySeconds,
             p.textureSeconds?.let { "%.2fs".format(it) } ?: "off"))
@@ -466,6 +475,7 @@ object AppState {
                 if (bmp == null) { notice = tr("התמונה המקורית של המודל הזה לא נשמרה"); return@withContext }
                 if (job?.done == true) job = null
                 setImage(bmp)
+                origin = p.photo
                 navigate(Screen.Create)
             }
         }
@@ -487,6 +497,56 @@ object AppState {
         navigateRoot(Screen.Projects)
         navigate(Screen.Result)
         if (job?.done == true) job = null
+        // Made to be compared: straight to the comparison; back from there is the new model.
+        val first = compareAfter?.let { id -> projects.firstOrNull { it.id == id } }
+        val fresh = project
+        compareAfter = null
+        if (first != null && fresh != null) compare(first, fresh)
+    }
+
+    /** The photo in work was already used by this project (see [Project.origin]). */
+    private var origin = ""
+    /** When the running job ends, its model is shown next to this project's. */
+    private var compareAfter: String? = null
+    /** The two projects on the compare screen, the main model first. */
+    var compared by mutableStateOf<List<Project>>(emptyList())
+
+    private fun compare(a: Project, b: Project) {
+        compared = listOf(a, b).sortedBy { it.group != "sg" }
+        navigate(Screen.Compare)
+    }
+
+    private fun other(p: Project) = if (p.group == "sg") Generator.TRIPOSR else Generator.TRIPOSG
+
+    /** The newest model the other generator made from [p]'s photo. */
+    fun twin(p: Project): Project? = projects.firstOrNull { it.id != p.id && it.photo == p.photo && it.group != p.group && it.group != "craft" }
+
+    /**
+     * Shows [p] next to what the other model makes of the same photo, making it first if needed.
+     * Returns the model that has to be downloaded for that, or null when all is well.
+     */
+    fun compareWithOther(p: Project): Generator? {
+        twin(p)?.let { compare(p, it); return null }
+        if (isRunning) { navigate(Screen.Processing); return null }
+        val g = other(p)
+        if (!g.ready(app)) return g
+        scope.launch {
+            val bmp = withContext(Dispatchers.IO) { p.source(app) }
+            withContext(Dispatchers.Main) {
+                if (bmp == null) { notice = tr("התמונה המקורית של המודל הזה לא נשמרה"); return@withContext }
+                previewJob?.cancel(); previewBusy = false
+                input = bmp; preview = null; framed = null; tapPoints = emptyList(); sourceInfo = SourceInfo()
+                origin = p.photo; compareAfter = p.id
+                start(Settings.backendChoice(app), Settings.quality(app), Settings.removeBackground(app), Settings.smooth(app), g)
+            }
+        }
+        return null
+    }
+
+    /** Leaves the comparison with [p] (already loaded as [m]) open as the current model. */
+    fun chooseCompared(p: Project, m: Mesh) {
+        if (project?.id != p.id) { originalMesh = m; mesh = m; project = p }
+        back()
     }
 
     /** Closes the model sessions, e.g. before the model files are deleted. */
@@ -506,10 +566,10 @@ object AppState {
 
     fun saveProject(mesh: Mesh, thumb: Bitmap, backend: String, quality: String, seconds: Double,
                     timings: Map<String, Double>, name: String = tr("מודל {0}", projects.size + 1),
-                    source: Bitmap? = null, kind: String = "", params: String = ""): Project {
+                    source: Bitmap? = null, kind: String = "", params: String = "", origin: String = ""): Project {
         val id = System.currentTimeMillis().toString()
         val p = Project(id, name, System.currentTimeMillis(), backend, quality,
-            seconds, mesh.vertexCount, mesh.triangleCount, timings, kind, params)
+            seconds, mesh.vertexCount, mesh.triangleCount, timings, kind, params, origin = origin)
         val dir = p.dir(app).apply { mkdirs() }
         source?.let { src ->
             val s = minOf(1f, 1536f / maxOf(src.width, src.height))
@@ -532,7 +592,7 @@ object AppState {
             put("name", p.name); put("created", p.created); put("backend", p.backend)
             put("quality", p.quality); put("seconds", p.seconds)
             put("vertices", p.vertices); put("triangles", p.triangles)
-            put("timings", JSONObject(p.timings)); put("kind", p.kind); put("params", p.params); put("favorite", p.favorite)
+            put("timings", JSONObject(p.timings)); put("kind", p.kind); put("params", p.params); put("favorite", p.favorite); put("origin", p.origin)
         }.toString())
     }
 
@@ -545,7 +605,7 @@ object AppState {
                 val timings = t?.keys()?.asSequence()?.associateWith { t.getDouble(it) } ?: emptyMap()
                 Project(dir.name, j.getString("name"), j.getLong("created"), j.optString("backend"),
                     j.optString("quality"), j.optDouble("seconds"), j.optInt("vertices"), j.optInt("triangles"), timings,
-                    j.optString("kind"), j.optString("params"), j.optBoolean("favorite"))
+                    j.optString("kind"), j.optString("params"), j.optBoolean("favorite"), j.optString("origin"))
             }.getOrNull()
         }?.sortedByDescending { it.created } ?: emptyList()
         synchronized(projects) { projects.clear(); projects.addAll(list) }
@@ -634,6 +694,13 @@ object AppState {
         project = n
         originalMesh = m
         scope.launch { drawRender(n, m) }
+    }
+
+    /** The printed size (longest side) of the open model, kept with the project. */
+    fun setPrintSize(mm: Float) {
+        val p = project ?: return
+        mesh?.sizeMm = mm; originalMesh?.sizeMm = mm
+        scope.launch(Dispatchers.IO) { runCatching { File(p.dir(app), "size_mm.txt").writeText(mm.toString()) } }
     }
 
     /** Bumped when a project card's picture of the model is (re)drawn. */

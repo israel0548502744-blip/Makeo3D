@@ -6,4 +6,4 @@ gradle.beforeSettings { s ->
     swap(s.pluginManagement.repositories)
     s.dependencyResolutionManagement { swap(repositories) }
 }
-gradle.allprojects { p -> p.tasks.withType(Test).configureEach { systemProperty("robolectric.dependency.repo.url", mirror) } }
+gradle.allprojects { p -> p.tasks.withType(Test).configureEach { maxParallelForks = 3; systemProperty("robolectric.dependency.repo.url", mirror) } }

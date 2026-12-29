@@ -421,7 +421,7 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
                 }
                 if (AppState.tapPoints.isNotEmpty()) SoftButton(tr("נקה"), Modifier.weight(0.5f)) { AppState.clearTaps() }
             }
-            preview?.issues?.forEach { IssueCard(it) }
+            if (preview != null && !AppState.previewBusy) PhotoCard(preview.issues)
 
             if (image == null) Row(Modifier.fillMaxWidth().pressable { PhotoTips.show = true }.padding(horizontal = 6.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -516,17 +516,33 @@ private fun AdvancedOptions(smoothOn: Boolean, generator: Generator, steps: Int,
     }
 }
 
-/** A non-blocking warning about the chosen image. */
+/** How good the photo is, and what would make it better. Never blocks. */
 @Composable
-fun IssueCard(issue: ImageIssue) {
-    // Stands out: a problem with the photo is the main reason a model comes out poor.
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.Amber.copy(alpha = 0.14f))
-        .border(1.dp, C.Amber.copy(alpha = 0.6f), RoundedCornerShape(18.dp)).padding(14.dp), verticalAlignment = Alignment.Top) {
-        Icon(Icons.Rounded.Warning, null, tint = C.Amber, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(issue.title, color = C.Amber, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Text(issue.detail, color = C.Sub, fontSize = 12.sp)
+fun PhotoCard(issues: List<ImageIssue>) {
+    val level = com.triposr.mobile.ImageCheck.level(issues)
+    val tint = when (level) {
+        com.triposr.mobile.PhotoLevel.GOOD -> C.Green
+        com.triposr.mobile.PhotoLevel.FAIR -> C.Amber
+        com.triposr.mobile.PhotoLevel.POOR -> C.Red
+    }
+    if (issues.isEmpty()) {
+        Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Rounded.CheckCircle, null, tint = tint, modifier = Modifier.size(18.dp))
+            Text(tr("תמונה טובה: חדה, מוארת והאובייקט ברור"), color = C.Sub, fontSize = 14.sp)
+        }
+        return
+    }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(tint.copy(alpha = 0.12f)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Rounded.Warning, null, tint = tint, modifier = Modifier.size(20.dp))
+            Text(if (level == com.triposr.mobile.PhotoLevel.POOR) tr("כדאי לבחור תמונה אחרת") else tr("אפשר ליצור, אבל כדאי לשפר"),
+                color = C.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Text(tr("טיפים"), color = C.Violet, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.pressable { PhotoTips.show = true }.padding(4.dp))
+        }
+        for (i in issues) Column {
+            Text(i.title, color = C.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(i.detail, color = C.Sub, fontSize = 13.sp, lineHeight = 18.sp)
         }
     }
 }

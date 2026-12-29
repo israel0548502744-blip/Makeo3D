@@ -168,6 +168,7 @@ class MainActivity : ComponentActivity() {
                         )
                         Screen.Processing -> ProcessingScreen()
                         Screen.Result -> ResultScreen()
+                        Screen.Compare -> com.triposr.mobile.ui.CompareScreen()
                         Screen.Projects -> ProjectsScreen()
                         Screen.Diagnostics -> DiagnosticsScreen()
                         Screen.Extra -> com.triposr.mobile.ui.ExtraScreen()

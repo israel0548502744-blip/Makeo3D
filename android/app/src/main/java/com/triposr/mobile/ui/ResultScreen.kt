@@ -1,6 +1,7 @@
 package com.triposr.mobile.ui
 
 import com.triposr.mobile.TurntableVideo
+import com.triposr.mobile.DeviceTier
 import java.io.File
 import com.triposr.mobile.tr
 import androidx.compose.foundation.background
@@ -20,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Compare
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Warning
@@ -135,6 +137,8 @@ fun ResultScreen(start: Panel? = null) {
     var thinPreview by remember { mutableStateOf<Mesh?>(null) }
     var showThin by remember { mutableStateOf(false) }
     var baseCut by remember { mutableFloatStateOf(0f) }
+    var sizeMm by remember(project.id) { mutableFloatStateOf(mesh.sizeMm ?: Printability.TARGET_MM) }
+    var needModel by remember { mutableStateOf<com.triposr.mobile.Generator?>(null) }
     var panel by remember { mutableStateOf(start) }
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -183,7 +187,7 @@ fun ResultScreen(start: Panel? = null) {
         showThin = false; rotate = false; wire = false; big = false
         view?.let { v -> v.setMesh(mesh); v.startEdit()?.let { clean = it; tool = first } }
     }
-    LaunchedEffect(mesh, baseCut) {
+    LaunchedEffect(mesh, baseCut, sizeMm) {
         print = null; thinPreview = null
         Printability.baseCutMm = baseCut
         runCatching {
@@ -446,6 +450,14 @@ fun ResultScreen(start: Panel? = null) {
                             RowDivider()
                             NavRow(Icons.Rounded.Autorenew, tr("יצירה מחדש"), tr("מאותה תמונה, עם מודל או הגדרות אחרות"), tint = C.Blue) { AppState.recreate(project) }
                         }
+                        if (project.group != "craft" && (AppState.twin(project) != null || ModelInfo.possible(ctx, DeviceTier.advice(ctx)).size > 1)) {
+                            RowDivider()
+                            NavRow(Icons.Rounded.Compare, tr("השוואה בין המודלים"),
+                                if (AppState.twin(project) != null) tr("הראשי והמהיר, מאותה תמונה") else tr("יוצר את אותה תמונה גם במודל השני"), tint = C.Teal) {
+                                if (edited) Actions.toast(ctx, tr("קודם שמור או בטל את השינויים"))
+                                else needModel = AppState.compareWithOther(project)
+                            }
+                        }
                         if (project.group != "craft" || project.kind == "SCULPT") {
                             RowDivider()
                             NavRow(Icons.Rounded.Science, Creations.busy ?: tr("תבנית יציקה משני חצאים"), tr("ליציקת נר, סבון או גבס"), tint = C.Orange) {
@@ -529,6 +541,9 @@ fun ResultScreen(start: Panel? = null) {
                     }
 
                     Panel.PRINT -> PrintSection(print, showThin, baseCut, onBaseCut = { baseCut = it },
+                        // Print products are designed to measure; their size is changed where they were made.
+                        sizeMm = sizeMm.takeIf { project.group != "craft" || project.kind == "SCULPT" },
+                        onSize = { AppState.setPrintSize(it); sizeMm = it },
                         onShowThin = { on ->
                             showThin = on
                             val pm = print
@@ -569,6 +584,10 @@ fun ResultScreen(start: Panel? = null) {
     }
 
     Leaving(asking, { asking = null }, discard = { asking = null; discard(); AppState.back() }, save = { asking = null; save { AppState.back() } })
+    needModel?.let { g ->
+        val advice = remember { DeviceTier.advice(ctx) }
+        ModelNeededDialog(g, listOf(g), advice) { needModel = null }
+    }
     if (deleting) DeleteDialog(project) { deleting = false }
     if (renaming) RenameDialog(project, onDone = { renaming = false })
 }
@@ -615,9 +634,15 @@ private fun ViewToggle(icon: ImageVector, label: String, on: Boolean, modifier: 
 @Composable
 internal fun PrintSection(print: PrintModel?, showThin: Boolean, baseCut: Float = 0f,
                          onBaseCut: (Float) -> Unit = {}, onShowThin: (Boolean) -> Unit,
-                         format: ExportFormat = ExportFormat.THREE_MF, onFormat: (ExportFormat) -> Unit = {}) {
+                         format: ExportFormat = ExportFormat.THREE_MF, onFormat: (ExportFormat) -> Unit = {},
+                         sizeMm: Float? = null, onSize: (Float) -> Unit = {}) {
+    val ctx = LocalContext.current
+    var sizeDraft by remember(sizeMm) { mutableFloatStateOf(sizeMm ?: 0f) }
+    var perKg by remember { mutableFloatStateOf(com.triposr.mobile.PrintCost.perKg(ctx)) }
     var cutDraft by remember(baseCut) { mutableFloatStateOf(if (baseCut > 0f) baseCut else 3f) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (sizeMm != null) ValueSlider(tr("גודל בהדפסה: {0} ס״מ", "%.1f".format(sizeDraft / 10)), sizeDraft,
+            { sizeDraft = (it / 5).roundToInt() * 5f }, 20f..300f) { if (sizeDraft != sizeMm) onSize(sizeDraft) }
         if (print == null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(16.dp), color = C.Violet, strokeWidth = 2.dp)
@@ -628,6 +653,12 @@ internal fun PrintSection(print: PrintModel?, showThin: Boolean, baseCut: Float 
         }
         val r = print.report
         fun mm(x: Float) = "%.0f".format(x)
+        val cost = com.triposr.mobile.PrintCost.of(r)
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.veil(0x0E)).padding(vertical = 12.dp)) {
+            Fact(tr("{0} גרם", cost.grams.roundToInt().coerceAtLeast(1)), tr("חומר"), Modifier.weight(1f))
+            Fact(com.triposr.mobile.PrintCost.time(cost.minutes), tr("זמן"), Modifier.weight(1f))
+            Fact(com.triposr.mobile.PrintCost.currency + "%.1f".format(cost.price(perKg)), tr("עלות"), Modifier.weight(1f))
+        }
         PrintRow(true, tr("גודל: {0} × {1} × {2} מ״מ", mm(r.sizeMm[0]), mm(r.sizeMm[1]), mm(r.sizeMm[2])),
             tr("הצלע הארוכה {0} מ״מ · נפח %.1f סמ״ק", mm(r.sizeMm.max())).format(r.volumeCm3))
         PrintRow(r.watertight, if (r.watertight) tr("אטום ותקין להדפסה") else tr("המודל לא אטום לגמרי"),
@@ -652,7 +683,20 @@ internal fun PrintSection(print: PrintModel?, showThin: Boolean, baseCut: Float 
         }
         Text(tr("עומד על הבסיס, ציר Z למעלה, במילימטרים. 3MF נפתח ישירות ב-Bambu Studio, PrusaSlicer ו-Cura."),
             color = C.Sub, fontSize = 12.sp)
+        RowDivider()
+        Advanced(tr("איך חושב המחיר")) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ValueSlider(tr("מחיר לקילו חומר: {0}", com.triposr.mobile.PrintCost.currency + perKg.roundToInt()), perKg,
+                { perKg = (it / 5).roundToInt() * 5f }, com.triposr.mobile.PrintCost.range) { com.triposr.mobile.PrintCost.setPerKg(ctx, perKg) }
+            Text(tr("הערכה למדפסת ביתית: PLA, שכבות 0.2 מ״מ, מילוי 15%, בלי תמיכות. המספר המדויק מופיע בתוכנת ההדפסה."), color = C.Sub, fontSize = 12.sp)
+        } }
     }
+}
+
+/** A number and what it is, for a row of three. */
+@Composable
+private fun Fact(value: String, label: String, modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Text(value, color = C.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    Text(label, color = C.Sub, fontSize = 12.sp)
 }
 
 @Composable

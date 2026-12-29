@@ -26,6 +26,7 @@ class PrintReport(
     val thinShare: Float,             // share of sampled points thinner than [Printability.THIN_MM]
     val triangles: Int,
     val baseCutMm: Float = 0f,        // how much was cut off the bottom for a flat base
+    val areaCm2: Double = 0.0,        // outer surface, for the material estimate
 )
 
 /** A print-ready copy of a mesh: millimetres, Z up, standing on z = 0, centred on x/y. */
@@ -43,7 +44,7 @@ object Printability {
     /** Walls thinner than this are flagged (two 0.4 mm nozzle perimeters plus margin). */
     const val THIN_MM = 1.0f
 
-    private class Key(val mesh: Mesh, val baseCutMm: Float)
+    private class Key(val mesh: Mesh, val baseCutMm: Float, val sizeMm: Float?)
     @Volatile private var cache: Pair<Key, PrintModel>? = null
 
     /** Forgets the last check (and the model it holds) once its screen is gone. */
@@ -53,8 +54,8 @@ object Printability {
 
     /** [prepare] for the default size, remembered for the last mesh (the result screen and exports share it). */
     fun prepared(src: Mesh, cut: Float = baseCutMm): PrintModel {
-        cache?.let { (k, pm) -> if (k.mesh === src && k.baseCutMm == cut) return pm }
-        return prepare(src, targetMm = src.sizeMm ?: TARGET_MM, baseCutMm = cut).also { cache = Key(src, cut) to it }
+        cache?.let { (k, pm) -> if (k.mesh === src && k.baseCutMm == cut && k.sizeMm == src.sizeMm) return pm }
+        return prepare(src, targetMm = src.sizeMm ?: TARGET_MM, baseCutMm = cut).also { cache = Key(src, cut, src.sizeMm) to it }
     }
 
     fun prepare(src: Mesh, targetMm: Float = TARGET_MM, baseCutMm: Float = 0f): PrintModel {
@@ -129,7 +130,7 @@ object Printability {
 
         val report = PrintReport(size, degenerate, floaters, nmBefore, edges.nonManifold, filled.holes, edges.open,
             edges.open == 0 && edges.nonManifold == 0 && edges.misoriented == 0,
-            abs(signedVolume(out, tris)) / 1000.0, minWall, thin, tris.size / 3, cut)
+            abs(signedVolume(out, tris)) / 1000.0, minWall, thin, tris.size / 3, cut, surface(out, tris) / 100.0)
         return PrintModel(mesh, report, thickness)
     }
 
@@ -580,6 +581,19 @@ object Printability {
         for (t in 0 until tris.size / 3) if ((vol[find(tris[t * 3])] ?: 0.0) < 0) {
             val a = tris[t * 3 + 1]; tris[t * 3 + 1] = tris[t * 3 + 2]; tris[t * 3 + 2] = a
         }
+    }
+
+    /** Total surface, in the square of [p]'s unit. */
+    fun surface(p: FloatArray, tris: IntArray): Double {
+        var sum = 0.0
+        for (t in 0 until tris.size / 3) {
+            val a = tris[t * 3] * 3; val b = tris[t * 3 + 1] * 3; val c = tris[t * 3 + 2] * 3
+            val ux = (p[b] - p[a]).toDouble(); val uy = (p[b + 1] - p[a + 1]).toDouble(); val uz = (p[b + 2] - p[a + 2]).toDouble()
+            val vx = (p[c] - p[a]).toDouble(); val vy = (p[c + 1] - p[a + 1]).toDouble(); val vz = (p[c + 2] - p[a + 2]).toDouble()
+            val x = uy * vz - uz * vy; val y = uz * vx - ux * vz; val z = ux * vy - uy * vx
+            sum += sqrt(x * x + y * y + z * z) / 2
+        }
+        return sum
     }
 
     private fun signedVolume(p: FloatArray, tris: IntArray, t: Int): Double {

@@ -175,6 +175,22 @@ class ScreenshotTest {
         shot("06_result_unsaved") { ResultScreen() }
     }
 
+    /** The same photo by both models, and the edit panel that leads there. */
+    @Test fun compare() {
+        openModel()
+        val a = AppState.projects[0]
+        AppState.compared = listOf(a.copy(kind = "TRIPOSG", triangles = 412_000, seconds = 96.0), AppState.projects[1].copy(kind = "TRIPOSR"))
+        shot("36_both_models") { com.triposr.mobile.ui.CompareScreen() }
+    }
+
+    @Test fun photoGood() {
+        val img = sampleImage(1)
+        AppState.input = img
+        AppState.preview = Preview(img, true, img, emptyList())
+        shot("37_photo_good") { CreateScreen({}, {}, {}) }
+        AppState.preview = null
+    }
+
     @Test fun extras() = shot("13_extra") { com.triposr.mobile.ui.ExtraScreen() }
 
     @Test fun gallery() = shot("07_gallery", Screen.Projects) { ProjectsScreen() }

@@ -6,6 +6,7 @@ Package id is still `com.triposr.mobile`.
 ## Rules
 - **Before any upload to Google Play (user rule, 2026-12-25): replace the signing key with a new one kept only in GitHub secrets, and make this repo private. Do not upload before both are done.**
 - Start by reading `docs/HANDOFF.md` (current state, plan, lessons); update it after each milestone.
+- The user asked for continuous work (25.12.2026): take the next open item in `docs/WORKPLAN.md`.
 - Every build has an `apk-N` git tag (restore points); list milestone builds in HANDOFF section 7.
 - Answer the user in Hebrew.
 - Only commercially permissive licenses (MIT/Apache/BSD/OFL). No non-commercial code or weights.

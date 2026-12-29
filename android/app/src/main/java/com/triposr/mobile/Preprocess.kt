@@ -103,6 +103,32 @@ object Preprocess {
      * Inputs for [ImageCheck]: the cut-out's alpha at ≤ 256 px (only when there is a mask), and a
      * full-resolution centre crop of the original for the pixel-noise test.
      */
+    /** The object cut out of the original picture (its real pixels, not the frame made for the model). */
+    private fun closeup(src: Bitmap, alpha: IntArray?, w: Int, h: Int): ImageCheck.Closeup? {
+        var x1 = 0; var y1 = 0; var x2 = w - 1; var y2 = h - 1
+        if (alpha != null) {
+            x1 = w; y1 = h; x2 = -1; y2 = -1
+            for (y in 0 until h) for (x in 0 until w) if (alpha[y * w + x] > 127) {
+                if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y
+            }
+            if (x2 < 0) return null
+        }
+        val r = Rect(x1 * src.width / w, y1 * src.height / h, (x2 + 1) * src.width / w, (y2 + 1) * src.height / h)
+        if (r.width() < 2 || r.height() < 2) return null
+        val s = minOf(1f, 512f / maxOf(r.width(), r.height()))
+        val cw = (r.width() * s).toInt().coerceAtLeast(1); val ch = (r.height() * s).toInt().coerceAtLeast(1)
+        val part = Bitmap.createBitmap(src, r.left, r.top, r.width(), r.height())
+        val small = Bitmap.createScaledBitmap(part, cw, ch, true)
+        val px = IntArray(cw * ch).also { small.getPixels(it, 0, cw, 0, 0, cw, ch) }
+        val gray = FloatArray(px.size) { val p = px[it]; Color.red(p) * 0.299f + Color.green(p) * 0.587f + Color.blue(p) * 0.114f }
+        val mask = alpha?.let { a -> BooleanArray(px.size) { i ->
+            val x = (x1 + (i % cw + 0.5f) / cw * (x2 + 1 - x1)).toInt().coerceIn(0, w - 1)
+            val y = (y1 + (i / cw + 0.5f) / ch * (y2 + 1 - y1)).toInt().coerceIn(0, h - 1)
+            a[y * w + x] > 127
+        } }
+        return ImageCheck.Closeup(cw, ch, gray, mask, maxOf(r.width(), r.height()))
+    }
+
     fun check(src: Bitmap, cut: Bitmap, masked: Boolean, info: SourceInfo): ImageCheck.Result {
         val scale = 256f / maxOf(cut.width, cut.height)
         val w = (cut.width * scale).toInt().coerceAtLeast(1); val h = (cut.height * scale).toInt().coerceAtLeast(1)
@@ -113,7 +139,7 @@ object Preprocess {
         } else null
         val cw = minOf(src.width, 512); val ch = minOf(src.height, 512)
         val crop = IntArray(cw * ch).also { src.getPixels(it, 0, cw, (src.width - cw) / 2, (src.height - ch) / 2, cw, ch) }
-        return ImageCheck.analyze(w, h, alpha, crop, src.width, src.height, info)
+        return ImageCheck.analyze(w, h, alpha, crop, src.width, src.height, info, closeup(src, alpha, w, h))
     }
 
     fun toChw(bmp: Bitmap): FloatArray {

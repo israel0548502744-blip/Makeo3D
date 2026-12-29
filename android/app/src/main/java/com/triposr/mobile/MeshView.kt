@@ -25,6 +25,7 @@ class MeshView(context: Context) : GLSurfaceView(context) {
         override fun onScale(d: ScaleGestureDetector): Boolean {
             renderer.distance = (renderer.distance / d.scaleFactor).coerceIn(0.6f, 8f)
             requestRender()
+            lead()
             return true
         }
     })
@@ -46,7 +47,7 @@ class MeshView(context: Context) : GLSurfaceView(context) {
      */
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        lastMesh = null; editor = null; onBrush = null; onStroke = null
+        lastMesh = null; editor = null; onBrush = null; onStroke = null; partner = null
         renderer.forget()
     }
 
@@ -222,6 +223,15 @@ class MeshView(context: Context) : GLSurfaceView(context) {
         requestRender()
     }
 
+    /** Another viewer that turns together with this one (comparing two models). */
+    var partner: MeshView? = null
+    private fun lead() {
+        val p = partner?.renderer ?: return
+        p.yaw = renderer.yaw; p.pitch = renderer.pitch; p.distance = renderer.distance
+        p.panX = renderer.panX; p.panY = renderer.panY
+        partner?.requestRender()
+    }
+
     private var twoFingers = false
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -261,6 +271,7 @@ class MeshView(context: Context) : GLSurfaceView(context) {
                 }
                 lastX = x; lastY = y
                 requestRender()
+                lead()
             }
         }
         parent?.requestDisallowInterceptTouchEvent(true)

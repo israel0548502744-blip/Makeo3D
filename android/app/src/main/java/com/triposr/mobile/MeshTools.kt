@@ -87,7 +87,7 @@ object MeshTools {
             }
             val sw = p; p = tmp; tmp = sw
         }
-        return Mesh(p, normals(p, idx), mesh.colors, idx).withTextureOf(mesh)
+        return Mesh(p, normals(p, idx), mesh.colors, idx).withTextureOf(mesh).also { it.sizeMm = mesh.sizeMm }
     }
 
     /**
@@ -142,7 +142,7 @@ object MeshTools {
             out.add(a); out.add(b); out.add(c)
         }
         val indices = out.toArray()
-        return Mesh(sum, normals(sum, indices), col, indices)
+        return Mesh(sum, normals(sum, indices), col, indices).also { it.sizeMm = mesh.sizeMm }
     }
 
     fun write(mesh: Mesh, format: ExportFormat, out: OutputStream) = when (format) {
