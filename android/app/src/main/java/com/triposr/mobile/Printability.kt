@@ -66,11 +66,14 @@ object Printability {
 
         // 1. Degenerate and duplicate triangles.
         val before = tris.size / 3
-        tris = dropDegenerate(pos, tris)
+        // Flat slivers (three points on a line) hold a cut face together: in a closed mesh they stay,
+        // since taking them out would open it.
+        val clean = dropDegenerate(pos, tris, slivers = false)
+        tris = if (countEdges(clean).open == 0) clean else dropDegenerate(pos, tris, slivers = true)
         val degenerate = before - tris.size / 3
 
-        // 2. Loose debris: keep parts with at least 2% of the largest part's triangles.
-        val (kept, floaters) = dropFloaters(pos.size / 3, tris)
+        // 2. Loose debris goes; real parts stay (see dropFloaters).
+        val (kept, floaters) = dropFloaters(pos, tris)
         tris = kept
 
         // 3. Non-manifold edges / pinched vertices: split each vertex into one copy per fan.
@@ -138,7 +141,7 @@ object Printability {
      * Per-vertex colours for [out] (print space) taken from the nearest vertex of [src], whose
      * positions [toPrint] maps into print space. Uses a uniform grid; grey where nothing is near.
      */
-    private fun transferColors(src: Mesh, out: FloatArray, toPrint: (Float, Float, Float, FloatArray) -> Unit): FloatArray {
+    fun transferColors(src: Mesh, out: FloatArray, toPrint: (Float, Float, Float, FloatArray) -> Unit): FloatArray {
         val n = src.vertexCount
         val sp = FloatArray(n * 3); val t = FloatArray(3)
         for (v in 0 until n) {
@@ -203,7 +206,7 @@ object Printability {
         return EdgeStats(open, nm, mis)
     }
 
-    private fun dropUnused(p: FloatArray, tris: IntArray): Pair<FloatArray, IntArray> {
+    fun dropUnused(p: FloatArray, tris: IntArray): Pair<FloatArray, IntArray> {
         val map = IntArray(p.size / 3) { -1 }
         val out = FloatList()
         val t = IntArray(tris.size) { i ->
@@ -228,11 +231,15 @@ object Printability {
 
     // ---------------------------------------------------------------- flat base
 
+    /** A round hole for a pin, seen from above. */
+    class Hole(val x: Float, val y: Float, val r: Float)
+
     /**
      * Removes everything below z = [zc] and closes the cut with flat caps (one per cross-section,
      * holes included), facing down. Expects a closed, outward-oriented mesh in Z-up space.
+     * [pegs] are round holes left in the caps, going [pegDepth] up into the part.
      */
-    fun cutBelow(p: FloatArray, tris: IntArray, zCut: Float): Pair<FloatArray, IntArray> {
+    fun cutBelow(p: FloatArray, tris: IntArray, zCut: Float, pegs: List<Hole> = emptyList(), pegDepth: Float = 0f): Pair<FloatArray, IntArray> {
         // Keep the plane off existing vertices so every cut point comes from exactly one edge.
         var zc = zCut
         while ((0 until p.size / 3).any { p[it * 3 + 2] == zc }) zc += 1e-4f
@@ -265,8 +272,27 @@ object Printability {
             }
         }
         val cutTris = out.toArray()
+        val loops = boundaryLoops(cutTris).toMutableList()
+        if (pegs.isNotEmpty() && loops.isNotEmpty()) {
+            // A hole's outline runs against the outlines around it, like any hole of the section.
+            val flat = pos.toArray()
+            val against = loops.map { area(flat, it) }.maxBy { abs(it) } > 0
+            for (h in pegs) {
+                val n = 28; val first = pos.size / 3
+                for (z in floatArrayOf(zc, zc + pegDepth)) for (k in 0 until n) {
+                    val a = 2 * Math.PI * k / n
+                    pos.add(h.x + (h.r * kotlin.math.cos(a)).toFloat()); pos.add(h.y + (h.r * kotlin.math.sin(a)).toFloat()); pos.add(z)
+                }
+                pos.add(h.x); pos.add(h.y); pos.add(zc + pegDepth)
+                for (k in 0 until n) {
+                    val j = (k + 1) % n; val a = first + k; val b = first + j; val c = a + n; val d = b + n
+                    out.add(a); out.add(d); out.add(b); out.add(a); out.add(c); out.add(d)
+                    out.add(first + 2 * n); out.add(d); out.add(c)
+                }
+                loops += IntArray(n) { if (against) first + n - 1 - it else first + it }
+            }
+        }
         val pts = pos.toArray()
-        val loops = boundaryLoops(cutTris)
         for (tri in capLoops(pts, loops, pos)) out.add(tri)
         return pos.toArray() to out.toArray()
     }
@@ -419,7 +445,7 @@ object Printability {
         return IntArray(tris.size) { map[tris[it]] }
     }
 
-    private fun dropDegenerate(pos: FloatArray, tris: IntArray): IntArray {
+    private fun dropDegenerate(pos: FloatArray, tris: IntArray, slivers: Boolean): IntArray {
         val out = IntList()
         val seen = HashSet<Long>()
         for (t in 0 until tris.size / 3) {
@@ -428,7 +454,7 @@ object Printability {
             val ux = pos[b * 3] - pos[a * 3]; val uy = pos[b * 3 + 1] - pos[a * 3 + 1]; val uz = pos[b * 3 + 2] - pos[a * 3 + 2]
             val vx = pos[c * 3] - pos[a * 3]; val vy = pos[c * 3 + 1] - pos[a * 3 + 1]; val vz = pos[c * 3 + 2] - pos[a * 3 + 2]
             val nx = uy * vz - uz * vy; val ny = uz * vx - ux * vz; val nz = ux * vy - uy * vx
-            if (nx * nx + ny * ny + nz * nz < 1e-24f) continue
+            if (slivers && nx * nx + ny * ny + nz * nz < 1e-24f) continue
             val lo = minOf(a, b, c).toLong(); val hi = maxOf(a, b, c).toLong(); val mid = a.toLong() + b + c - lo - hi
             if (!seen.add((lo shl 42) or (mid shl 21) or hi)) continue
             out.add(a); out.add(b); out.add(c)
@@ -436,7 +462,12 @@ object Printability {
         return out.toArray()
     }
 
-    private fun dropFloaters(nv: Int, tris: IntArray): Pair<IntArray, Int> {
+    /**
+     * Removes bits floating in the air. A part stays when it has at least 2% of the largest
+     * part's triangles, is large (a plain plate has few triangles), or stands on the floor (a pin).
+     */
+    private fun dropFloaters(p: FloatArray, tris: IntArray): Pair<IntArray, Int> {
+        val nv = p.size / 3
         val parent = IntArray(nv) { it }
         fun find(x: Int): Int { var r = x; while (parent[r] != r) { parent[r] = parent[parent[r]]; r = parent[r] }; return r }
         for (t in 0 until tris.size / 3) {
@@ -446,7 +477,21 @@ object Printability {
         val size = HashMap<Int, Int>()
         for (t in 0 until tris.size / 3) { val r = find(tris[t * 3]); size[r] = (size[r] ?: 0) + 1 }
         val largest = size.values.maxOrNull() ?: return tris to 0
-        val keep = size.filterValues { it >= largest * 0.02 }.keys
+        // Each part's box: lowest y (the floor in viewer space), and its extents.
+        val box = HashMap<Int, FloatArray>()
+        val all = floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
+        for (i in tris) {
+            val b = box.getOrPut(find(i)) { floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE) }
+            for (c in 0..2) { val x = p[i * 3 + c]
+                if (x < b[c]) b[c] = x; if (x > b[c + 3]) b[c + 3] = x
+                if (x < all[c]) all[c] = x; if (x > all[c + 3]) all[c + 3] = x }
+        }
+        fun span(b: FloatArray) = max(b[3] - b[0], max(b[4] - b[1], b[5] - b[2]))
+        val whole = span(all)
+        val keep = size.filter { (r, n) ->
+            val b = box[r]!!
+            n >= largest * 0.02 || span(b) >= whole * 0.2f || (b[1] - all[1] < whole * 0.002f && span(b) >= whole * 0.015f)
+        }.keys
         val out = IntList()
         for (t in 0 until tris.size / 3) if (find(tris[t * 3]) in keep) { out.add(tris[t * 3]); out.add(tris[t * 3 + 1]); out.add(tris[t * 3 + 2]) }
         return out.toArray() to (size.size - keep.size)
@@ -744,6 +789,36 @@ object Printability {
     }
 
     /** 3MF (the slicers' native format): a ZIP with the mesh in millimetres. */
+    /**
+     * The triangles of [m] by object: pieces standing well apart on the bed (parts of a cut model,
+     * mold halves) are separate objects, so the slicer can move each; everything else is one.
+     */
+    fun apart(m: Mesh, gapMm: Float = 4f): List<IntArray> {
+        val nt = m.triangleCount; val idx = m.indices; val p = m.positions
+        val parent = IntArray(m.vertexCount) { it }
+        fun find(x: Int): Int { var r = x; while (parent[r] != r) { parent[r] = parent[parent[r]]; r = parent[r] }; return r }
+        for (t in 0 until nt) { val a = find(idx[t * 3]); parent[find(idx[t * 3 + 1])] = a; parent[find(idx[t * 3 + 2])] = find(a) }
+        val one = listOf(IntArray(nt) { it })
+        val boxes = LinkedHashMap<Int, FloatArray>()
+        for (i in idx) {
+            val b = boxes.getOrPut(find(i)) { floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE) }
+            val x = p[i * 3]; val y = p[i * 3 + 1]
+            b[0] = min(b[0], x); b[1] = min(b[1], y); b[2] = max(b[2], x); b[3] = max(b[3], y)
+        }
+        if (boxes.size !in 2..64) return one
+        val ids = boxes.keys.toList()
+        val group = IntArray(ids.size) { it }
+        fun root(x: Int): Int { var r = x; while (group[r] != r) r = group[r]; return r }
+        for (i in ids.indices) for (j in 0 until i) {
+            val a = boxes[ids[i]]!!; val b = boxes[ids[j]]!!
+            if (a[0] - gapMm < b[2] && b[0] - gapMm < a[2] && a[1] - gapMm < b[3] && b[1] - gapMm < a[3]) group[root(i)] = root(j)
+        }
+        val at = ids.withIndex().associate { (k, id) -> id to k }
+        val lists = LinkedHashMap<Int, IntList>()
+        for (t in 0 until nt) lists.getOrPut(root(at[find(idx[t * 3])]!!)) { IntList() }.add(t)
+        return if (lists.size < 2) one else lists.values.map { it.toArray() }
+    }
+
     fun write3mf(m: Mesh, out: OutputStream) {
         val zip = ZipOutputStream(out)
         fun entry(name: String, text: String) {
@@ -757,15 +832,26 @@ object Printability {
         val w = zip.bufferedWriter(Charsets.UTF_8)
         w.write("""<?xml version="1.0" encoding="UTF-8"?>""" + "\n")
         w.write("""<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">""")
-        w.write("""<metadata name="Application">TripoSR mobile</metadata><resources><object id="1" type="model"><mesh><vertices>""")
-        for (v in 0 until m.vertexCount) {
-            w.write("<vertex x=\"${m.positions[v * 3]}\" y=\"${m.positions[v * 3 + 1]}\" z=\"${m.positions[v * 3 + 2]}\"/>")
+        w.write("""<metadata name="Application">Sculpzy</metadata><resources>""")
+        val objects = apart(m)
+        val local = IntArray(m.vertexCount)
+        objects.forEachIndexed { o, tris ->
+            w.write("""<object id="${o + 1}" type="model"><mesh><vertices>""")
+            java.util.Arrays.fill(local, -1)
+            var n = 0
+            for (t in tris) for (e in 0..2) {
+                val v = m.indices[t * 3 + e]
+                if (local[v] >= 0) continue
+                local[v] = n++
+                w.write("<vertex x=\"${m.positions[v * 3]}\" y=\"${m.positions[v * 3 + 1]}\" z=\"${m.positions[v * 3 + 2]}\"/>")
+            }
+            w.write("</vertices><triangles>")
+            for (t in tris) w.write("<triangle v1=\"${local[m.indices[t * 3]]}\" v2=\"${local[m.indices[t * 3 + 1]]}\" v3=\"${local[m.indices[t * 3 + 2]]}\"/>")
+            w.write("""</triangles></mesh></object>""")
         }
-        w.write("</vertices><triangles>")
-        for (t in 0 until m.triangleCount) {
-            w.write("<triangle v1=\"${m.indices[t * 3]}\" v2=\"${m.indices[t * 3 + 1]}\" v3=\"${m.indices[t * 3 + 2]}\"/>")
-        }
-        w.write("""</triangles></mesh></object></resources><build><item objectid="1"/></build></model>""")
+        w.write("</resources><build>")
+        for (o in objects.indices) w.write("""<item objectid="${o + 1}"/>""")
+        w.write("</build></model>")
         w.flush()
         zip.closeEntry()
         zip.finish()

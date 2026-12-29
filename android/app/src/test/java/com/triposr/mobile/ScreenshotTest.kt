@@ -183,6 +183,12 @@ class ScreenshotTest {
         shot("36_both_models") { com.triposr.mobile.ui.CompareScreen() }
     }
 
+    @Test fun printTools() {
+        openModel()
+        shot("38_base_dialog") { com.triposr.mobile.ui.BaseDialog("נועה", {}) {} }
+        shot("39_parts_dialog") { com.triposr.mobile.ui.PartsDialog(Printability.prepared(sphere()).report, {}) { _, _ -> } }
+    }
+
     @Test fun photoGood() {
         val img = sampleImage(1)
         AppState.input = img

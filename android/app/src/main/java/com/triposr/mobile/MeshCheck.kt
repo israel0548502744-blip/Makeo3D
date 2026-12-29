@@ -20,6 +20,7 @@ object MeshCheck {
         val volumeMm3: Double,    // positive when the faces point outward
         val sizeMm: FloatArray,   // width, depth, height
         val finite: Boolean,
+        private val maxMm: Float = MAX_MM,
     ) {
         /** What makes the mesh unusable, as text for the log; empty when it is fine. */
         val problems: List<String> get() = buildList {
@@ -28,7 +29,7 @@ object MeshCheck {
             if (openEdges > 0) add("$openEdges open edges")
             if (misoriented > 0) add("$misoriented edges with flipped faces")
             if (triangles > 0 && volumeMm3 <= 0.0) add("volume %.1f mm3 (inside out or flat)".format(volumeMm3))
-            if (triangles > 0 && (sizeMm.max() < MIN_MM || sizeMm.max() > MAX_MM)) add("size %.1f mm".format(sizeMm.max()))
+            if (triangles > 0 && (sizeMm.max() < MIN_MM || sizeMm.max() > maxMm)) add("size %.1f mm".format(sizeMm.max()))
             if (triangles > 0 && sizeMm.min() < 0.3f) add("thickness %.2f mm".format(sizeMm.min()))
         }
         val ok get() = problems.isEmpty()
@@ -40,7 +41,7 @@ object MeshCheck {
     const val MAX_MM = 400f
 
     /** [mesh] is in the app's viewer space (Y up); [Mesh.sizeMm] is its longest side in millimetres. */
-    fun inspect(mesh: Mesh): Result {
+    fun inspect(mesh: Mesh, maxMm: Float = MAX_MM): Result {
         val p = mesh.positions; val idx = mesh.indices
         val nv = mesh.vertexCount; val nt = mesh.triangleCount
         val finite = p.all { it.isFinite() }
@@ -49,7 +50,7 @@ object MeshCheck {
         val longest = if (nv == 0) 1f else max(hi[0] - lo[0], max(hi[1] - lo[1], hi[2] - lo[2])).coerceAtLeast(1e-9f)
         val mm = (mesh.sizeMm ?: Printability.TARGET_MM) / longest
         val size = if (nv == 0) FloatArray(3) else floatArrayOf((hi[0] - lo[0]) * mm, (hi[2] - lo[2]) * mm, (hi[1] - lo[1]) * mm)
-        if (nt == 0 || !finite) return Result(nv, nt, 0, 0, 0, 0, 0, 0.0, size, finite)
+        if (nt == 0 || !finite) return Result(nv, nt, 0, 0, 0, 0, 0, 0.0, size, finite, maxMm)
 
         // Vertices at the same place count as one, as in an STL file.
         val ids = HashMap<Long, Int>(nv * 2)
@@ -84,18 +85,18 @@ object MeshCheck {
         }
         val used = BooleanArray(ids.size)
         for (t in 0 until nt) used[find(same[idx[t * 3]])] = true
-        return Result(nv, nt, open, nonManifold, flipped, degenerate, used.count { it }, volume * mm.toDouble() * mm * mm, size, true)
+        return Result(nv, nt, open, nonManifold, flipped, degenerate, used.count { it }, volume * mm.toDouble() * mm * mm, size, true, maxMm)
     }
 
     /** Throws with a message for the user when [mesh] is not something to show or print. */
-    fun verify(mesh: Mesh, what: String): Result {
-        val r = inspect(mesh)
+    fun verify(mesh: Mesh, what: String, maxMm: Float = MAX_MM): Result {
+        val r = inspect(mesh, maxMm)
         CrashLog.log("Check $what: $r")
         if (r.ok) return r
         CrashLog.log("Check $what FAILED: ${r.problems.joinToString("; ")}")
         throw IllegalStateException(when {
             r.triangles == 0 || !r.finite -> tr("לא נוצרה צורה. נסה תמונה או טקסט אחרים.")
-            r.sizeMm.max() < MIN_MM || r.sizeMm.max() > MAX_MM || r.sizeMm.min() < 0.3f -> tr("הצורה שנוצרה קטנה או גדולה מדי להדפסה. שנה את המידות ונסה שוב.")
+            r.sizeMm.max() < MIN_MM || r.sizeMm.max() > maxMm || r.sizeMm.min() < 0.3f -> tr("הצורה שנוצרה קטנה או גדולה מדי להדפסה. שנה את המידות ונסה שוב.")
             else -> tr("הצורה שנוצרה לא תקינה להדפסה (לא סגורה). נסה תמונה פשוטה יותר או מידות אחרות.")
         })
     }

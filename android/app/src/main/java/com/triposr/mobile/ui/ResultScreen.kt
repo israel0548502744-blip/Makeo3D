@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Compare
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Warning
@@ -138,6 +139,7 @@ fun ResultScreen(start: Panel? = null) {
     var showThin by remember { mutableStateOf(false) }
     var baseCut by remember { mutableFloatStateOf(0f) }
     var sizeMm by remember(project.id) { mutableFloatStateOf(mesh.sizeMm ?: Printability.TARGET_MM) }
+    var tool3d by remember { mutableStateOf("") }  // the open print tool: "base", "parts" or none
     var needModel by remember { mutableStateOf<com.triposr.mobile.Generator?>(null) }
     var panel by remember { mutableStateOf(start) }
     var menu by remember { mutableStateOf(false) }
@@ -170,8 +172,8 @@ fun ResultScreen(start: Panel? = null) {
     } }
     androidx.activity.compose.BackHandler { goBack() }
     /** Takes a changed model from an edit: it is what is shown, and what the next edit starts from. */
-    fun take(m: Mesh) { AppState.mesh = m; cleaned = m; edited = true; smoothIt = 0f; reduce = 0f }
-    fun discard() { AppState.mesh = AppState.originalMesh; edited = false; smoothIt = 0f; reduce = 0f; cleaned = null }
+    fun take(m: Mesh) { AppState.mesh = m; cleaned = m; edited = true; smoothIt = 0f; reduce = 0f; sizeMm = m.sizeMm ?: Printability.TARGET_MM }
+    fun discard() { AppState.mesh = AppState.originalMesh; sizeMm = AppState.originalMesh?.sizeMm ?: Printability.TARGET_MM; edited = false; smoothIt = 0f; reduce = 0f; cleaned = null }
     fun save(then: () -> Unit = {}) {
         if (busy) return
         busy = true
@@ -551,7 +553,15 @@ fun ResultScreen(start: Panel? = null) {
                                 thinPreview = withContext(Dispatchers.Default) { Printability.thicknessPreview(pm) }
                             }
                         },
-                        format = quick, onFormat = { AppState.printFormat = it.name })
+                        format = quick, onFormat = { AppState.printFormat = it.name },
+                        tools = if (project.group == "craft" && project.kind != "SCULPT") null else { {
+                            NavRow(Icons.Rounded.EmojiEvents, if (busy) tr("עובד…") else tr("בסיס עם שם"), tr("הדגם עומד על לוחית עם כיתוב"), tint = C.Orange) { if (!busy) tool3d = "base" }
+                            RowDivider()
+                            NavRow(Icons.Rounded.ContentCut, Creations.busy ?: tr("חיתוך לחלקים"), tr("לדגם גדול מהמדפסת, עם פינים לחיבור"), tint = C.Teal) {
+                                if (Creations.busy == null && !busy) tool3d = "parts"
+                            }
+                            Creations.error?.let { Text(it, color = C.Red, fontSize = 13.sp) }
+                        } })
 
                     Panel.INFO -> {
                         fun line(k: String, v: String) = k to v
@@ -584,6 +594,19 @@ fun ResultScreen(start: Panel? = null) {
     }
 
     Leaving(asking, { asking = null }, discard = { asking = null; discard(); AppState.back() }, save = { asking = null; save { AppState.back() } })
+    if (tool3d == "base") BaseDialog("", { tool3d = "" }) { text ->
+        busy = true
+        scope.launch {
+            val source = AppState.mesh ?: mesh
+            val out = runCatching { withContext(Dispatchers.Default) {
+                com.triposr.mobile.PrintTools.onBase(source, text, baseCut).also { com.triposr.mobile.MeshCheck.verify(it, "base", 1000f) }
+            } }
+            busy = false
+            out.onSuccess { baseCut = 0f; take(it) }  // the flat base is already part of it
+            out.onFailure { CrashLog.error("base", it); Actions.toast(ctx, tr("הפעולה נכשלה: {0}", it.message)) }
+        }
+    }
+    if (tool3d == "parts") PartsDialog(print?.report, { tool3d = "" }) { n, axis -> Creations.partsOf(AppState.mesh ?: mesh, n, axis, baseCut) }
     needModel?.let { g ->
         val advice = remember { DeviceTier.advice(ctx) }
         ModelNeededDialog(g, listOf(g), advice) { needModel = null }
@@ -635,7 +658,7 @@ private fun ViewToggle(icon: ImageVector, label: String, on: Boolean, modifier: 
 internal fun PrintSection(print: PrintModel?, showThin: Boolean, baseCut: Float = 0f,
                          onBaseCut: (Float) -> Unit = {}, onShowThin: (Boolean) -> Unit,
                          format: ExportFormat = ExportFormat.THREE_MF, onFormat: (ExportFormat) -> Unit = {},
-                         sizeMm: Float? = null, onSize: (Float) -> Unit = {}) {
+                         sizeMm: Float? = null, onSize: (Float) -> Unit = {}, tools: (@Composable () -> Unit)? = null) {
     val ctx = LocalContext.current
     var sizeDraft by remember(sizeMm) { mutableFloatStateOf(sizeMm ?: 0f) }
     var perKg by remember { mutableFloatStateOf(com.triposr.mobile.PrintCost.perKg(ctx)) }
@@ -659,20 +682,15 @@ internal fun PrintSection(print: PrintModel?, showThin: Boolean, baseCut: Float 
             Fact(com.triposr.mobile.PrintCost.time(cost.minutes), tr("זמן"), Modifier.weight(1f))
             Fact(com.triposr.mobile.PrintCost.currency + "%.1f".format(cost.price(perKg)), tr("עלות"), Modifier.weight(1f))
         }
-        PrintRow(true, tr("גודל: {0} × {1} × {2} מ״מ", mm(r.sizeMm[0]), mm(r.sizeMm[1]), mm(r.sizeMm[2])),
-            tr("הצלע הארוכה {0} מ״מ · נפח %.1f סמ״ק", mm(r.sizeMm.max())).format(r.volumeCm3))
-        PrintRow(r.watertight, if (r.watertight) tr("אטום ותקין להדפסה") else tr("המודל לא אטום לגמרי"),
-            listOfNotNull(
-                r.nonManifoldBefore.takeIf { it > 0 }?.let { tr("תוקנו {0} צלעות לא תקינות", it) },
-                r.holesFilled.takeIf { it > 0 }?.let { tr("נסגרו {0} פתחים", it) },
-                r.floatersRemoved.takeIf { it > 0 }?.let { tr("הוסרו {0} חלקים צפים", it) },
-                r.openEdgesAfter.takeIf { it > 0 }?.let { tr("נשארו {0} צלעות פתוחות", it) },
-            ).joinToString(" · ").ifEmpty { tr("לא נדרש תיקון") })
         val wallOk = r.minWallMm.isNaN() || r.minWallMm >= Printability.THIN_MM
-        PrintRow(wallOk, if (r.minWallMm.isNaN()) tr("עובי דפנות: לא נמדד") else tr("דופן מינימלית: %.1f מ״מ").format(r.minWallMm),
-            if (r.thinShare > 0f) tr("%.1f%% מהמשטח דק מ-%.0f מ״מ (באדום)").format(r.thinShare * 100, Printability.THIN_MM)
-            else tr("אין אזורים דקים מ-%.0f מ״מ").format(Printability.THIN_MM))
-        ToggleRow(tr("הצג אזורים דקים"), tr("אדום: פחות מ-1 מ״מ · כתום: 1–2 מ״מ"), showThin, onShowThin)
+        // All well: one line. Something to know: it is said here, with the switch that shows where.
+        if (r.watertight && wallOk) PrintRow(true, tr("תקין להדפסה"), tr("אטום, בלי חורים ובלי דפנות דקות"))
+        if (!r.watertight) PrintRow(false, tr("המודל לא אטום לגמרי"), tr("אפשר לתקן בעריכה: תיקון אוטומטי"))
+        if (!wallOk) {
+            PrintRow(false, tr("יש חלקים דקים מדי: %.1f מ״מ").format(r.minWallMm), tr("הגדלת הדגם מעבה אותם"))
+            ToggleRow(tr("הצג אזורים דקים"), tr("אדום: פחות מ-1 מ״מ · כתום: 1–2 מ״מ"), showThin, onShowThin)
+        }
+        if (tools != null) Column { RowDivider(); tools(); RowDivider() }
         ToggleRow(tr("בסיס שטוח"), tr("חותך את התחתית כדי שהמודל יעמוד יציב על המגש"), baseCut > 0f) { on -> onBaseCut(if (on) cutDraft else 0f) }
         if (baseCut > 0f) {
             ValueSlider(tr("גובה החיתוך: %.0f מ״מ").format(cutDraft), cutDraft, { cutDraft = it.roundToInt().toFloat() }, 1f..20f) { onBaseCut(cutDraft) }
@@ -683,6 +701,22 @@ internal fun PrintSection(print: PrintModel?, showThin: Boolean, baseCut: Float 
         }
         Text(tr("עומד על הבסיס, ציר Z למעלה, במילימטרים. 3MF נפתח ישירות ב-Bambu Studio, PrusaSlicer ו-Cura."),
             color = C.Sub, fontSize = 12.sp)
+        RowDivider()
+        Advanced(tr("פרטי הבדיקה")) { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PrintRow(true, tr("גודל: {0} × {1} × {2} מ״מ", mm(r.sizeMm[0]), mm(r.sizeMm[1]), mm(r.sizeMm[2])),
+                tr("הצלע הארוכה {0} מ״מ · נפח %.1f סמ״ק", mm(r.sizeMm.max())).format(r.volumeCm3))
+            PrintRow(r.watertight, if (r.watertight) tr("אטום ותקין להדפסה") else tr("המודל לא אטום לגמרי"),
+                listOfNotNull(
+                    r.nonManifoldBefore.takeIf { it > 0 }?.let { tr("תוקנו {0} צלעות לא תקינות", it) },
+                    r.holesFilled.takeIf { it > 0 }?.let { tr("נסגרו {0} פתחים", it) },
+                    r.floatersRemoved.takeIf { it > 0 }?.let { tr("הוסרו {0} חלקים צפים", it) },
+                    r.openEdgesAfter.takeIf { it > 0 }?.let { tr("נשארו {0} צלעות פתוחות", it) },
+                ).joinToString(" · ").ifEmpty { tr("לא נדרש תיקון") })
+            PrintRow(wallOk, if (r.minWallMm.isNaN()) tr("עובי דפנות: לא נמדד") else tr("דופן מינימלית: %.1f מ״מ").format(r.minWallMm),
+                if (r.thinShare > 0f) tr("%.1f%% מהמשטח דק מ-%.0f מ״מ (באדום)").format(r.thinShare * 100, Printability.THIN_MM)
+                else tr("אין אזורים דקים מ-%.0f מ״מ").format(Printability.THIN_MM))
+            if (wallOk) ToggleRow(tr("הצג אזורים דקים"), tr("אדום: פחות מ-1 מ״מ · כתום: 1–2 מ״מ"), showThin, onShowThin)
+        } }
         RowDivider()
         Advanced(tr("איך חושב המחיר")) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ValueSlider(tr("מחיר לקילו חומר: {0}", com.triposr.mobile.PrintCost.currency + perKg.roundToInt()), perKg,

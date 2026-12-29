@@ -328,6 +328,7 @@ private fun JobCard() {
 /** What kind of thing a project is, for its card. */
 fun projectKind(p: Project): String = when {
     p.kind == "SCULPT" -> tr("ציור ופיסול")
+    p.kind == "PARTS" -> tr("חלקים להדפסה")
     p.group != "craft" -> tr("תמונה לתלת־ממד")
     else -> runCatching { Creations.Kind.valueOf(p.kind).label }.getOrDefault(tr("יצירה"))
 }

@@ -173,14 +173,20 @@ object Creations {
     /** Two-half casting mold of a finished 3D model. */
     fun moldOf(mesh: Mesh) = build(tr("תבנית משני חצאים"), "MOLD2", null, "") { Crafts.twoPartMold(mesh) }
 
-    private fun build(label: String, kindName: String, image: Bitmap?, params: String, edit: Boolean = false, make: () -> Pair<Mesh, Bitmap>) {
+    /** The model cut into parts with pins, as a new project; the model itself stays as it is. */
+    fun partsOf(mesh: Mesh, n: Int, axis: PrintTools.Axis, baseCutMm: Float) = build(tr("חלקים להדפסה"), "PARTS", null, "", maxMm = 1000f) {
+        val m = PrintTools.inParts(mesh, n, axis, baseCutMm).mesh
+        m to MeshRender.render(m, colors = true)
+    }
+
+    private fun build(label: String, kindName: String, image: Bitmap?, params: String, edit: Boolean = false, maxMm: Float = MeshCheck.MAX_MM, make: () -> Pair<Mesh, Bitmap>) {
         if (busy != null) return
         busy = tr("יוצר {0}…", label); error = null
         AppState.scope.launch {
             try {
                 val t0 = System.nanoTime()
                 val (mesh, thumb) = make()
-                MeshCheck.verify(mesh, kindName)  // never show or save an empty or broken shape
+                MeshCheck.verify(mesh, kindName, maxMm)  // never show or save an empty or broken shape
                 val seconds = (System.nanoTime() - t0) / 1e9
                 val p = AppState.saveProject(mesh, thumb, "—", label, seconds, emptyMap(),
                     name = "$label ${AppState.projects.count { it.quality == label } + 1}",
