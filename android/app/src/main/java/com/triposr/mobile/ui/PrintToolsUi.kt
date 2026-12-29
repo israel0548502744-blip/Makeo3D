@@ -17,6 +17,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.triposr.mobile.PrintReport
 import com.triposr.mobile.PrintTools
+import com.triposr.mobile.Styles
 import com.triposr.mobile.tr
 
 /** Asks for the name on the plate the model will stand on. */
@@ -48,8 +49,22 @@ fun PartsDialog(report: PrintReport?, onClose: () -> Unit, onMake: (Int, PrintTo
     }
 }
 
+/** Asks for the look and how fine it is. */
 @Composable
-internal fun ToolDialog(title: String, action: String, onClose: () -> Unit, onDone: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
+fun StyleDialog(onClose: () -> Unit, onMake: (Styles.Style, Float) -> Unit) {
+    var style by remember { mutableStateOf(Styles.Style.PIXELS) }
+    var detail by remember { mutableFloatStateOf(0.4f) }
+    ToolDialog(tr("סגנון"), tr("החל"), onClose, { onMake(style, detail) }) {
+        Pills(Styles.Style.entries.toList(), style, { when (it) {
+            Styles.Style.PIXELS -> tr("קוביות"); Styles.Style.BRICKS -> tr("לבנים"); Styles.Style.FACETS -> tr("פאות")
+        } }) { style = it }
+        ValueSlider(tr("כמות הפרטים: {0}%", (detail * 100).toInt()), detail, { detail = it }, 0f..1f)
+        Text(tr("אפשר לנסות כמה סגנונות: כל אחד נבנה מהדגם שלפני הסגנון. \"בטל\" מחזיר את המקור."), color = C.Sub, fontSize = 13.sp, lineHeight = 18.sp)
+    }
+}
+
+@Composable
+internal fun ToolDialog(title: String, action: String?, onClose: () -> Unit, onDone: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
     val card = @Composable {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(C.CardHigh).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -57,7 +72,7 @@ internal fun ToolDialog(title: String, action: String, onClose: () -> Unit, onDo
                 CloseX(onClose)
             }
             content()
-            GradientButton(action, Modifier.fillMaxWidth(), enabled = enabled) { onClose(); onDone() }
+            if (action != null) GradientButton(action, Modifier.fillMaxWidth(), enabled = enabled) { onClose(); onDone() }
         }
     }
     // Screenshot tests can't see a dialog's own window.

@@ -23,25 +23,6 @@ import kotlin.math.sqrt
 class PrintToolsTest {
     private val out = File("build/qa").apply { mkdirs() }
 
-    /** A standing figure with legs, arms and a rough skin, dense like a real reconstruction. */
-    private fun figure(res: Int): Mesh {
-        val r = 1f; val step = 2 * r / (res - 1)
-        fun capsule(x: Float, y: Float, z: Float, ax: Float, ay: Float, bx: Float, by: Float, rad: Float): Float {
-            val dx = bx - ax; val dy = by - ay
-            val k = (((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy + 1e-9f)).coerceIn(0f, 1f)
-            val ex = x - ax - k * dx; val ey = y - ay - k * dy
-            return rad - sqrt(ex * ex + ey * ey + z * z)
-        }
-        val f = FloatArray(res * res * res) { i ->
-            val x = -r + i / (res * res) * step; val y = -r + i / res % res * step; val z = -r + i % res * step
-            val d = max(max(capsule(x, y, z, 0f, 0.62f, 0f, 0.62f, 0.2f), capsule(x, y, z, 0f, 0.3f, 0f, -0.1f, 0.24f)),
-                max(max(capsule(x, y, z, -0.13f, -0.2f, -0.16f, -0.75f, 0.11f), capsule(x, y, z, 0.13f, -0.2f, 0.16f, -0.75f, 0.11f)),
-                    max(capsule(x, y, z, -0.2f, 0.3f, -0.6f, 0.5f, 0.07f), capsule(x, y, z, 0.2f, 0.3f, 0.6f, 0.5f, 0.07f))))
-            d + 0.004f * sin(x * 60) * sin(y * 55) * sin(z * 50)
-        }
-        return SurfaceNets.extract(f, res, r)
-    }
-
     private fun save(name: String, m: Mesh) = File(out, "$name.png").outputStream().use {
         MeshRender.render(m, 700).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
 
@@ -54,7 +35,7 @@ class PrintToolsTest {
     }
 
     @Test fun baseWithName() {
-        val m = figure(140)
+        val m = TestShapes.figure(140)
         for ((i, text) in listOf("נועה", "אלוף הכיתה 2026 בכדורגל", "").withIndex()) {
             val t0 = System.nanoTime()
             val b = PrintTools.onBase(m, text)
@@ -70,7 +51,7 @@ class PrintToolsTest {
     }
 
     @Test fun parts() {
-        val m = figure(140); m.sizeMm = 200f
+        val m = TestShapes.figure(140); m.sizeMm = 200f
         val whole = Printability.prepared(m).report
         for ((n, axis) in listOf(2 to PrintTools.Axis.HEIGHT, 4 to PrintTools.Axis.HEIGHT, 2 to PrintTools.Axis.WIDTH, 2 to PrintTools.Axis.DEPTH)) {
             val t0 = System.nanoTime()
@@ -99,7 +80,7 @@ class PrintToolsTest {
 
     /** As dense as TripoSG gets. */
     @Test fun denseModel() {
-        val m = figure(330)
+        val m = TestShapes.figure(330)
         val t0 = System.nanoTime()
         val r = MeshCheck.inspect(PrintTools.inParts(m, 3, PrintTools.Axis.HEIGHT).mesh, 1000f)
         println("dense ${m.triangleCount} triangles %.1fs: $r".format((System.nanoTime() - t0) / 1e9))
@@ -107,7 +88,7 @@ class PrintToolsTest {
     }
 
     @Test fun debrisStillGoes() {
-        val m = figure(80); val s = Sculpt.shape(Sculpt.Shape.entries.first(), 10f, 2).first
+        val m = TestShapes.figure(80); val s = Sculpt.shape(Sculpt.Shape.entries.first(), 10f, 2).first
         // A small bit floating beside the head.
         val q = FloatArray(s.positions.size) { s.positions[it] * 0.03f + floatArrayOf(0.7f, 0.7f, 0f)[it % 3] }
         val both = Mesh(m.positions + q, m.normals + s.normals, m.colors + s.colors, m.indices + IntArray(s.indices.size) { s.indices[it] + m.vertexCount })

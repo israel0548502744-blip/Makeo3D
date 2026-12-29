@@ -21,6 +21,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Link
+import kotlinx.coroutines.flow.conflate
 import androidx.compose.material.icons.rounded.Compare
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Lightbulb
@@ -139,7 +143,18 @@ fun ResultScreen(start: Panel? = null) {
     var showThin by remember { mutableStateOf(false) }
     var baseCut by remember { mutableFloatStateOf(0f) }
     var sizeMm by remember(project.id) { mutableFloatStateOf(mesh.sizeMm ?: Printability.TARGET_MM) }
-    var tool3d by remember { mutableStateOf("") }  // the open print tool: "base", "parts" or none
+    var tool3d by remember { mutableStateOf("") }  // the open tool: "base", "parts", "style", "join" or none
+    var styled by remember(project.id) { mutableStateOf<Pair<Mesh, Mesh>?>(null) }  // what the style was made from, and the result
+    // Joining another model: both of them, and where the second one stands now.
+    var joining by remember { mutableStateOf<com.triposr.mobile.Joiner?>(null) }
+    var place by remember { mutableStateOf<com.triposr.mobile.Joiner.Place?>(null) }
+    var joinShown by remember { mutableStateOf<Mesh?>(null) }
+    fun leaveJoin() { joining = null; place = null; joinShown = null }
+    LaunchedEffect(joining) {
+        // Only the newest place is built, so a slider never waits for the ones it passed.
+        val j = joining ?: return@LaunchedEffect
+        androidx.compose.runtime.snapshotFlow { place }.conflate().collect { p -> if (p != null) joinShown = withContext(Dispatchers.Default) { j.together(p) } }
+    }
     var needModel by remember { mutableStateOf<com.triposr.mobile.Generator?>(null) }
     var panel by remember { mutableStateOf(start) }
     var menu by remember { mutableStateOf(false) }
@@ -150,6 +165,7 @@ fun ResultScreen(start: Panel? = null) {
     // Touch-up: rubbing parts away or flat, on a model that fills the screen.
     var clean by remember { mutableStateOf<com.triposr.mobile.MeshEditor?>(null) }
     var tool by remember { mutableStateOf(MeshView.Tool.ERASE) }
+    var paint by remember { mutableStateOf(Color(0xFFE5322D)) }
     var brush by remember { mutableFloatStateOf(60f) }
     var through by remember { mutableStateOf(false) }
     var strength by remember { mutableFloatStateOf(0.5f) }
@@ -165,6 +181,7 @@ fun ResultScreen(start: Panel? = null) {
     fun goBack() { when {
         clean?.changed == true -> asking = true
         clean != null -> leaveClean()
+        joining != null -> leaveJoin()
         big -> big = false
         panel != null -> panel = null
         edited -> asking = false
@@ -187,7 +204,10 @@ fun ResultScreen(start: Panel? = null) {
     }
     fun startTouch(first: MeshView.Tool) {
         showThin = false; rotate = false; wire = false; big = false
-        view?.let { v -> v.setMesh(mesh); v.startEdit()?.let { clean = it; tool = first } }
+        // Paint covers fully unless asked otherwise; shaping starts gently.
+        strength = if (first == MeshView.Tool.PAINT) 1f else 0.5f
+        if (first == MeshView.Tool.PAINT) colors = true
+        view?.let { v -> v.setMesh(mesh); v.startEdit(first)?.let { clean = it; tool = first } }
     }
     LaunchedEffect(mesh, baseCut, sizeMm) {
         print = null; thinPreview = null
@@ -217,7 +237,7 @@ fun ResultScreen(start: Panel? = null) {
         if (!AppState.editOnOpen) return@LaunchedEffect
         AppState.editOnOpen = false
         v.setMesh(mesh)
-        v.startEdit()?.let { clean = it; tool = MeshView.Tool.PULL }
+        v.startEdit(MeshView.Tool.PULL)?.let { clean = it; tool = MeshView.Tool.PULL }
     }
     val formats = ExportFormat.available(mesh)
     if (format !in formats) format = ExportFormat.GLB
@@ -293,12 +313,13 @@ fun ResultScreen(start: Panel? = null) {
                         view = v
                         v.onBrush = { x, y, down -> ring = if (down) androidx.compose.ui.geometry.Offset(x, y) else null }
                         v.onStroke = { edits++ }
+                        v.onSample = { c -> paint = Color(c[0].coerceIn(0f, 1f), c[1].coerceIn(0f, 1f), c[2].coerceIn(0f, 1f)); tool = MeshView.Tool.PAINT }
                     } },
                     modifier = Modifier.fillMaxSize(),
                     update = { v ->
-                        v.setMesh(if (showThin) thinPreview ?: mesh else mesh)
+                        v.setMesh(joinShown ?: if (showThin) thinPreview ?: mesh else mesh)
                         v.setOptions(colors, wire, light, grid, rotate)
-                        if (clean != null) { v.tool = tool; v.brushPx = brush; v.through = through; v.strength = strength }
+                        if (clean != null) { v.tool = tool; v.brushPx = brush; v.through = through; v.strength = strength; v.paint = floatArrayOf(paint.red, paint.green, paint.blue) }
                     },
                     onRelease = { it.onPause() },
                 )
@@ -312,6 +333,28 @@ fun ResultScreen(start: Panel? = null) {
                     CircleIcon(if (big) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, tr(if (big) "הקטן" else "הגדל"), 40.dp) { big = !big }
                 }
             }
+        val painting = tool == MeshView.Tool.PAINT || tool == MeshView.Tool.SAMPLE
+        if (editor != null && painting) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PaintColors(paint, tool == MeshView.Tool.SAMPLE, { tool = if (tool == MeshView.Tool.SAMPLE) MeshView.Tool.PAINT else MeshView.Tool.SAMPLE }) {
+                    paint = it; tool = MeshView.Tool.PAINT
+                }
+                Text((if (tool == MeshView.Tool.SAMPLE) tr("גע בדגם כדי לקחת ממנו צבע.") else tr("שפשף על הדגם כדי לצבוע אותו.")) + " " +
+                    tr("נגיעה מחוץ לדגם מסובבת אותו, ושתי אצבעות מזיזות ומקרבות."), color = C.Sub, fontSize = 12.sp, lineHeight = 17.sp)
+                BrushSize(brush, { b -> brush = b; ring = view?.let { androidx.compose.ui.geometry.Offset(it.width / 2f, it.height / 2f) } }) { ring = null }
+                ValueSlider(tr("כיסוי: {0}%", (strength * 100).roundToInt()), strength, { strength = it }, 0.1f..1f)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Pills(listOf(false, true), through, { if (it) tr("גם מה שמאחור") else tr("רק מה שרואים") }, Modifier.weight(1f)) { through = it }
+                    SoftButton(tr("צבע הכול"), icon = Icons.Rounded.Palette, enabled = !busy) {
+                        busy = true
+                        val c = floatArrayOf(paint.red, paint.green, paint.blue)
+                        view?.runEdit({ it.paintAll(c, strength) }) { busy = false; edits++ } ?: run { busy = false }
+                    }
+                }
+            }
+            Leaving(asking, { asking = null }, discard = { asking = null; leaveClean() }, save = null)
+            return@Column
+        }
         if (editor != null) {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // The tools, each with its own picture; the one in use is lit.
@@ -334,6 +377,7 @@ fun ResultScreen(start: Panel? = null) {
                     MeshView.Tool.FLATTEN -> tr("שפשף כדי ליישר אזור למשטח שטוח.")
                     MeshView.Tool.ROTATE -> tr("גרור כדי לסובב את הדגם.")
                     MeshView.Tool.PULL -> tr("תפוס חלק בדגם וגרור: הוא נמתח אחרי האצבע. מברשת גדולה מושכת אזור רחב.")
+                    MeshView.Tool.PAINT, MeshView.Tool.SAMPLE -> ""
                     MeshView.Tool.STRETCH -> tr("מתח או כווץ את כל הדגם לרוחב, לגובה או לעומק.")
                 } + " " + tr("נגיעה מחוץ לדגם מסובבת אותו, ושתי אצבעות מזיזות ומקרבות."), color = C.Sub, fontSize = 12.sp, lineHeight = 17.sp)
                 if (tool == MeshView.Tool.STRETCH) {
@@ -347,10 +391,7 @@ fun ResultScreen(start: Panel? = null) {
                     }
                 }
                 if (tool != MeshView.Tool.ROTATE && tool != MeshView.Tool.STRETCH) {
-                    ValueSlider(tr("גודל המברשת: {0}", brush.roundToInt()), brush, { b ->
-                        brush = b
-                        ring = view?.let { androidx.compose.ui.geometry.Offset(it.width / 2f, it.height / 2f) }
-                    }, 15f..220f) { ring = null }
+                    BrushSize(brush, { b -> brush = b; ring = view?.let { androidx.compose.ui.geometry.Offset(it.width / 2f, it.height / 2f) } }) { ring = null }
                     if (tool != MeshView.Tool.ERASE && tool != MeshView.Tool.PULL)
                         ValueSlider(tr("עוצמה: {0}%", (strength * 100).roundToInt()), strength, { strength = it }, 0.1f..1f)
                     Pills(listOf(false, true), through, { if (it) tr("גם מה שמאחור") else tr("רק מה שרואים") }) { through = it }
@@ -375,6 +416,19 @@ fun ResultScreen(start: Panel? = null) {
                 }
             }
             Leaving(asking, { asking = null }, discard = { asking = null; leaveClean() }, save = null)
+            return@Column
+        }
+        joining?.let { j ->
+            val p = place ?: return@let
+            JoinPanel(j, p, busy, { place = it }, { leaveJoin() }) {
+                busy = true
+                scope.launch {
+                    val out = runCatching { withContext(Dispatchers.Default) { j.done(p) } }
+                    busy = false; leaveJoin()
+                    out.onSuccess { take(it) }
+                    out.onFailure { CrashLog.error("join", it); Actions.toast(ctx, tr("הפעולה נכשלה: {0}", it.message)) }
+                }
+            }
             return@Column
         }
         val report = print?.report
@@ -424,6 +478,12 @@ fun ResultScreen(start: Panel? = null) {
 
                     Panel.EDIT -> Column {
                         NavRow(Icons.Rounded.TouchApp, tr("עריכה במגע"), tr("מוחקים, מושכים, מחליקים ומעצבים באצבע")) { if (!busy) startTouch(MeshView.Tool.ERASE) }
+                        RowDivider()
+                        NavRow(Icons.Rounded.Brush, tr("צביעה באצבע"), tr("משנים צבע לכל חלק בדגם"), tint = C.Pink) { if (!busy) startTouch(MeshView.Tool.PAINT) }
+                        RowDivider()
+                        NavRow(Icons.Rounded.Apps, tr("סגנון"), tr("קוביות, לבני משחק או פאות גדולות"), tint = C.Orange) { if (!busy) tool3d = "style" }
+                        RowDivider()
+                        NavRow(Icons.Rounded.Link, tr("חיבור דגם נוסף"), tr("למשל כובע על דמות, או שתי דמויות יחד"), tint = C.Blue) { if (!busy) tool3d = "join" }
                         RowDivider()
                         NavRow(Icons.Rounded.AutoFixHigh, if (busy) tr("מתקן…") else tr("תיקון אוטומטי"), tr("סוגר חורים ומסיר קוצים וחלקים צפים"), tint = C.Green) {
                             if (!busy) {
@@ -606,6 +666,28 @@ fun ResultScreen(start: Panel? = null) {
             out.onFailure { CrashLog.error("base", it); Actions.toast(ctx, tr("הפעולה נכשלה: {0}", it.message)) }
         }
     }
+    if (tool3d == "join") JoinDialog(project, { tool3d = "" }) { other ->
+        busy = true
+        scope.launch {
+            val source = AppState.mesh ?: mesh
+            val out = runCatching { withContext(Dispatchers.IO) { com.triposr.mobile.Joiner(source, com.triposr.mobile.MeshTools.load(java.io.File(other.dir(ctx), "mesh.bin"))) } }
+            busy = false
+            out.onSuccess { showThin = false; panel = null; place = it.at(com.triposr.mobile.Joiner.Spot.TOP, 0.35f); joining = it }
+            out.onFailure { CrashLog.error("join", it); Actions.toast(ctx, tr("הפעולה נכשלה: {0}", it.message)) }
+        }
+    }
+    if (tool3d == "style") StyleDialog({ tool3d = "" }) { style, detail ->
+        busy = true
+        scope.launch {
+            // Another style replaces the last one instead of being built on top of it.
+            val shown = AppState.mesh ?: mesh
+            val source = styled?.takeIf { it.second === shown }?.first ?: shown
+            val out = runCatching { withContext(Dispatchers.Default) { com.triposr.mobile.Styles.apply(source, style, detail) } }
+            busy = false
+            out.onSuccess { take(it); styled = source to it }
+            out.onFailure { CrashLog.error("style", it); Actions.toast(ctx, tr("הפעולה נכשלה: {0}", it.message)) }
+        }
+    }
     if (tool3d == "parts") PartsDialog(print?.report, { tool3d = "" }) { n, axis -> Creations.partsOf(AppState.mesh ?: mesh, n, axis, baseCut) }
     needModel?.let { g ->
         val advice = remember { DeviceTier.advice(ctx) }
@@ -641,6 +723,10 @@ private fun DockButton(icon: ImageVector, label: String, on: Boolean, onClick: (
 }
 
 /** A switch drawn as an icon with its name; lit when on. */
+@Composable
+private fun BrushSize(value: Float, onChange: (Float) -> Unit, onDone: () -> Unit) =
+    ValueSlider(tr("גודל המברשת: {0}", value.roundToInt()), value, onChange, 15f..220f, onDone = onDone)
+
 @Composable
 private fun ViewToggle(icon: ImageVector, label: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(modifier.pressable(onClick = onClick).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,

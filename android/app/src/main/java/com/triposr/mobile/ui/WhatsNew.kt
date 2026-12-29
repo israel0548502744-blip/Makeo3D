@@ -19,12 +19,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Draw
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.BatteryChargingFull
-import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.ContentCut
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,7 +50,7 @@ import com.triposr.mobile.tr
  */
 object WhatsNew {
     /** Which notes these are; shown when the phone has seen an older number. */
-    const val NOTES = 2
+    const val NOTES = 3
 
     var show by mutableStateOf(false)
 
@@ -71,12 +71,12 @@ object WhatsNew {
     class Item(val icon: ImageVector, val title: String, val text: String)
 
     fun items() = listOf(
-        Item(Icons.Rounded.AutoAwesome, tr("עיצוב חדש ומסודר"), tr("כל דבר במקום אחד: בית נקי, כל היצירות במסך אחד, וכל ההגדרות במסך אחד.")),
-        Item(Icons.Rounded.ViewInAr, tr("המודל המדויק הוא הראשי"), tr("הוא בונה צורה חדה יותר. המודל המהיר נשאר לתוצאה בשניות, ובוחרים ביניהם לפני כל יצירה.")),
-        Item(Icons.Rounded.TouchApp, tr("מסך תוצאה נקי"), tr("הדגם על כל המסך, וארבע פעולות למטה: תצוגה, עריכה, שיתוף והדפסה.")),
-        Item(Icons.Rounded.CheckCircle, tr("שינויים לא הולכים לאיבוד"), tr("אם ערכת ולא שמרת, האפליקציה תשאל לפני שיוצאים.")),
-        Item(Icons.Rounded.Draw, tr("ציור על כל המסך"), tr("לוח ציור גדול שלא זז בזמן שמציירים, ורואים את עובי הקו לפני.")),
-        Item(Icons.Rounded.BatteryChargingFull, tr("פחות סוללה"), tr("הרקע והכפתורים כבר לא זזים כל הזמן.")),
+        Item(Icons.Rounded.Brush, tr("צביעה באצבע"), tr("משנים צבע לכל חלק בדגם, או לוקחים צבע מהדגם עצמו.")),
+        Item(Icons.Rounded.Apps, tr("סגנונות"), tr("הופכים דגם לקוביות, ללבני משחק או לפאות גדולות.")),
+        Item(Icons.Rounded.Link, tr("חיבור שני דגמים"), tr("כובע על דמות, או שתי דמויות יחד: בוחרים מקום, גודל וסיבוב.")),
+        Item(Icons.Rounded.ContentCut, tr("הדפסה חכמה יותר"), tr("בוחרים גודל ורואים כמה חומר, זמן ומחיר. אפשר להוסיף בסיס עם שם, או לחתוך דגם גדול לחלקים עם פינים.")),
+        Item(Icons.Rounded.Save, tr("גיבוי, אלבומים ושכפול"), tr("כל הפרויקטים לקובץ אחד ובחזרה, מההגדרות. בתפריט של כל פרויקט: אלבום ושכפול.")),
+        Item(Icons.Rounded.CheckCircle, tr("בדיקת תמונה והשוואה"), tr("האפליקציה אומרת לפני היצירה אם התמונה מתאימה, ואפשר להשוות בין שני המודלים.")),
     )
 }
 

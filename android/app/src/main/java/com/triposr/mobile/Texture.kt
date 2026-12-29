@@ -245,3 +245,81 @@ fun Mesh.texturedArrays(): TexturedArrays? {
     }
     return TexturedArrays(pos.toArray(), nor.toArray(), tex.toArray(), out)
 }
+
+/** Lays paint over a baked texture ([TextureAtlas]): what a finger painted on the corners of a model's triangles. */
+object TexturePaint {
+    /**
+     * [old] with the paint on it. [paint] holds per vertex the color times its cover, and the
+     * cover. Triangles without a place of their own in the texture (the skin over an erased part
+     * takes one texel of its rim) get a small one below the rest, and [uvs] is changed to match.
+     */
+    fun apply(old: Texture, uvs: FloatArray, tris: IntArray, paint: FloatArray): Texture {
+        val nt = tris.size / 3
+        val wet = IntList(); val placeless = IntList()
+        for (t in 0 until nt) {
+            if ((0..2).none { paint[tris[t * 3 + it] * 4 + 3] > 0.002f }) continue
+            wet.add(t)
+            val o = t * 6
+            val area = (uvs[o + 2] - uvs[o]) * (uvs[o + 5] - uvs[o + 1]) - (uvs[o + 3] - uvs[o + 1]) * (uvs[o + 4] - uvs[o])
+            if (kotlin.math.abs(area) * old.size * old.size < 0.5f) placeless.add(t)
+        }
+        if (wet.size == 0) return old
+        var size = old.size
+        if (placeless.size > 0) {
+            val per = size / CELL
+            size += (placeless.size + per - 1) / per * CELL
+        }
+        val px: IntArray
+        if (size == old.size) px = old.pixels.copyOf()
+        else {
+            px = IntArray(size * size) { 0xFF shl 24 }
+            for (y in 0 until old.size) System.arraycopy(old.pixels, y * old.size, px, y * size, old.size)
+            val own = placeless.toArray(); val per = old.size / CELL
+            val color = IntArray(own.size) { i ->
+                val x = (uvs[own[i] * 6] * old.size).toInt().coerceIn(0, old.size - 1); val y = (uvs[own[i] * 6 + 1] * old.size).toInt().coerceIn(0, old.size - 1)
+                old.pixels[y * old.size + x]
+            }
+            val k = old.size.toFloat() / size
+            for (i in uvs.indices) uvs[i] *= k
+            for ((i, t) in own.withIndex()) {
+                val x0 = i % per * CELL; val y0 = old.size + i / per * CELL
+                for (y in y0 until y0 + CELL) for (x in x0 until x0 + CELL) px[y * size + x] = color[i]
+                val lo = 1f; val hi = CELL - 1f
+                for ((c, at) in listOf(lo to lo, hi to lo, lo to hi).withIndex()) {
+                    uvs[t * 6 + c * 2] = (x0 + at.first) / size; uvs[t * 6 + c * 2 + 1] = (y0 + at.second) / size
+                }
+            }
+        }
+        val dry = px.copyOf()
+        val list = wet.toArray()
+        // The texel of margin around a triangle first, then the inside: on the line between two
+        // triangles of one cell, the inside of each wins over the other's margin.
+        for (inside in booleanArrayOf(false, true)) for (t in list) {
+            val o = t * 6
+            val ax = uvs[o] * size; val ay = uvs[o + 1] * size; val bx = uvs[o + 2] * size; val by = uvs[o + 3] * size; val cx = uvs[o + 4] * size; val cy = uvs[o + 5] * size
+            val det = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+            if (kotlin.math.abs(det) < 0.5f) continue
+            val x0 = kotlin.math.floor(minOf(ax, bx, cx) - 1f + 0.01f).toInt().coerceAtLeast(0); val x1 = kotlin.math.floor(maxOf(ax, bx, cx) + 1f - 0.01f).toInt().coerceAtMost(size - 1)
+            val y0 = kotlin.math.floor(minOf(ay, by, cy) - 1f + 0.01f).toInt().coerceAtLeast(0); val y1 = kotlin.math.floor(maxOf(ay, by, cy) + 1f - 0.01f).toInt().coerceAtMost(size - 1)
+            // How much one texel is worth along each corner's own direction.
+            val step = (kotlin.math.abs(bx - ax) + kotlin.math.abs(by - ay) + kotlin.math.abs(cx - ax) + kotlin.math.abs(cy - ay)) / kotlin.math.abs(det)
+            val va = tris[t * 3] * 4; val vb = tris[t * 3 + 1] * 4; val vc = tris[t * 3 + 2] * 4
+            for (y in y0..y1) for (x in x0..x1) {
+                val dx = x + 0.5f - ax; val dy = y + 0.5f - ay
+                var wb = (dx * (cy - ay) - dy * (cx - ax)) / det; var wc = ((bx - ax) * dy - (by - ay) * dx) / det
+                var wa = 1f - wb - wc
+                val low = minOf(wa, wb, wc)
+                if (inside && low < -1e-3f || !inside && (low >= -1e-3f || low < -1.1f * step)) continue
+                wa = wa.coerceAtLeast(0f); wb = wb.coerceAtLeast(0f); wc = wc.coerceAtLeast(0f)
+                val sum = wa + wb + wc; wa /= sum; wb /= sum; wc /= sum
+                val cover = paint[va + 3] * wa + paint[vb + 3] * wb + paint[vc + 3] * wc
+                val d = dry[y * size + x]
+                fun ch(sh: Int, c: Int) = (((d shr sh) and 0xFF) * (1f - cover) + 255f * (paint[va + c] * wa + paint[vb + c] * wb + paint[vc + c] * wc) + 0.5f).toInt().coerceIn(0, 255)
+                px[y * size + x] = (0xFF shl 24) or (ch(16, 0) shl 16) or (ch(8, 1) shl 8) or ch(0, 2)
+            }
+        }
+        return Texture(size, px)
+    }
+
+    private const val CELL = 6
+}

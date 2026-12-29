@@ -47,13 +47,13 @@ class MeshView(context: Context) : GLSurfaceView(context) {
      */
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        lastMesh = null; editor = null; onBrush = null; onStroke = null; partner = null
+        lastMesh = null; editor = null; onBrush = null; onStroke = null; onSample = null; partner = null
         renderer.forget()
     }
 
     // ---- touch-up (see MeshEditor): one finger rubs, two fingers move and zoom
     /** STRETCH is a panel of sliders: the finger turns the model meanwhile, like ROTATE. */
-    enum class Tool { ROTATE, ERASE, SMOOTH, RAISE, SINK, FLATTEN, PULL, STRETCH }
+    enum class Tool { ROTATE, ERASE, SMOOTH, RAISE, SINK, FLATTEN, PULL, STRETCH, PAINT, SAMPLE }
     @Volatile var editor: MeshEditor? = null; private set
     var tool = Tool.ROTATE
     /** Brush radius in view pixels. */
@@ -62,6 +62,10 @@ class MeshView(context: Context) : GLSurfaceView(context) {
     var through = false
     /** How hard the shaping tools press, 0..1. */
     var strength = 0.5f
+    /** What PAINT paints with, 0..1. */
+    var paint = floatArrayOf(1f, 0f, 0f)
+    /** SAMPLE took this color from the model. */
+    var onSample: ((FloatArray) -> Unit)? = null
     /** This touch began beside the model: it turns the camera, whatever the tool. */
     private var beside = false
     /** Where the brush is, and whether it is down (for drawing the ring). */
@@ -73,14 +77,16 @@ class MeshView(context: Context) : GLSurfaceView(context) {
     private val camera = FloatArray(16)
     private val queued = java.util.concurrent.atomic.AtomicBoolean()
     @Volatile private var positionsDirty = false
+    @Volatile private var colorsDirty = false
 
     /** Starts touching up the mesh on show; drawn without its texture while this lasts. */
-    fun startEdit(): MeshEditor? {
+    fun startEdit(first: Tool = Tool.ERASE): MeshEditor? {
         val m = lastMesh ?: return null
-        val e = MeshEditor(m)
-        editor = e; tool = Tool.ERASE
+        // Paint leaves the shape alone, so flat faces keep corners (and colors) of their own.
+        val e = MeshEditor(m, join = first != Tool.PAINT)
+        editor = e; tool = first
         renderer.plain = true
-        queueEvent { renderer.upload(m) }
+        queueEvent { renderer.upload(e.src) }
         requestRender()
         return e
     }
@@ -130,7 +136,8 @@ class MeshView(context: Context) : GLSurfaceView(context) {
         if (queued.compareAndSet(false, true)) queueEvent {
             queued.set(false)
             val p = positionsDirty; positionsDirty = false
-            renderer.update(if (p) e.positions else null, if (p) e.liveNormals() else null, e.indices)
+            val c = colorsDirty; colorsDirty = false
+            renderer.update(if (p) e.positions else null, if (p) e.liveNormals() else null, e.indices, if (c) e.colors else null)
         }
         requestRender()
     }
@@ -144,11 +151,14 @@ class MeshView(context: Context) : GLSurfaceView(context) {
             Tool.RAISE -> e.push(p, 0.08f * strength)
             Tool.SINK -> e.push(p, -0.08f * strength)
             Tool.FLATTEN -> e.flatten(p, strength)
+            Tool.PAINT -> e.paint(p, paint, strength)
+            Tool.SAMPLE -> { e.colorAt(p)?.let { onSample?.invoke(it) }; return }
             Tool.ROTATE, Tool.STRETCH, Tool.PULL -> {}
         }
+        if (tool == Tool.PAINT) colorsDirty = true
         stroked = true
         onBrush?.invoke(x, y, true)
-        push(e, tool != Tool.ERASE)
+        push(e, tool != Tool.ERASE && tool != Tool.PAINT)
     }
 
     // A pull: model units per screen pixel where the part was taken, and the last finger place.

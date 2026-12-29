@@ -8,7 +8,12 @@ package com.triposr.mobile
  * Strokes are closed on a background thread while the finger can already start the next one, so
  * everything that reads or changes the model is synchronized on the editor.
  */
-class MeshEditor(private val src: Mesh) {
+class MeshEditor(mesh: Mesh, join: Boolean = true) {
+    /** The model the edit began with: corners at one point are one, or a brush would tear flat faces apart. */
+    val src: Mesh = if (join) MeshTools.joined(mesh) else mesh
+    /** Made of flat faces on purpose (cubes, facets): its sharp corners are not spikes. */
+    private val flat = src !== mesh
+
     companion object {
         /** How much memory the undo history may keep. */
         const val MAX_UNDO_BYTES = 24L shl 20
@@ -27,8 +32,9 @@ class MeshEditor(private val src: Mesh) {
     /** The triangles still there. A new array after every change. */
     @Volatile var indices: IntArray = src.indices; private set
 
-    private class Step(val killed: IntArray, val added: IntArray, val moved: IntArray, val old: FloatArray, val new: FloatArray) {
-        val bytes get() = 4L * (killed.size + added.size + moved.size + old.size + new.size)
+    private class Step(val killed: IntArray, val added: IntArray, val moved: IntArray, val old: FloatArray, val new: FloatArray,
+                       val painted: IntArray, val paintOld: FloatArray, val paintNew: FloatArray) {
+        val bytes get() = 4L * (killed.size + added.size + moved.size + old.size + new.size + painted.size + paintOld.size + paintNew.size)
     }
     private val steps = ArrayList<Step>()
     private val undone = ArrayList<Step>()
@@ -109,6 +115,8 @@ class MeshEditor(private val src: Mesh) {
         if (nv + verts > degree.size) {
             val n = (nv + verts) * 5 / 4 + 16
             positions = positions.copyOf(n * 3); colors = colors.copyOf(n * 3)
+            base = base?.copyOf(n * 3); paint = paint?.copyOf(n * 4)
+            paintSlot?.let { s -> paintSlot = s.copyOf(n).also { it.fill(-1, s.size) } }
             degree = degree.copyOf(n); touched = touched.copyOf(n); flag = flag.copyOf(n)
         }
         if (nt + tris > alive.size) {
@@ -223,6 +231,7 @@ class MeshEditor(private val src: Mesh) {
             moreV += n * (rings[r] - 1) + 1; moreT += n * (2 * rings[r] - 1)
         }
         room(moreV, moreT)
+        val had = nv
         // chain[a]: the first of a's ring vertices (ring 1 .. rings - 1); ring 0 is a itself.
         val chain = IntArray(m) { -1 }
         for (r in 0 until rims) {
@@ -302,6 +311,8 @@ class MeshEditor(private val src: Mesh) {
                 positions[middle[r] * 3] = mx / n; positions[middle[r] * 3 + 1] = my / n; positions[middle[r] * 3 + 2] = mz / n
             }
         }
+        // A new skin starts from the color it was closed with.
+        base?.let { System.arraycopy(colors, had * 3, it, had * 3, (nv - had) * 3) }
         nStart = IntArray(0); live = null  // the neighbours and normals changed
         return added.toArray()
     }
@@ -425,6 +436,64 @@ class MeshEditor(private val src: Mesh) {
         updateNormals(p.verts)
     }
 
+    // ---- painting: how much paint lies on each vertex (r, g, b times the cover, and the cover
+    // itself), kept apart from the model's own color so that it can go into the texture too.
+    private var base: FloatArray? = null
+    private var paint: FloatArray? = null
+    /** Where a vertex painted in this stroke stands in [paintedNow]; -1 = not touched. */
+    private var paintSlot: IntArray? = null
+    private var paintedNow = IntList()
+    private var paintBefore = FloatList()
+    private var paintCover = FloatArray(0)
+
+    /**
+     * Paints the picked surface with [rgb]. Rubbing the same place in one stroke does not make it
+     * stronger than [opacity]; a new stroke does.
+     */
+    @Synchronized fun paint(p: Pick, rgb: FloatArray, opacity: Float = 1f) {
+        if (p.verts.isEmpty()) return
+        if (base == null) { base = colors.copyOf(); paint = FloatArray(degree.size * 4); paintSlot = IntArray(degree.size) { -1 } }
+        val pt = paint!!; val slot = paintSlot!!
+        for ((i, v) in p.verts.withIndex()) {
+            // Full color in most of the brush, soft only near its edge.
+            val a = (p.weight[i] * 3f).coerceAtMost(1f) * opacity.coerceIn(0f, 1f)
+            var s = slot[v]
+            if (s < 0) {
+                s = paintedNow.size; slot[v] = s; paintedNow.add(v)
+                for (c in 0..3) paintBefore.add(pt[v * 4 + c])
+                if (s >= paintCover.size) paintCover = paintCover.copyOf(maxOf(256, s * 2))
+                paintCover[s] = 0f
+            }
+            if (a <= paintCover[s]) continue
+            paintCover[s] = a
+            for (c in 0..3) now4[c] = paintBefore[s * 4 + c] * (1f - a) + (if (c < 3) rgb[c] else 1f) * a
+            setPaint(v, now4, 0)
+        }
+    }
+    private val now4 = FloatArray(4)
+
+    private fun setPaint(v: Int, from: FloatArray, at: Int) {
+        val pt = paint ?: return; val b = base ?: return
+        System.arraycopy(from, at, pt, v * 4, 4)
+        for (c in 0..2) colors[v * 3 + c] = b[v * 3 + c] * (1f - from[at + 3]) + from[at + c]
+    }
+
+    /** One color over the whole model. */
+    @Synchronized fun paintAll(rgb: FloatArray, opacity: Float = 1f) {
+        endStroke()
+        val all = IntList()
+        for (v in 0 until nv) if (degree[v] > 0) all.add(v)
+        val vs = all.toArray()
+        paint(Pick(vs, FloatArray(vs.size) { 1f }, 0f), rgb, opacity)
+        endStroke()
+    }
+
+    /** The color under the finger: of the picked vertex nearest to the middle of the brush. */
+    @Synchronized fun colorAt(p: Pick): FloatArray? {
+        val i = p.weight.indices.maxByOrNull { p.weight[it] } ?: return null
+        return colors.copyOfRange(p.verts[i] * 3, p.verts[i] * 3 + 3)
+    }
+
     /** The plane a flatten stroke presses toward: a point and a direction, set where the stroke begins. */
     private var plane: FloatArray? = null
 
@@ -507,7 +576,7 @@ class MeshEditor(private val src: Mesh) {
         val moved = BooleanArray(nv)
         val pinned = pinchedVertices()
         var settled = 0
-        for (round in 0 until 4) {
+        if (!flat) for (round in 0 until 4) {
             val spikes = IntList()
             for (v in 0 until nv) {
                 if (degree[v] == 0 || pinned[v]) continue
@@ -660,7 +729,7 @@ class MeshEditor(private val src: Mesh) {
 
     /** Closes the stroke in progress so that [undo] takes it back as one. */
     @Synchronized fun endStroke() {
-        if (killed.size == 0 && moved.size == 0 && addedNow.size == 0) return
+        if (killed.size == 0 && moved.size == 0 && addedNow.size == 0 && paintedNow.size == 0) return
         val m = moved.toArray()
         for (v in m) touched[v] = false
         val gone = killed.toArray()
@@ -669,7 +738,11 @@ class MeshEditor(private val src: Mesh) {
         if (added.isNotEmpty()) rebuild()
         val now = FloatArray(m.size * 3)
         for ((i, v) in m.withIndex()) { now[i * 3] = positions[v * 3]; now[i * 3 + 1] = positions[v * 3 + 1]; now[i * 3 + 2] = positions[v * 3 + 2] }
-        steps.add(Step(gone, added, m, old.toArray(), now))
+        val pv = paintedNow.toArray()
+        val pn = FloatArray(pv.size * 4)
+        for ((i, v) in pv.withIndex()) { System.arraycopy(paint!!, v * 4, pn, i * 4, 4); paintSlot!![v] = -1 }
+        steps.add(Step(gone, added, m, old.toArray(), now, pv, paintBefore.toArray(), pn))
+        paintedNow = IntList(); paintBefore = FloatList(); paintCover = FloatArray(0)
         // Up to 30 steps, and no more than MAX_UNDO_BYTES: on a dense model "smooth all" alone keeps
         // several MB, and the history once held a third of the app's memory.
         var bytes = 0L
@@ -680,7 +753,11 @@ class MeshEditor(private val src: Mesh) {
         killed = IntList(); moved = IntList(); old = FloatList()
     }
 
-    /** Keeps the biggest connected piece and removes the rest. Returns how many pieces went. */
+    /**
+     * Keeps the biggest connected piece and what belongs with it: pieces standing on the floor (a
+     * base, the parts of a cut model) and pieces sunk into it (a joined model). The rest goes.
+     * Returns how many pieces went.
+     */
     @Synchronized fun removeLoose(): Int = removeLooseQuiet().also { endStroke() }
 
     /** [removeLoose] that leaves the step open, so more can join it. */
@@ -698,9 +775,12 @@ class MeshEditor(private val src: Mesh) {
         if (pieces == 0) return 0
         var keep = 0
         for (v in 0 until nv) if (size[v] > size[keep]) keep = v
-        for (t in 0 until nt) if (alive[t] && find(idx[t * 3]) != keep) kill(t)
+        val live = IntList(nt * 3)
+        for (t in 0 until nt) if (alive[t]) for (e in 0..2) live.add(idx[t * 3 + e])
+        val stay = Printability.belonging(positions, live.toArray(), ::find, keep, HashMap<Int, Int>().also { m -> for (v in 0 until nv) if (size[v] > 0) m[v] = size[v] })
+        for (t in 0 until nt) if (alive[t] && find(idx[t * 3]) !in stay) kill(t)
         if (killed.size > 0) rebuild()
-        return pieces - 1
+        return pieces - stay.size
     }
 
     /** Takes back the last stroke. False when there is nothing to take back. */
@@ -712,6 +792,7 @@ class MeshEditor(private val src: Mesh) {
         for (t in s.added) { alive[t] = false; for (e in 0..2) degree[idx[t * 3 + e]]-- }
         for (t in s.killed) { alive[t] = true; for (e in 0..2) degree[idx[t * 3 + e]]++ }
         for ((i, v) in s.moved.withIndex()) { positions[v * 3] = s.old[i * 3]; positions[v * 3 + 1] = s.old[i * 3 + 1]; positions[v * 3 + 2] = s.old[i * 3 + 2] }
+        for ((i, v) in s.painted.withIndex()) setPaint(v, s.paintOld, i * 4)
         undone.add(s)
         live = null
         rebuild()
@@ -725,6 +806,7 @@ class MeshEditor(private val src: Mesh) {
         for (t in s.killed) { alive[t] = false; for (e in 0..2) degree[idx[t * 3 + e]]-- }
         for (t in s.added) { alive[t] = true; for (e in 0..2) degree[idx[t * 3 + e]]++ }
         for ((i, v) in s.moved.withIndex()) { positions[v * 3] = s.new[i * 3]; positions[v * 3 + 1] = s.new[i * 3 + 1]; positions[v * 3 + 2] = s.new[i * 3 + 2] }
+        for ((i, v) in s.painted.withIndex()) setPaint(v, s.paintNew, i * 4)
         steps.add(s)
         nStart = IntArray(0); live = null
         rebuild()
@@ -764,8 +846,11 @@ class MeshEditor(private val src: Mesh) {
             uvs?.let { System.arraycopy(uv!!, t * 6, it, k * 6, 6) }
             k++
         }
+        // The sharp texture hides the corner colors, so the paint goes into it as well.
+        val pt = paint?.let { p -> FloatArray(n * 4).also { for (v in 0 until nv) if (map[v] >= 0) System.arraycopy(p, v * 4, it, map[v] * 4, 4) } }
+        val tex = if (uvs == null) null else src.texture?.let { t -> if (pt == null) t else TexturePaint.apply(t, uvs, tri, pt) }
         return Mesh(pos, MeshTools.normals(pos, tri), col, tri).also {
-            it.uvs = uvs; it.texture = if (uvs != null) src.texture else null; it.sizeMm = src.sizeMm
+            it.uvs = uvs; it.texture = tex; it.sizeMm = src.sizeMm
         }
     }
 }

@@ -33,7 +33,7 @@ jobs:
           gradle-version: "8.14.3"
 
       - name: Make and check every product
-        run: gradle -p android :app:testGithubDebugUnitTest --tests '*CraftsQaTest*' --tests '*MeshEditTest*' --tests '*SculptTest*' --tests '*MeshColorTest*' --tests '*ThermalTest*' --tests '*PrintToolsTest*' --tests '*PhotoAndPrintTest*' --tests '*BackupTest*' --no-daemon
+        run: gradle -p android :app:testGithubDebugUnitTest --tests '*CraftsQaTest*' --tests '*MeshEditTest*' --tests '*SculptTest*' --tests '*MeshColorTest*' --tests '*ThermalTest*' --tests '*PrintToolsTest*' --tests '*PhotoAndPrintTest*' --tests '*BackupTest*' --tests '*PaintTest*' --tests '*StylesTest*' --tests '*JoinAndEditTest*' --no-daemon
 
       - name: Show test failures
         if: failure()

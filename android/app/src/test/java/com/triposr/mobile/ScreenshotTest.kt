@@ -186,6 +186,15 @@ class ScreenshotTest {
     @Test fun printTools() {
         openModel()
         shot("38_base_dialog") { com.triposr.mobile.ui.BaseDialog("נועה", {}) {} }
+        shot("42_paint_colors") {
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(20.dp)) {
+                com.triposr.mobile.ui.PaintColors(androidx.compose.ui.graphics.Color(0xFFE5322D), false, {}) {}
+            }
+        }
+        shot("43_style_dialog") { com.triposr.mobile.ui.StyleDialog({}) { _, _ -> } }
+        shot("44_join_dialog") { com.triposr.mobile.ui.JoinDialog(AppState.projects.first(), {}) {} }
+        val j = Joiner(sphere(), sphere())
+        shot("45_join_panel") { com.triposr.mobile.ui.JoinPanel(j, j.at(Joiner.Spot.TOP, 0.35f), false, {}, {}) {} }
         shot("40_album_dialog") { com.triposr.mobile.ui.AlbumDialog(AppState.projects.first()) {} }
         shot("39_parts_dialog") { com.triposr.mobile.ui.PartsDialog(Printability.prepared(sphere()).report, {}) { _, _ -> } }
     }

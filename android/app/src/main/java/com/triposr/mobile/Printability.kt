@@ -463,6 +463,72 @@ object Printability {
     }
 
     /**
+     * The connected pieces of a model that belong to it, by their [find] number: the [main] one,
+     * those standing on the floor (viewer space, y up; a plate, a pin), those sunk into the main
+     * one (a joined model), and any that [large] accepts by triangles and span.
+     */
+    fun belonging(p: FloatArray, tris: IntArray, find: (Int) -> Int, main: Int, size: Map<Int, Int>,
+                  large: (Int, Float, Float) -> Boolean = { _, _, _ -> false }): Set<Int> {
+        if (size.size == 1) return setOf(main)
+        fun none() = floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
+        val box = HashMap<Int, FloatArray>(); val all = none()
+        for (i in tris) {
+            val b = box.getOrPut(find(i)) { none() }
+            for (c in 0..2) { val x = p[i * 3 + c]
+                if (x < b[c]) b[c] = x; if (x > b[c + 3]) b[c + 3] = x
+                if (x < all[c]) all[c] = x; if (x > all[c + 3]) all[c + 3] = x }
+        }
+        fun span(b: FloatArray) = max(b[3] - b[0], max(b[4] - b[1], b[5] - b[2]))
+        val whole = span(all)
+        val keep = HashSet<Int>(); keep += main
+        for ((r, n) in size) {
+            val b = box[r] ?: continue
+            if (large(n, span(b), whole) || b[1] - all[1] < whole * 0.002f && span(b) >= whole * 0.015f) keep += r
+        }
+        // Of the others, the largest few are checked for lying inside the main piece.
+        val mb = box[main] ?: return keep
+        val rest = size.entries.filter { (r, _) -> r !in keep && box[r]?.let { b -> span(b) >= whole * 0.01f && (0..2).all { b[it] < mb[it + 3] && mb[it] < b[it + 3] } } == true }
+            .sortedByDescending { it.value }.take(12).map { it.key }
+        if (rest.isEmpty()) return keep
+        // Sunk in means corners of one lie inside the other. Only corners where the two boxes
+        // meet are asked, both ways: a cube on a round head has none of its own inside it.
+        val near = HashMap<Int, LinkedHashSet<Int>>(); val under = HashMap<Int, LinkedHashSet<Int>>()
+        for (r in rest) { near[r] = LinkedHashSet(); under[r] = LinkedHashSet() }
+        fun within(v: Int, b: FloatArray) = (0..2).all { p[v * 3 + it] >= b[it] && p[v * 3 + it] <= b[it + 3] }
+        for (i in tris) {
+            val f = find(i)
+            if (f == main) { for (r in rest) if (within(i, box[r]!!)) under[r]!!.add(i) }
+            else near[f]?.let { if (within(i, mb)) it.add(i) }
+        }
+        fun some(vs: Set<Int>): List<Int> { val step = maxOf(1, vs.size / 60); return vs.filterIndexed { k, _ -> k % step == 0 } }
+        /** How many of the corners [vs] lie inside the piece [of]. */
+        fun inside(vs: List<Int>, of: Int): Int {
+            if (vs.isEmpty()) return 0
+            val pt = vs.toIntArray(); val wind = IntArray(pt.size)
+            for (t in 0 until tris.size / 3) {
+                val a = tris[t * 3]; if (find(a) != of) continue
+                val b = tris[t * 3 + 1]; val c = tris[t * 3 + 2]
+                val ax = p[a * 3]; val ay = p[a * 3 + 1]; val bx = p[b * 3]; val by = p[b * 3 + 1]; val cx = p[c * 3]; val cy = p[c * 3 + 1]
+                val x0 = min(ax, min(bx, cx)); val x1 = max(ax, max(bx, cx)); val y0 = min(ay, min(by, cy)); val y1 = max(ay, max(by, cy))
+                for (k in pt.indices) {
+                    // A hair aside, so the line up from a corner doesn't run along an edge.
+                    val x = p[pt[k] * 3] + whole * 1.3e-5f; val y = p[pt[k] * 3 + 1] + whole * 0.7e-5f
+                    if (x < x0 || x > x1 || y < y0 || y > y1) continue
+                    val ea = (bx - ax) * (y - ay) - (by - ay) * (x - ax); val eb = (cx - bx) * (y - by) - (cy - by) * (x - bx); val ec = (ax - cx) * (y - cy) - (ay - cy) * (x - cx)
+                    val turn = ea + eb + ec
+                    if (turn == 0f || !(ea >= 0 && eb >= 0 && ec >= 0 || ea <= 0 && eb <= 0 && ec <= 0)) continue
+                    val z = (eb * p[a * 3 + 2] + ec * p[b * 3 + 2] + ea * p[c * 3 + 2]) / turn
+                    if (z > p[pt[k] * 3 + 2]) wind[k] += if (turn > 0) 1 else -1
+                }
+            }
+            return wind.count { it > 0 }
+        }
+        // More than a stray point: a line that meets an edge can count one wrongly.
+        for (r in rest) if (inside(some(near[r]!!), main) >= 2 || inside(some(under[r]!!), r) >= 2) keep += r
+        return keep
+    }
+
+    /**
      * Removes bits floating in the air. A part stays when it has at least 2% of the largest
      * part's triangles, is large (a plain plate has few triangles), or stands on the floor (a pin).
      */
@@ -477,21 +543,7 @@ object Printability {
         val size = HashMap<Int, Int>()
         for (t in 0 until tris.size / 3) { val r = find(tris[t * 3]); size[r] = (size[r] ?: 0) + 1 }
         val largest = size.values.maxOrNull() ?: return tris to 0
-        // Each part's box: lowest y (the floor in viewer space), and its extents.
-        val box = HashMap<Int, FloatArray>()
-        val all = floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
-        for (i in tris) {
-            val b = box.getOrPut(find(i)) { floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE) }
-            for (c in 0..2) { val x = p[i * 3 + c]
-                if (x < b[c]) b[c] = x; if (x > b[c + 3]) b[c + 3] = x
-                if (x < all[c]) all[c] = x; if (x > all[c + 3]) all[c + 3] = x }
-        }
-        fun span(b: FloatArray) = max(b[3] - b[0], max(b[4] - b[1], b[5] - b[2]))
-        val whole = span(all)
-        val keep = size.filter { (r, n) ->
-            val b = box[r]!!
-            n >= largest * 0.02 || span(b) >= whole * 0.2f || (b[1] - all[1] < whole * 0.002f && span(b) >= whole * 0.015f)
-        }.keys
+        val keep = belonging(p, tris, ::find, size.maxBy { it.value }.key, size) { n, span, whole -> n >= largest * 0.02 || span >= whole * 0.2f }
         val out = IntList()
         for (t in 0 until tris.size / 3) if (find(tris[t * 3]) in keep) { out.add(tris[t * 3]); out.add(tris[t * 3 + 1]); out.add(tris[t * 3 + 2]) }
         return out.toArray() to (size.size - keep.size)

@@ -53,8 +53,37 @@ object MeshTools {
     }
 
     /** Taubin smoothing (lambda/mu), which smooths without shrinking the model. */
-    fun smooth(mesh: Mesh, iterations: Int): Mesh {
-        if (iterations <= 0) return mesh
+    /**
+     * [mesh] with one vertex where several stand at the same point. Models with flat faces (cubes,
+     * facets, cut parts) give each face corners of its own; moving or closing such a surface
+     * would tear it. Returns the same mesh when its surface is already joined.
+     */
+    fun joined(mesh: Mesh): Mesh {
+        val idx = mesh.indices
+        val edges = LongArray(idx.size) { i ->
+            val a = idx[i]; val b = idx[if (i % 3 == 2) i - 2 else i + 1]
+            (minOf(a, b).toLong() shl 32) or maxOf(a, b).toLong()
+        }
+        edges.sort()
+        var open = false; var i = 0
+        while (i < edges.size && !open) { var j = i + 1; while (j < edges.size && edges[j] == edges[i]) j++; open = j - i == 1; i = j }
+        if (!open) return mesh
+        val p = mesh.positions; val nv = mesh.vertexCount
+        val ids = HashMap<Triple<Int, Int, Int>, Int>(nv)
+        // A hundredth of a millimetre on a 10 cm model.
+        fun q(x: Float) = Math.round(x * 1e4f)
+        val map = IntArray(nv) { v -> ids.getOrPut(Triple(q(p[v * 3]), q(p[v * 3 + 1]), q(p[v * 3 + 2]))) { ids.size } }
+        if (ids.size == nv) return mesh
+        val pos = FloatArray(ids.size * 3); val col = FloatArray(ids.size * 3); val n = IntArray(ids.size)
+        for (v in 0 until nv) { val m = map[v]; n[m]++; for (c in 0..2) { pos[m * 3 + c] = p[v * 3 + c]; col[m * 3 + c] += mesh.colors[v * 3 + c] } }
+        for (m in n.indices) for (c in 0..2) col[m * 3 + c] /= n[m].toFloat()
+        val tri = IntArray(idx.size) { map[idx[it]] }
+        return Mesh(pos, normals(pos, tri), col, tri).also { it.sizeMm = mesh.sizeMm; it.uvs = mesh.uvs; it.texture = mesh.texture }
+    }
+
+    fun smooth(source: Mesh, iterations: Int): Mesh {
+        if (iterations <= 0) return source
+        val mesh = joined(source)
         val nv = mesh.vertexCount
         // Neighbour lists in CSR form, built from the triangle edges.
         val deg = IntArray(nv)
