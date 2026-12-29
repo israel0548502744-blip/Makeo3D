@@ -77,7 +77,10 @@ object Toy {
     fun find(src: Bitmap): Found {
         val k = SAMPLES.toFloat() / max(src.width, src.height)
         val w = (src.width * k).toInt().coerceAtLeast(16); val h = (src.height * k).toInt().coerceAtLeast(16)
-        val px = IntArray(w * h).also { Bitmap.createScaledBitmap(src, w, h, true).getPixels(it, 0, w, 0, 0, w, h) }
+        // Halved step by step: one big step skips pixels, and thin lines come out dashed.
+        var small = src
+        while (small.width >= w * 2 && small.height >= h * 2) small = Bitmap.createScaledBitmap(small, small.width / 2, small.height / 2, true)
+        val px = IntArray(w * h).also { Bitmap.createScaledBitmap(small, w, h, true).getPixels(it, 0, w, 0, 0, w, h) }
         for (i in px.indices) if (Color.alpha(px[i]) < 128) px[i] = Color.WHITE
         val even = evenLight(px, w, h)
         val ink = BooleanArray(w * h) {
@@ -86,6 +89,7 @@ object Toy {
             val hi = max(r, max(g, b)); val lo = min(r, min(g, b))
             hi < 190 || (hi - lo) > hi * 0.2f
         }
+        dropRuling(even, ink, w, h)
         // The table around the page, its shadow and fingers come in from the edge of the photo.
         val all = ink.copyOf()
         dropFromEdge(ink, w, h)
@@ -108,6 +112,61 @@ object Toy {
         val back = Mask(lines.w, lines.h, BooleanArray(lines.w * lines.h) { out[(it / lines.w + pad) * wide.w + it % lines.w + pad] > r })
         // Whiskers thinner than a millimetre or so would not print.
         return Templates.largest(back)
+    }
+
+    /**
+     * Takes the printed lines or squares of a notebook page off [ink], and off [px] so the toy is
+     * not striped. They are what is thin, pale and straight, many times over in one direction.
+     */
+    private fun dropRuling(px: IntArray, ink: BooleanArray, w: Int, h: Int) {
+        val dark = IntArray(px.size) { 250 - min(Color.red(px[it]), min(Color.green(px[it]), Color.blue(px[it]))) }
+        // Filled areas are thick: pale or not, they are drawing.
+        val some = Mask(w, h, BooleanArray(px.size) { dark[it] > 18 })
+        val deep = Templates.distanceOutside(Mask(w, h, BooleanArray(px.size) { !some.cells[it] }))
+        val thick = Templates.dilate(Mask(w, h, BooleanArray(px.size) { some.cells[it] && deep[it] > 2.5f }), 2.5f)
+        val pale = BooleanArray(px.size) { some.cells[it] && !thick.cells[it] && dark[it] < 130 }
+        val clean = px.indices.filter { dark[it] <= 18 }
+        if (clean.isEmpty()) return
+        val paper = Color.rgb(clean.map { Color.red(px[it]) }.average().roundToInt(), clean.map { Color.green(px[it]) }.average().roundToInt(), clean.map { Color.blue(px[it]) }.average().roundToInt())
+        val reach = SAMPLES / 15
+        for (down in listOf(false, true)) {
+            var best = IntList()
+            for (slant in -14..14 step 2) {
+                val s = kotlin.math.tan(slant * Math.PI / 180).toFloat()
+                val found = IntList()
+                for (i in px.indices) {
+                    if (!pale[i]) continue
+                    val x = i % w; val y = i / w
+                    var hit = 0; var seen = 0
+                    for (t in -reach..reach) {
+                        val across = (t * s).roundToInt()
+                        val u = if (down) x + across else x + t; val v = if (down) y + t else y + across
+                        if (u !in 1 until w - 1 || v !in 1 until h - 1) continue
+                        val at = v * w + u; val side = if (down) 1 else w
+                        // The pen crossing a printed line hides it: that says nothing.
+                        if (thick.cells[at] || dark[at] >= 130) continue
+                        seen++
+                        if (pale[at] || pale[at - side] || pale[at + side]) hit++
+                    }
+                    if (seen > reach && hit > seen * 0.85f) found.add(i)
+                }
+                if (found.size > best.size) best = found
+            }
+            if (best.size < SAMPLES * 2) continue
+            val rows = best.toArray()
+            val usual = rows.map { dark[it] }.sorted()[rows.size / 2]
+            for (i in rows) {
+                val x = i % w; val y = i / w
+                for (o in -1..1) {
+                    val u = if (down) x + o else x; val v = if (down) y else y + o
+                    if (u !in 0 until w || v !in 0 until h) continue
+                    val at = v * w + u
+                    if (thick.cells[at] || dark[at] > usual * 1.7f + 12) continue
+                    ink[at] = false
+                    px[at] = paper
+                }
+            }
+        }
     }
 
     private fun dropFromEdge(ink: BooleanArray, w: Int, h: Int) {

@@ -242,6 +242,7 @@
 | `apk-138` | סבב 4: צביעה באצבע (`MeshEditor.paint`, `TexturePaint` כותב גם לטקסטורה, `ui/PaintUi.kt`), סגנונות (`Styles.kt`: קוביות, לבנים, פאות), חיבור דגמים (`Joiner.kt`, `ui/JoinUi.kt`). תיקון: "תיקון אוטומטי" כבר לא מוחק בסיס, חלקים חתוכים או דגם מחובר (`Printability.belonging`); `MeshTools.joined` מחבר פינות כפולות לפני עריכה |
 | `apk-139` | סבב 5: תור תמונות (`PhotoQueue.kt`, הלולאה ב-`AppState.start`; התמונות נשמרות בקבצים ושורדות סגירה), רשימת שמות (`Creations.makeKit`, `PrintTools.beds`), סרטון לפני ואחרי (`TurntableVideo`). תיקון: מודל שמסתיים ברקע כבר לא מחליף את הדגם שעל המסך. בדיקות: `PhotoQueueTest`, `NameListTest`; הסרטון נבדק באמולטור: Stress test עם `stages=videos` |
 | `apk-140` | סבב 6: צעצוע מציור (`Toy.kt`), שח אישי (`Chess.kt`, `PrintTools.onFoot`), המצלמה מתרחקת לפי הדגם (`Framing.kt`), דגמים מאותה ריצה לא נמחקים אוטומטית (`AppState.batch`) |
+| `apk-141` | גודל אמיתי לפי מטבע (`ui/CoinSize.kt`, בחלון ההדפסה), צעצוע מציור גם על דף שורות ומשבצות (`Toy.dropRuling`), חלונות נגללים במסך קטן |
 
 **לקח (29.12.2026):** בנייה 136 נפלה בשלב הפרסום ("Resource not accessible by integration") אחרי שנדחף commit שמשנה קובץ workflow באמצע הבנייה. כשמשנים `.github/workflows`, לחכות שהבנייה הקודמת תסתיים, או להסתמך על הבנייה הבאה.
 

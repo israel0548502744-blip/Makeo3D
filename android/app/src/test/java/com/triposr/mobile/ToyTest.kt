@@ -27,12 +27,16 @@ class ToyTest {
     private fun save(b: Bitmap, name: String) = File(out, "toy_$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
 
     /** A page on a table, lit from one side, with noise; the figure is outlined and partly colored in. */
-    private fun page(table: Boolean = true, gap: Boolean = false, colored: Boolean = true, pen: Float = 9f): Bitmap {
+    private fun page(table: Boolean = true, gap: Boolean = false, colored: Boolean = true, pen: Float = 9f, rules: Int = 0): Bitmap {
         val w = 1200; val h = 1500
         val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val c = Canvas(b)
         c.drawColor(if (table) Color.rgb(120, 82, 50) else Color.rgb(246, 244, 236))
         val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         if (table) { c.save(); c.rotate(3f, w / 2f, h / 2f); c.drawRect(110f, 100f, w - 110f, h - 90f, fill.apply { color = Color.rgb(246, 244, 236) }) }
+        // A page from a notebook: lines, or squares.
+        val ruled = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 3f; color = Color.rgb(150, 180, 220) }
+        if (rules > 0) for (y in 150 until h - 100 step 55) c.drawLine(110f, y.toFloat(), w - 110f, y.toFloat(), ruled)
+        if (rules > 1) for (x in 150 until w - 110 step 55) c.drawLine(x.toFloat(), 100f, x.toFloat(), h - 90f, ruled)
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = pen; color = Color.rgb(45, 45, 60); strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
         val body = Path().apply {
             // Head, arms, legs in one wobbly line.
@@ -72,7 +76,8 @@ class ToyTest {
         val expected = share(Toy.find(page(table = false)))
         println("toy: body is %.3f of the photo".format(expected))
         assertTrue("$expected", expected in 0.12f..0.25f)
-        for ((name, p) in listOf("table" to page(), "gap" to page(gap = true), "outline" to page(colored = false), "thin" to page(colored = false, pen = 5f), "gap_outline" to page(gap = true, colored = false))) {
+        for ((name, p) in listOf("table" to page(), "gap" to page(gap = true), "outline" to page(colored = false), "thin" to page(colored = false, pen = 5f), "gap_outline" to page(gap = true, colored = false),
+            "lines" to page(rules = 1), "lines_outline" to page(rules = 1, colored = false), "squares" to page(rules = 2), "squares_outline" to page(rules = 2, colored = false, pen = 6f))) {
             val f = Toy.find(p)
             save(p, "page_$name")
             save(Bitmap.createBitmap(IntArray(f.w * f.h) { if (f.body.cells[it]) f.px[it] else Color.rgb(20, 20, 30) }, f.w, f.h, Bitmap.Config.ARGB_8888), "found_$name")
