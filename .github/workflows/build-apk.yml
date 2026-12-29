@@ -11,7 +11,14 @@ on:
 permissions:
   contents: write
 
+# The build is uploaded as a draft, which neither the app nor visitors see, and is published once
+# the tests pass. A build whose tests fail (or were stopped by a newer push) is thrown away.
 jobs:
+  tests:
+    uses: ./.github/workflows/crafts-qa.yml
+  screens:
+    uses: ./.github/workflows/ui-screenshots.yml
+
   build:
     runs-on: ubuntu-latest
     env:
@@ -57,20 +64,45 @@ jobs:
       # artifact storage quota filled up with a copy of every build (build 103 failed on it).
 
       # gh CLI instead of softprops/action-gh-release: its current v2 fails here with a 403.
-      - name: Publish as the latest release
+      - name: Upload as a draft release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: apk-${{ github.run_number }}
         run: |
           printf 'Install Makeo3D.apk on the phone (allow installing from unknown sources).\nThe AI models are downloaded from inside the app.\nBuilt from %s @ %s.\n' "${{ github.ref_name }}" "${{ github.sha }}" > notes.txt
-          gh release create "$TAG" Makeo3D.apk $(ls Makeo3D-play.aab 2>/dev/null) --target "${{ github.sha }}" --title "Sculpzy build ${{ github.run_number }}" \
-            --notes-file notes.txt --latest
+          gh release create "$TAG" --draft Makeo3D.apk $(ls Makeo3D-play.aab 2>/dev/null) --target "${{ github.sha }}" --title "Sculpzy build ${{ github.run_number }}" \
+            --notes-file notes.txt
 
-      - name: Publish to the public repository (where the app looks for updates)
+      - name: Upload a draft to the public repository (where the app looks for updates)
         if: env.PUBLIC_TOKEN != ''
         env:
           GH_TOKEN: ${{ env.PUBLIC_TOKEN }}
           TAG: apk-${{ github.run_number }}
         run: |
-          gh release create "$TAG" Makeo3D.apk -R israel0548502744-blip/makeo3d-public \
-            --title "Sculpzy build ${{ github.run_number }}" --notes-file notes.txt --latest
+          gh release create "$TAG" --draft Makeo3D.apk -R israel0548502744-blip/makeo3d-public \
+            --title "Sculpzy build ${{ github.run_number }}" --notes-file notes.txt
+
+  publish:
+    needs: [build, tests, screens]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      TAG: apk-${{ github.run_number }}
+      PASSED: ${{ needs.build.result == 'success' && needs.tests.result == 'success' && needs.screens.result == 'success' }}
+      PUBLIC_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+      OWN_TOKEN: ${{ github.token }}
+    steps:
+      - name: Publish, or throw the draft away
+        run: |
+          finish() {  # repository, token
+            [ -n "$2" ] || return 0
+            if [ "$PASSED" = true ]; then
+              GH_TOKEN="$2" gh release edit "$TAG" -R "$1" --draft=false --latest
+            else
+              GH_TOKEN="$2" gh release delete "$TAG" -R "$1" --yes || true
+            fi
+          }
+          finish "$GITHUB_REPOSITORY" "$OWN_TOKEN"
+          finish israel0548502744-blip/makeo3d-public "$PUBLIC_TOKEN"
+          echo "tests: ${{ needs.tests.result }}, screens: ${{ needs.screens.result }}, build: ${{ needs.build.result }}"
+          [ "$PASSED" = true ]

@@ -320,7 +320,10 @@ object MeshTools {
      * Compact binary format for saved projects. A baked texture adds a UV block after the
      * indices and a texture.bin next to [file].
      */
-    fun save(mesh: Mesh, file: File) {
+    /** Saves [mesh] as the project file [file], with its texture and the rest next to it, all or nothing. */
+    fun save(mesh: Mesh, file: File) = ProjectFiles.saveModel(file.parentFile!!) { write(mesh, File(it, file.name)) }
+
+    private fun write(mesh: Mesh, file: File) {
         val nv = mesh.positions.size; val ni = mesh.indices.size
         val uvs = mesh.uvs?.takeIf { mesh.texture != null }
         val buf = ByteBuffer.allocate(12 + (nv * 3 + ni) * 4 + (uvs?.let { 4 + it.size * 4 } ?: 0)).order(ByteOrder.LITTLE_ENDIAN)
@@ -334,25 +337,28 @@ object MeshTools {
             buf.asFloatBuffer().put(uvs)
         }
         val texFile = File(file.parentFile, "texture.bin")
-        if (uvs != null) mesh.texture!!.save(texFile) else texFile.delete()
+        if (uvs != null) mesh.texture!!.save(texFile)
         val planFile = File(file.parentFile, "plan.bin")
         mesh.plan?.let { p ->
             val b = ByteBuffer.allocate(12 + p.heights.size * 4).order(ByteOrder.LITTLE_ENDIAN)
             b.putInt(p.w).putInt(p.h).putFloat(p.cellMm); b.asFloatBuffer().put(p.heights)
             planFile.writeBytes(b.array())
-        } ?: planFile.delete()
+        }
         val sizeFile = File(file.parentFile, "size_mm.txt")
-        mesh.sizeMm?.let { sizeFile.writeText(it.toString()) } ?: sizeFile.delete()
+        mesh.sizeMm?.let { sizeFile.writeText(it.toString()) }
         buf.rewind()
         FileChannel.open(file.toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE,
             StandardOpenOption.TRUNCATE_EXISTING).use { it.write(buf) }
     }
 
-    fun load(file: File): Mesh {
+    fun load(file: File): Mesh = ProjectFiles.readModel(file.parentFile!!) { read(file) }
+
+    private fun read(file: File): Mesh {
         val bytes = file.readBytes()
         val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         require(buf.int == 0x4D525354) { "bad project file" }
         val nv = buf.int; val ni = buf.int
+        require(nv >= 0 && ni >= 0 && 12 + nv * 12L + ni * 4L <= bytes.size) { "the model file is cut short" }
         val fb = buf.slice().order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
         val pos = FloatArray(nv); val nor = FloatArray(nv); val col = FloatArray(nv)
         fb.get(pos); fb.get(nor); fb.get(col)

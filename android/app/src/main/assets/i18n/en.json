@@ -979,5 +979,7 @@
 "בתמונה שבה מטבע מונח ליד החפץ: גרור את הקו הכתום לרוחב המטבע, ואת הסגול לצד הארוך ביותר של החפץ.": "In a photo with a coin next to the object: drag the orange line across the coin, and the purple one along the object’s longest side.",
 "תמונה אחרת": "Another photo",
 "החפץ באורך {0} ס״מ": "The object is {0} cm long",
-"החפץ באורך {0} ס״מ. גודל ההדפסה מוגבל לבין 2 ל־30 ס״מ.": "The object is {0} cm long. The print size is limited to 2 to 30 cm."
+"החפץ באורך {0} ס״מ. גודל ההדפסה מוגבל לבין 2 ל־30 ס״מ.": "The object is {0} cm long. The print size is limited to 2 to 30 cm.",
+"דגם ששוחזר": "Recovered model",
+"אין מספיק מקום פנוי בטלפון לשמירת הדגם. פנה מקום ונסה שוב.": "There is not enough free space on the phone to save the model. Free some space and try again."
 }

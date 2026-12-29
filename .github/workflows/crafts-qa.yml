@@ -2,15 +2,15 @@ name: Print products QA
 
 # Makes every print product on the JVM (Robolectric), checks the geometry and the STL export, and
 # publishes the report and a picture of each product to the "qa-results" branch.
+# Called by "Build Sculpzy Android APK", which publishes nothing until this passes.
 on:
   workflow_dispatch:
-  push:
-    branches: ["**"]
-    paths: ["android/**", ".github/workflows/crafts-qa.yml"]
+  workflow_call:
 
 # A newer push on the same branch cancels the older run (saves Actions minutes).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Not github.workflow: inside a call that is the caller's name, shared by all it calls.
+  group: qa-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -39,8 +39,9 @@ jobs:
         with:
           gradle-version: "8.14.3"
 
+      # Every test but the screenshots (their own job), so a new one is never forgotten.
       - name: Make and check every product
-        run: gradle -p android :app:testGithubDebugUnitTest --tests '*CraftsQaTest*' --tests '*MeshEditTest*' --tests '*SculptTest*' --tests '*MeshColorTest*' --tests '*ThermalTest*' --tests '*PrintToolsTest*' --tests '*PhotoAndPrintTest*' --tests '*BackupTest*' --tests '*PaintTest*' --tests '*StylesTest*' --tests '*JoinAndEditTest*' --tests '*PhotoQueueTest*' --tests '*NameListTest*' --tests '*ToyTest*' --no-daemon
+        run: gradle -p android :app:testGithubDebugUnitTest -PnoScreens --no-daemon
 
       - name: Show test failures
         if: failure()

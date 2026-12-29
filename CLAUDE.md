@@ -12,6 +12,7 @@ Package id is still `com.triposr.mobile`.
 - Only commercially permissive licenses (MIT/Apache/BSD/OFL). No non-commercial code or weights.
 - Never claim something works without a real test (CI run, screenshot, or the user's device report).
 - Work on branch `ccr-755aee2e-0wbwnj`; no PR unless asked. No model names in commits.
+- A build is published only after all tests pass (`build-apk.yml` calls the two test workflows; until then it is a draft). New test classes run by themselves.
 - After every app change: wait for CI "Build Sculpzy Android APK" and send the user the APK link.
 
 ## Layout

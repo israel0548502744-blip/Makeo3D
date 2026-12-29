@@ -2,15 +2,15 @@ name: UI screenshots
 
 # Renders every screen on the JVM (Robolectric + Roborazzi) and publishes the PNGs to the
 # "ui-screenshots" branch, so the design can be reviewed without a phone.
+# Called by "Build Sculpzy Android APK", which publishes nothing until this passes.
 on:
   workflow_dispatch:
-  push:
-    branches: ["**"]
-    paths: ["android/**", ".github/workflows/ui-screenshots.yml"]
+  workflow_call:
 
 # A newer push on the same branch cancels the older run (saves Actions minutes).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Not github.workflow: inside a call that is the caller's name, shared by all it calls.
+  group: screenshots-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

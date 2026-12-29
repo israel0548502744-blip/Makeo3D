@@ -95,7 +95,10 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.systemProperty("roborazzi.test.record", "true"); it.maxHeapSize = "3g" }
+            all {
+                it.systemProperty("roborazzi.test.record", "true"); it.maxHeapSize = "3g"
+                if (project.hasProperty("noScreens")) { it.exclude("**/ScreenshotTest*"); it.maxParallelForks = 2 }
+            }
         }
     }
 

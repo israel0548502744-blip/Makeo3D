@@ -92,57 +92,6 @@ class Preview(
     val cut: Bitmap? = null,
 )
 
-data class Project(
-    val id: String,
-    val name: String,
-    val created: Long,
-    val backend: String,
-    val quality: String,
-    val seconds: Double,
-    val vertices: Int,
-    val triangles: Int,
-    /** Seconds per pipeline stage (Stage names), for the result screen and diagnostics. */
-    val timings: Map<String, Double> = emptyMap(),
-    /** TRIPOSR, TRIPOSG or a Creations.Kind name; inferred for projects saved before it existed. */
-    val kind: String = "",
-    /** A print product's text and options (JSON), so it can be opened again and changed. */
-    val params: String = "",
-    /** Liked by the user: listed under its own tab and never cleared away. */
-    val favorite: Boolean = false,
-    /** The first project made from the same photo, when this one was made again from it; empty = this is the first. */
-    val origin: String = "",
-    /** The album the user put it in; empty = none. */
-    val album: String = "",
-) {
-    /** The same for every project made from one photo. */
-    val photo: String get() = origin.ifEmpty { id }
-
-    /** Gallery tab: "sr", "sg" or "craft". */
-    val group: String get() = when {
-        kind == Generator.TRIPOSG.name || (kind.isEmpty() && Stage.DENOISE.name in timings) -> "sg"
-        kind == Generator.TRIPOSR.name || (kind.isEmpty() && backend != "—") -> "sr"
-        else -> "craft"
-    }
-    /** The picture the model was made from, for "create again" (thumbnail only for older projects). */
-    fun source(ctx: Context): Bitmap? = (File(dir(ctx), "source.jpg").takeIf { it.exists() } ?: File(dir(ctx), "thumb.png")
-        .takeIf { it.exists() })?.let { BitmapFactory.decodeFile(it.absolutePath) }
-
-    /** The photo itself was kept, not only a small picture of the model. */
-    fun hasPhoto(ctx: Context) = group != "craft" && File(dir(ctx), "source.jpg").exists()
-
-    /** Image -> mesh with vertex colors (encode, density field, surface, colors). */
-    val geometrySeconds: Double get() = listOf(Stage.ENCODE, Stage.DENOISE, Stage.FIELD, Stage.SURFACE, Stage.COLOR).sumOf { timings[it.name] ?: 0.0 }
-    val textureSeconds: Double? get() = timings[Stage.TEXTURE.name]
-
-    fun dir(ctx: Context) = File(File(ctx.filesDir, "projects"), id)
-    fun thumb(ctx: Context): Bitmap? = File(dir(ctx), "thumb.png").takeIf { it.exists() }
-        ?.let { BitmapFactory.decodeFile(it.absolutePath) }
-    /** The model itself, drawn from the front-right ([MeshRender]); null until drawn. */
-    fun render(ctx: Context): Bitmap? = File(dir(ctx), "render.png").takeIf { it.exists() }
-        ?.let { BitmapFactory.decodeFile(it.absolutePath) }
-    val date: String get() = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.US).format(Date(created))
-}
-
 /**
  * App-wide state. It lives in the Application (not the Activity) so a running reconstruction
  * keeps going when the user leaves the app; ProcessingService keeps the process alive meanwhile.
@@ -238,8 +187,11 @@ object AppState {
                     tr("מעכשיו המצב האוטומטי ידלג עליו. אפשר לאפס בהגדרות, ודוח הקריסה זמין להעתקה.")
             }
         }
-        scope.launch { reloadProjects(); drawMissingRenders() }
         val started = System.currentTimeMillis()
+        scope.launch {
+            ProjectFiles.recover(projectsDir(), started)
+            reloadProjects(); drawMissingRenders()
+        }
         scope.launch(Dispatchers.IO) {
             val left = runCatching { PhotoQueue.left(started) }.getOrDefault(emptyList())
             if (left.isNotEmpty()) withContext(Dispatchers.Main) {
@@ -481,6 +433,8 @@ object AppState {
         fun stage(s: Stage, p: Float, status: String = s.label) {
             job = job?.let { it.copy(stage = s, stageProgress = p, status = if (status == s.label) it.label(s) else status) }
         }
+        // Better now than after minutes of work, when the finished model can't be saved.
+        if (projectsDir().usableSpace < MIN_FREE) throw IllegalStateException(tr("אין מספיק מקום פנוי בטלפון לשמירת הדגם. פנה מקום ונסה שוב."))
         testModel?.let { finish(it(image), image, "—", quality.label, emptyMap(), 0.0, image, generator.name); if (cancelRequested) throw kotlinx.coroutines.CancellationException(); return }
         if (generator == Generator.TRIPOSG) {
             runTripoSG(image, removeBackground, smooth) { s, p -> stage(s, p) }
@@ -678,6 +632,9 @@ object AppState {
 
     val isRunning get() = runningJob?.isActive == true
 
+    /** Room for a dense model with its texture, twice over (it is written aside first). */
+    private const val MIN_FREE = 300L shl 20
+
     private fun projectsDir() = File(app.filesDir, "projects").apply { mkdirs() }
 
     fun saveProject(mesh: Mesh, thumb: Bitmap, backend: String, quality: String, seconds: Double,
@@ -706,27 +663,11 @@ object AppState {
         return p
     }
 
-    private fun writeMeta(p: Project) {
-        File(p.dir(app), "meta.json").writeText(JSONObject().apply {
-            put("name", p.name); put("created", p.created); put("backend", p.backend)
-            put("quality", p.quality); put("seconds", p.seconds)
-            put("vertices", p.vertices); put("triangles", p.triangles)
-            put("timings", JSONObject(p.timings)); put("kind", p.kind); put("params", p.params); put("favorite", p.favorite); put("origin", p.origin); put("album", p.album)
-        }.toString())
-    }
+    private fun writeMeta(p: Project) = ProjectFiles.writeMeta(p.dir(app), p)
 
     /** Reads saved projects from disk (blocking; snapshot state lists are safe to update from any thread). */
     fun reloadProjects() {
-        val list = projectsDir().listFiles()?.mapNotNull { dir ->
-            runCatching {
-                val j = JSONObject(File(dir, "meta.json").readText())
-                val t = j.optJSONObject("timings")
-                val timings = t?.keys()?.asSequence()?.associateWith { t.getDouble(it) } ?: emptyMap()
-                Project(dir.name, j.getString("name"), j.getLong("created"), j.optString("backend"),
-                    j.optString("quality"), j.optDouble("seconds"), j.optInt("vertices"), j.optInt("triangles"), timings,
-                    j.optString("kind"), j.optString("params"), j.optBoolean("favorite"), j.optString("origin"), j.optString("album"))
-            }.getOrNull()
-        }?.sortedByDescending { it.created } ?: emptyList()
+        val list = ProjectFiles.list(projectsDir())
         synchronized(projects) { projects.clear(); projects.addAll(list) }
     }
 
@@ -810,7 +751,7 @@ object AppState {
         scope.launch(Dispatchers.IO) {
             val now = System.currentTimeMillis()
             val n = p.copy(id = now.toString(), name = tr("{0} (עותק)", p.name), created = now, favorite = false, origin = p.photo)
-            val ok = runCatching { check(p.dir(app).copyRecursively(n.dir(app))); writeMeta(n) }
+            val ok = runCatching { ProjectFiles.readModel(p.dir(app)) { check(p.dir(app).copyRecursively(n.dir(app))) }; writeMeta(n) }
                 .onFailure { CrashLog.error("duplicate ${p.id}", it); n.dir(app).deleteRecursively() }.isSuccess
             withContext(Dispatchers.Main) {
                 // No clean-up here: the oldest project may be the very one that was copied.
@@ -836,7 +777,7 @@ object AppState {
     fun setPrintSize(mm: Float) {
         val p = project ?: return
         mesh?.sizeMm = mm; originalMesh?.sizeMm = mm
-        scope.launch(Dispatchers.IO) { runCatching { File(p.dir(app), "size_mm.txt").writeText(mm.toString()) } }
+        scope.launch(Dispatchers.IO) { runCatching { ProjectFiles.replace(File(p.dir(app), "size_mm.txt"), mm.toString()) } }
     }
 
     /** Bumped when a project card's picture of the model is (re)drawn. */
@@ -846,7 +787,7 @@ object AppState {
     fun drawRender(p: Project, m: Mesh) {
         runCatching {
             val b = MeshRender.render(m, colors = p.group != "sg")
-            File(p.dir(app), "render.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            ProjectFiles.replace(File(p.dir(app), "render.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
             renders++
         }.onFailure { CrashLog.error("render ${p.id}", it) }
     }
