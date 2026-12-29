@@ -85,6 +85,32 @@ object PrintTools {
         return Heightfield.toViewer(p + q, m.colors + plate.colors, m.indices + IntArray(plate.indices.size) { plate.indices[it] + nv })
     }
 
+    /**
+     * The model as a game piece: on a round foot [footMm] wide, [heightMm] tall with it, and not
+     * much wider than it, so it stands in its square. At most about [triangles] triangles.
+     */
+    fun onFoot(mesh: Mesh, heightMm: Float, footMm: Float, triangles: Int): Mesh {
+        val light = if (mesh.triangleCount <= triangles) mesh
+            else MeshTools.simplify(mesh, (1f - triangles.toFloat() / mesh.triangleCount).coerceAtMost(0.97f))
+        val m = Printability.prepare(light, 100f, 1.5f).mesh
+        val all = Box(m.positions)
+        val thick = 5f; val sink = 1.2f
+        val k = min((heightMm - thick + sink) / all.size(2), footMm * 1.35f / max(all.size(0), all.size(1)))
+        // It stands on its feet, not on the middle of its outstretched arms.
+        val low = Box(FloatList().also { f ->
+            for (v in 0 until m.vertexCount) if (m.positions[v * 3 + 2] < all.lo[2] + all.size(2) * 0.15f) for (c in 0..2) f.add(m.positions[v * 3 + c])
+        }.toArray())
+        val p = FloatArray(m.positions.size) { i -> when (i % 3) {
+            0 -> (m.positions[i] - low.mid(0)) * k
+            1 -> (m.positions[i] - low.mid(1)) * k
+            else -> (m.positions[i] - all.lo[2]) * k + thick - sink
+        } }
+        val r = footMm / 2
+        val foot = turned(listOf(0f to r - 0.4f, 0.4f to r, 2.2f to r, 3f to r * 0.92f, thick - 0.4f to r * 0.86f, thick to r * 0.84f), 64)
+        val nv = m.vertexCount
+        return Heightfield.toViewer(p + foot.first, m.colors + foot.second, m.indices + IntArray(foot.third.size) { foot.third[it] + nv })
+    }
+
     // ---------------------------------------------------------------- parts with pins
 
     enum class Axis { HEIGHT, WIDTH, DEPTH }
@@ -142,22 +168,27 @@ object PrintTools {
 
     /** A round pin with a slightly narrower tip at both ends, standing up. */
     private fun pin(r: Float, length: Float): Triple<FloatArray, FloatArray, IntArray> {
-        val rings = listOf(0f to r * 0.8f, r * 0.4f to r, length - r * 0.4f to r, length to r * 0.8f)
+        return turned(listOf(0f to r * 0.8f, r * 0.4f to r, length - r * 0.4f to r, length to r * 0.8f), PIN_SIDES)
+    }
+
+    /** A solid of revolution standing on z = 0: [rings] of height and radius, bottom to top, closed at both ends. */
+    private fun turned(rings: List<Pair<Float, Float>>, sides: Int): Triple<FloatArray, FloatArray, IntArray> {
+        val length = rings.last().first
         val pos = FloatList(); val tri = IntList()
-        for ((z, rr) in rings) for (k in 0 until PIN_SIDES) {
-            val a = 2 * Math.PI * k / PIN_SIDES
+        for ((z, rr) in rings) for (k in 0 until sides) {
+            val a = 2 * Math.PI * k / sides
             pos.add((rr * cos(a)).toFloat()); pos.add((rr * sin(a)).toFloat()); pos.add(z)
         }
-        val low = rings.size * PIN_SIDES; val high = low + 1
+        val low = rings.size * sides; val high = low + 1
         pos.add(0f); pos.add(0f); pos.add(0f); pos.add(0f); pos.add(0f); pos.add(length)
-        for (k in 0 until PIN_SIDES) {
-            val j = (k + 1) % PIN_SIDES
+        for (k in 0 until sides) {
+            val j = (k + 1) % sides
             for (l in 0 until rings.size - 1) {
-                val a = l * PIN_SIDES + k; val b = l * PIN_SIDES + j; val c = a + PIN_SIDES; val d = b + PIN_SIDES
+                val a = l * sides + k; val b = l * sides + j; val c = a + sides; val d = b + sides
                 tri.add(a); tri.add(b); tri.add(d); tri.add(a); tri.add(d); tri.add(c)
             }
             tri.add(low); tri.add(j); tri.add(k)
-            val top = (rings.size - 1) * PIN_SIDES
+            val top = (rings.size - 1) * sides
             tri.add(high); tri.add(top + k); tri.add(top + j)
         }
         return Triple(pos.toArray(), FloatArray(pos.size) { 0.7f }, tri.toArray())

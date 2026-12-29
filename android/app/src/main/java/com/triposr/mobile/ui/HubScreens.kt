@@ -56,6 +56,7 @@ import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Terrain
+import androidx.compose.material.icons.rounded.Toys
 import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -121,6 +122,7 @@ fun Creations.Kind.icon(): ImageVector = when (this) {
     Creations.Kind.SEAL -> Icons.Rounded.Verified
     Creations.Kind.PETTAG -> Icons.Rounded.Pets
     Creations.Kind.BOX -> Icons.Rounded.Inventory2
+    Creations.Kind.TOY -> Icons.Rounded.Toys
 }
 
 fun Creations.Kind.blurb(): String = when (this) {
@@ -146,6 +148,7 @@ fun Creations.Kind.blurb(): String = when (this) {
     Creations.Kind.SEAL -> tr("למכתבים")
     Creations.Kind.PETTAG -> tr("שם וטלפון")
     Creations.Kind.BOX -> tr("שם על המכסה")
+    Creations.Kind.TOY -> tr("ציור של ילד הופך לבובה")
 }
 
 private val legalFiles get() = if (com.triposr.mobile.I18n.english)

@@ -171,7 +171,7 @@ fun ExtraScreen() {
                 }
                 else -> {}
             }
-            if (!many || !kind.list) kind.textLabel?.let { label -> Field(text, label, { text = it }) }
+            if ((!many || !kind.list) && (kind != Creations.Kind.TOY || alt)) kind.textLabel?.let { label -> Field(text, label, { text = it }) }
             if (kind.list) {
                 if (many) {
                     OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), minLines = 4, maxLines = 10,
@@ -249,7 +249,7 @@ fun ExtraScreen() {
                     Section(title = tr("אפשרויות")) {
                         if (kind == Creations.Kind.STENCIL) ToggleRow(tr("הסרת רקע"), tr("לתמונה של אובייקט. כבוי: הצורה היא הקווים הכהים בציור"), flatBg) { flatBg = it }
                         if (kind == Creations.Kind.MEDAL) ToggleRow(tr("רקע שטוח"), tr("רק הדמות בולטת"), flatBg) { flatBg = it }
-                        kind.toggle?.let { ToggleRow(it, "", alt) { v -> alt = v } }
+                        kind.toggle?.let { ToggleRow(it, if (kind == Creations.Kind.TOY) tr("עגול משני הצדדים. כבוי: שוכב, עם גב שטוח, ומודפס בלי תמיכות") else "", alt) { v -> alt = v } }
                         if (kind.max > 0f) {
                             ValueSlider((kind.sizeLabel ?: "%.0f").format(size), size, { sizes[kind] = it.toInt().toFloat() }, kind.min..kind.max)
                         }

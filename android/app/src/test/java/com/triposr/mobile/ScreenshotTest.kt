@@ -222,6 +222,10 @@ class ScreenshotTest {
         AppState.extraKind = Creations.Kind.NAME
         AppState.draft = AppState.Draft(Creations.Kind.NAME, "נועה\nאיתי\nיעל\nדניאל\nתמר", Creations.Options(many = true), null)
         shot("48_name_list") { com.triposr.mobile.ui.ExtraScreen() }
+        shot("51_chess") { com.triposr.mobile.ui.ChessScreen(AppState.projects.take(3).withIndex().associate { (i, p) -> Chess.Role.entries[i] to p }) }
+        AppState.extraKind = Creations.Kind.TOY
+        AppState.draft = AppState.Draft(Creations.Kind.TOY, "דני", Creations.Options(sizeMm = 90f, alt = true), sampleImage())
+        shot("50_toy") { com.triposr.mobile.ui.ExtraScreen() }
         shot("49_video_dialog") { com.triposr.mobile.ui.VideoDialog({}) {} }
     }
 

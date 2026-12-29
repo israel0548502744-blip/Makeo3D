@@ -73,7 +73,10 @@ object Creations {
             aboutHe = he("תג בצורת עצם לקולר, עם השם, הטלפון וחור לטבעת.")),
         BOX(he("קופסה עם מכסה"), false, Need.NONE, textHe = he("שם על המכסה (לא חובה)"),
             sizeHe = he("רוחב: %.0f מ״מ"), min = 50f, max = 110f, def = 70f,
-            aboutHe = he("קופסה מרובעת ומכסה שנח על מדף פנימי. השם בולט על המכסה."));
+            aboutHe = he("קופסה מרובעת ומכסה שנח על מדף פנימי. השם בולט על המכסה.")),
+        TOY(he("צעצוע מציור"), true, Need.IMAGE, textHe = he("שם על הבסיס (לא חובה)"), toggleHe = he("עומד על בסיס"),
+            sizeHe = he("גודל: %.0f מ״מ"), min = 50f, max = 160f, def = 90f,
+            aboutHe = he("ציור על דף הופך לבובה תפוחה בצבעים שלו. מצלמים את הדף מלמעלה, באור טוב. הכי טוב דמות אחת עם קו מתאר ברור."));
 
         val label get() = tr(labelHe)
         val textLabel get() = textHe?.let { tr(it) }
@@ -174,6 +177,7 @@ object Creations {
             Kind.SEAL -> Crafts.seal(image, text, o)
             Kind.PETTAG -> Crafts.petTag(text, o.qrSecond, o)
             Kind.BOX -> Crafts.box(text, o)
+            Kind.TOY -> Toy.make(image!!, text, o)
         }
 
     /** One product for each name, laid out on as few beds as they fit on. */
@@ -182,29 +186,40 @@ object Creations {
 
     /** The whole list as projects, one for each bed. */
     private fun kit(kind: Kind, text: String, o: Options) {
-        if (busy != null) return
         val names = names(text)
-        busy = tr("יוצר {0}…", kind.label); error = null
+        beds(kind.label, tr("{0} · {1} שמות", kind.label, names.size), kind.name, encode(text, o)) {
+            if (names.isEmpty()) throw IllegalStateException(tr("צריך להכניס שם או טקסט"))
+            makeKit(kind, names, o) { busy = tr("יוצר {0} מתוך {1}…", it, names.size) }
+        }
+    }
+
+    /** One player's chess pieces from saved models ([Chess]). */
+    fun chess(pieces: Map<Chess.Role, Project>) = beds(tr("שח אישי"), tr("שח אישי"), "CHESS", "") {
+        Chess.make(pieces.keys) { r -> busy = tr("יוצר: {0}…", r.label); AppState.meshOf(pieces.getValue(r)) }
+    }
+
+    /** Builds what may take more than one printer bed, and saves each bed as a project. */
+    private fun beds(label: String, name: String, kindName: String, params: String, make: () -> List<Mesh>) {
+        if (busy != null) return
+        busy = tr("יוצר {0}…", label); error = null
         AppState.scope.launch {
             try {
-                if (names.isEmpty()) throw IllegalStateException(tr("צריך להכניס שם או טקסט"))
                 val t0 = System.nanoTime()
-                val beds = makeKit(kind, names, o) { busy = tr("יוצר {0} מתוך {1}…", it, names.size) }
-                beds.forEach { MeshCheck.verify(it, "${kind.name} list") }
+                val beds = make()
+                beds.forEach { MeshCheck.verify(it, "$kindName beds") }
                 val seconds = (System.nanoTime() - t0) / 1e9
-                CrashLog.log("Created ${names.size} × ${kind.name} on ${beds.size} beds in %.1fs: ${beds.sumOf { it.triangleCount }} triangles".format(seconds))
+                CrashLog.log("Created $kindName on ${beds.size} beds in %.1fs: ${beds.sumOf { it.triangleCount }} triangles".format(seconds))
                 val saved = beds.mapIndexed { i, m ->
-                    AppState.saveProject(m, MeshRender.render(m, colors = true), "—", kind.label, seconds, emptyMap(),
-                        name = tr("{0} · {1} שמות", kind.label, names.size) + if (beds.size > 1) " " + tr("(לוח {0} מתוך {1})", i + 1, beds.size) else "",
-                        kind = kind.name, params = encode(text, o))
+                    AppState.saveProject(m, MeshRender.render(m, colors = true), "—", label, seconds, emptyMap(),
+                        name = name + if (beds.size > 1) " " + tr("(לוח {0} מתוך {1})", i + 1, beds.size) else "", kind = kindName, params = params)
                 }
-                AppState.used(kind.name)
+                AppState.used(kindName)
                 withContext(Dispatchers.Main) {
-                    if (saved.size > 1) AppState.notice = tr("השמות לא נכנסו ללוח אחד, אז נשמרו {0} פרויקטים.", saved.size)
+                    if (saved.size > 1) AppState.notice = tr("הכול לא נכנס ללוח אחד, אז נשמרו {0} פרויקטים.", saved.size)
                     AppState.showNew(beds[0], saved[0])
                 }
             } catch (e: Throwable) {
-                CrashLog.error("create list ${kind.name}", e)
+                CrashLog.error("create $kindName", e)
                 error = (e.message ?: e.javaClass.simpleName).take(200)
             } finally {
                 busy = null

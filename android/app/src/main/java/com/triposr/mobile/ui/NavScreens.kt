@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -78,7 +79,7 @@ object Catalog {
         Kind.MOLD -> Category.MOLD
         else -> Category.HOME
     }
-    private val photoKinds get() = listOf(Kind.LITHOPHANE, Kind.RELIEF, Kind.MAGNET, Kind.PENDANT, Kind.MEDAL, Kind.PUZZLE, Kind.PLANTER,
+    private val photoKinds get() = listOf(Kind.TOY, Kind.LITHOPHANE, Kind.RELIEF, Kind.MAGNET, Kind.PENDANT, Kind.MEDAL, Kind.PUZZLE, Kind.PLANTER,
         Kind.NIGHT, Kind.STENCIL, Kind.COOKIE)
     private val textKinds get() = listOf(Kind.NAME, Kind.QR, Kind.SIGN, Kind.BOOKMARK, Kind.PETTAG, Kind.TOPPER, Kind.STAMP, Kind.SEAL)
 
@@ -93,6 +94,9 @@ object Catalog {
         AppState.draft = AppState.Draft(Kind.MOLD, "", Creations.Options(sizeMm = 80f, reliefMm = 12f, moldMaster = true), null)
         AppState.openExtra(Kind.MOLD)
     }
+    private val chess = Entry("CHESS", Icons.Rounded.EmojiEvents, Category.HOME, { tr("שח אישי") }, { tr("סט כלים מהדגמים שיצרת") }) {
+        AppState.navigate(Screen.Chess)
+    }
     private val twoHalves = Entry("MOLD2", Icons.Rounded.ViewInAr, Category.MOLD, { tr("תבנית משני חצאים") },
         { tr("לדגם תלת־ממד קיים: בחר דגם מהפרויקטים") }) {
         AppState.navigateRoot(Screen.Projects)
@@ -103,7 +107,7 @@ object Catalog {
         Category.PHOTO -> photoKinds.map { of(it) }
         Category.TEXT -> textKinds.map { of(it) }
         Category.MOLD -> listOf(of(Kind.MOLD), siliconeMaster, twoHalves)
-        Category.HOME -> listOf(Kind.STAND, Kind.FRAME, Kind.BOX).map { of(it) }
+        Category.HOME -> listOf(Kind.STAND, Kind.FRAME, Kind.BOX).map { of(it) } + chess
     }
 
     fun all(): List<Entry> = listOf(photo3d, sculpt) + Category.entries.flatMap { entries(it) }

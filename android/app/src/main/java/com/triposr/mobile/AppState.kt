@@ -37,6 +37,8 @@ sealed interface Screen {
     data object More : Screen
     /** Drawing and sculpting from a plain shape. */
     data object Sculpt : Screen
+    /** A chess set from saved models. */
+    data object Chess : Screen
     /** The same photo made by both models, side by side. */
     data object Compare : Screen
 }
@@ -417,6 +419,7 @@ object AppState {
         ProcessingService.start(app)
         CrashLog.log("Job start: generator=${generator} backend=${choice ?: "AUTO"} quality=${quality} removeBg=${removeBackground} smooth=${smooth} " +
             "image=${first.width}x${first.height} waiting=${PhotoQueue.items.size}")
+        batch.clear()
         // A second model made to be compared is only about its own photo.
         val alone = compareAfter != null
 
@@ -527,13 +530,16 @@ object AppState {
         finish(out.mesh, frame, eng.encoderBackend.short, quality.label, timings, seconds, image, Generator.TRIPOSR.name)
     }
 
+    /** What the current run of photos made: none of it is cleared to make room before it was seen. */
+    private val batch: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
     /** The last model a job made, until it is shown: the model on screen (maybe being edited) is left alone. */
     private var fresh: Pair<Mesh, Project>? = null
 
     private suspend fun finish(m: Mesh, thumb: Bitmap, backend: String, quality: String, timings: Map<String, Double>, seconds: Double,
                                source: Bitmap, kind: String) {
         val p = saveProject(m, thumb, backend, quality, (System.currentTimeMillis() - job!!.startedAt) / 1000.0, timings,
-            source = source, kind = kind, origin = origin)
+            source = source, kind = kind, origin = origin, onAdding = { batch += it })
         CrashLog.log(("Job done in %.1fs (pipeline %.1fs): geometry %.2fs, texture %s, ${m.triangleCount} triangles, " +
             "texture ${m.texture?.size ?: 0}px").format(p.seconds, seconds, p.geometrySeconds,
             p.textureSeconds?.let { "%.2fs".format(it) } ?: "off"))
@@ -676,10 +682,11 @@ object AppState {
 
     fun saveProject(mesh: Mesh, thumb: Bitmap, backend: String, quality: String, seconds: Double,
                     timings: Map<String, Double>, name: String = tr("מודל {0}", projects.size + 1),
-                    source: Bitmap? = null, kind: String = "", params: String = "", origin: String = ""): Project {
+                    source: Bitmap? = null, kind: String = "", params: String = "", origin: String = "", onAdding: (String) -> Unit = {}): Project {
         var t = System.currentTimeMillis()
         while (File(projectsDir(), "$t").exists()) t++
         val id = t.toString()
+        onAdding(id)
         val p = Project(id, name, System.currentTimeMillis(), backend, quality,
             seconds, mesh.vertexCount, mesh.triangleCount, timings, kind, params, origin = origin)
         val dir = p.dir(app).apply { mkdirs() }
@@ -759,6 +766,9 @@ object AppState {
         }
     }
 
+    /** A saved project's model, read from disk (blocking). */
+    fun meshOf(p: Project): Mesh = MeshTools.load(File(p.dir(app), "mesh.bin"))
+
     fun delete(p: Project) {
         p.dir(app).deleteRecursively()
         projects.remove(p)
@@ -774,7 +784,7 @@ object AppState {
     private fun prune(fresh: Project) {
         val keep = Settings.keepProjects(app)
         if (keep <= 0) return
-        val old = projects.filter { !it.favorite && it.album.isEmpty() && it.id != fresh.id && it.id != project?.id }.drop(keep - 1)
+        val old = projects.filter { !it.favorite && it.album.isEmpty() && it.id != fresh.id && it.id != project?.id && it.id !in batch }.drop(keep - 1)
         if (old.isEmpty()) return
         CrashLog.log("Cleared ${old.size} old project(s): the newest ${keep} are kept")
         old.forEach { delete(it) }

@@ -21,6 +21,30 @@ import kotlin.math.sqrt
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class PrintToolsTest {
+    @Test fun chessSet() {
+        val t0 = System.nanoTime()
+        val dense = TestShapes.figure(150)
+        // The king is slim and gets its whole height; the others spread their arms and are held to the square.
+        val slim = Mesh(FloatArray(dense.positions.size) { if (it % 3 == 0) dense.positions[it] * 0.5f else dense.positions[it] }, dense.normals, dense.colors, dense.indices)
+        val beds = Chess.make(Chess.Role.entries.toSet()) { if (it == Chess.Role.KING) slim else dense }
+        println("chess: from ${dense.triangleCount} triangles, ${beds.size} beds, ${beds.map { it.triangleCount }} triangles, %.1fs".format((System.nanoTime() - t0) / 1e9))
+        var pieces = 0
+        for ((i, b) in beds.withIndex()) {
+            MeshCheck.verify(b, "chess bed $i")
+            val pm = Printability.prepare(b, b.sizeMm!!)
+            for (part in Printability.apart(pm.mesh).map { tris -> IntArray(tris.size * 3) { pm.mesh.indices[tris[it / 3] * 3 + it % 3] } }) {
+                pieces++
+                val span = (0..1).maxOf { a -> part.maxOf { pm.mesh.positions[it * 3 + a] } - part.minOf { pm.mesh.positions[it * 3 + a] } }
+                assertTrue("a piece fits a square: $span", span <= 47f)
+            }
+            assertTrue("bed $i ${pm.report.sizeMm.toList()}", pm.report.sizeMm[0] <= 201f && pm.report.sizeMm[1] <= 201f && pm.report.watertight)
+            assertEquals("the king is the tallest", 78f, pm.report.sizeMm[2], if (i == 0) 1.5f else 78f)
+            java.io.File("build/qa").mkdirs()
+            java.io.File("build/qa/chess_$i.png").outputStream().use { MeshRender.render(b, colors = true).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        assertEquals("sixteen pieces, each its own object", 16, pieces)
+    }
+
     private val out = File("build/qa").apply { mkdirs() }
 
     private fun save(name: String, m: Mesh) = File(out, "$name.png").outputStream().use {

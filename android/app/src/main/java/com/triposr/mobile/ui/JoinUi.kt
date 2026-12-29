@@ -29,11 +29,17 @@ import kotlin.math.roundToInt
 @Composable
 fun JoinDialog(self: Project, onClose: () -> Unit, onPick: (Project) -> Unit) {
     val others = AppState.projects.filter { it.id != self.id }
-    ToolDialog(tr("חיבור דגם נוסף"), null, onClose, {}) {
-        if (others.isEmpty()) Text(tr("אין עוד דגמים לחבר. קודם צור דגם נוסף."), color = C.Sub, fontSize = 14.sp)
+    PickModel(tr("חיבור דגם נוסף"), tr("אין עוד דגמים לחבר. קודם צור דגם נוסף."), others, onClose, onPick)
+}
+
+/** A grid of saved models to pick one from; [none] is shown when there are none. */
+@Composable
+fun PickModel(title: String, none: String, list: List<Project>, onClose: () -> Unit, onPick: (Project) -> Unit) {
+    ToolDialog(title, null, onClose, {}) {
+        if (list.isEmpty()) Text(none, color = C.Sub, fontSize = 14.sp)
         else LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxWidth().heightIn(max = 420.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(others, key = { it.id }) { p ->
+            items(list, key = { it.id }) { p ->
                 Column(Modifier.pressable { onClose(); onPick(p) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Box(Modifier.fillMaxWidth().aspectRatio(1f).glass(RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
                         rememberThumb(p)?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize().padding(6.dp)) }

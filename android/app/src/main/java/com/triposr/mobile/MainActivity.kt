@@ -197,6 +197,7 @@ class MainActivity : ComponentActivity() {
                         Screen.Make -> com.triposr.mobile.ui.MakeScreen()
                         Screen.More -> SettingsScreen()
                         Screen.Sculpt -> com.triposr.mobile.ui.SculptScreen()
+                        Screen.Chess -> com.triposr.mobile.ui.ChessScreen()
                     }
                 }
                 if (screen.isRoot) BottomNav(screen)

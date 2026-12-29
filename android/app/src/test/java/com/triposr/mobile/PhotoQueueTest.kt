@@ -62,6 +62,17 @@ class PhotoQueueTest {
         assertNull("nothing failed, nothing to say", AppState.notice)
     }
 
+    @Test fun moreThanAreKept() {
+        AppState.testModel = { mesh }
+        Settings.setKeepProjects(AppState.app, 2)
+        try {
+            add(1, 2, 3, 4, 5); go()
+            until("all five") { !AppState.isRunning && AppState.screen == Screen.Projects }
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals("none is cleared before it was seen", 5, AppState.projects.size)
+        } finally { Settings.setKeepProjects(AppState.app, 20) }
+    }
+
     @Test fun oneFails() {
         val n = AtomicInteger()
         AppState.testModel = { if (n.incrementAndGet() == 2) throw IllegalStateException("bad photo"); mesh }
