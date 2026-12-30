@@ -146,7 +146,7 @@ object Thermal {
         "peak headroom ${if (peakHeadroom.isNaN()) "?" else "%.2f".format(peakHeadroom)}, worst status ${statusName(worstStatus)}, " +
         "cooling pauses ${pauses} (${pausedMs / 1000}s)"
 
-    private val heavy get() = AppState.isRunning || StressTest.running
+    private val heavy get() = Maker.isRunning || StressTest.running
 
     /** Logs a reading every minute during heavy work, and whenever the level or battery degree changes. */
     private fun startWatch() {

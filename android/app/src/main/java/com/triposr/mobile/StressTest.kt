@@ -32,7 +32,7 @@ object StressTest {
         if (running) return
         job = AppState.scope.launch(Dispatchers.Main) {
             running = true
-            val list = AppState.projects.toList()
+            val list = Gallery.projects.toList()
             var steps = 0
             val t0 = System.currentTimeMillis()
             CrashLog.log("STRESS start: ${list.size} projects × ${rounds} rounds · ${memFull()}")
@@ -118,7 +118,7 @@ object StressTest {
                 runCatching {
                     val levels = listOf(6, 7, 8)[i % 3]
                     val (m, icon) = Sculpt.shape(shapes[i % shapes.size], 60f, levels)
-                    AppState.saveProject(m, icon, "sculpt", "", 0.0, emptyMap(), name = "QA ${i + 1}", kind = "sculpt")
+                    Gallery.save(m, icon, "sculpt", "", 0.0, emptyMap(), name = "QA ${i + 1}", kind = "sculpt")
                 }.onFailure { CrashLog.error("QA seed", it) }
                 delay(20)
             }

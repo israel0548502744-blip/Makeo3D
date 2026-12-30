@@ -1,5 +1,6 @@
 package com.triposr.mobile.ui
 
+import com.triposr.mobile.Gallery
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -19,7 +20,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.triposr.mobile.AppState
 import com.triposr.mobile.Joiner
 import com.triposr.mobile.Project
 import com.triposr.mobile.tr
@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
 /** Which of the other models to join with this one. */
 @Composable
 fun JoinDialog(self: Project, onClose: () -> Unit, onPick: (Project) -> Unit) {
-    val others = AppState.projects.filter { it.id != self.id }
+    val others = Gallery.projects.filter { it.id != self.id }
     PickModel(tr("חיבור דגם נוסף"), tr("אין עוד דגמים לחבר. קודם צור דגם נוסף."), others, onClose, onPick)
 }
 

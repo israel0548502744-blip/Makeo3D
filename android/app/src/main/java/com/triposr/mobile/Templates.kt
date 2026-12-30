@@ -315,7 +315,10 @@ object Templates {
 
     // ------------------------------------------------------------------ QR payloads
 
-    enum class QrType(val label: String) { LINK(tr("קישור")), WIFI("Wi‑Fi"), WHATSAPP(tr("וואטסאפ")), PHONE(tr("טלפון")), TEXT(tr("טקסט")) }
+    enum class QrType(private val text: () -> String) {
+        LINK({ tr("קישור") }), WIFI({ "Wi‑Fi" }), WHATSAPP({ tr("וואטסאפ") }), PHONE({ tr("טלפון") }), TEXT({ tr("טקסט") });
+        val label get() = text()
+    }
 
     /** Text to encode for each preset (formats every phone camera understands). */
     fun qrPayload(type: QrType, a: String, b: String = ""): String = when (type) {

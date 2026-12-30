@@ -103,10 +103,10 @@ object Backup {
         val r = ctx.contentResolver.openInputStream(uri)!!.use { i ->
             read(i, File(ctx.filesDir, "projects"), File(ctx.cacheDir, "restore")) { n -> status = tr("משחזר פרויקט {0}…", n) }
         }
-        AppState.reloadProjects()
+        Gallery.reload()
         // The automatic clean-up would delete what was just brought back.
         val keep = Settings.keepProjects(ctx)
-        val lifted = r.added > 0 && keep in 1 until AppState.projects.size + 1
+        val lifted = r.added > 0 && keep in 1 until Gallery.projects.size + 1
         if (lifted) Settings.setKeepProjects(ctx, 0)
         CrashLog.log("Restore: ${r.added} added, ${r.already} already here")
         when {

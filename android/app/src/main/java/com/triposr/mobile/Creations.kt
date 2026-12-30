@@ -195,7 +195,7 @@ object Creations {
 
     /** One player's chess pieces from saved models ([Chess]). */
     fun chess(pieces: Map<Chess.Role, Project>) = beds(tr("שח אישי"), tr("שח אישי"), "CHESS", "") {
-        Chess.make(pieces.keys) { r -> busy = tr("יוצר: {0}…", r.label); AppState.meshOf(pieces.getValue(r)) }
+        Chess.make(pieces.keys) { r -> busy = tr("יוצר: {0}…", r.label); Gallery.meshOf(pieces.getValue(r)) }
     }
 
     /** Builds what may take more than one printer bed, and saves each bed as a project. */
@@ -210,7 +210,7 @@ object Creations {
                 val seconds = (System.nanoTime() - t0) / 1e9
                 CrashLog.log("Created $kindName on ${beds.size} beds in %.1fs: ${beds.sumOf { it.triangleCount }} triangles".format(seconds))
                 val saved = beds.mapIndexed { i, m ->
-                    AppState.saveProject(m, MeshRender.render(m, colors = true), "—", label, seconds, emptyMap(),
+                    Gallery.save(m, MeshRender.render(m, colors = true), "—", label, seconds, emptyMap(),
                         name = name + if (beds.size > 1) " " + tr("(לוח {0} מתוך {1})", i + 1, beds.size) else "", kind = kindName, params = params)
                 }
                 AppState.used(kindName)
@@ -248,8 +248,8 @@ object Creations {
                 val (mesh, thumb) = make()
                 MeshCheck.verify(mesh, kindName, maxMm)  // never show or save an empty or broken shape
                 val seconds = (System.nanoTime() - t0) / 1e9
-                val p = AppState.saveProject(mesh, thumb, "—", label, seconds, emptyMap(),
-                    name = "$label ${AppState.projects.count { it.quality == label } + 1}",
+                val p = Gallery.save(mesh, thumb, "—", label, seconds, emptyMap(),
+                    name = "$label ${Gallery.projects.count { it.quality == label } + 1}",
                     source = image, kind = kindName, params = params)
                 AppState.used(kindName)
                 CrashLog.log("Created $kindName in %.1fs: ${mesh.triangleCount} triangles".format(seconds))

@@ -123,11 +123,11 @@ class ScreenshotTest {
                 .put("backend", p.backend).put("quality", p.quality).put("seconds", p.seconds)
                 .put("vertices", p.vertices).put("triangles", p.triangles).toString())
         }
-        AppState.reloadProjects()
-        AppState.job = null
-        AppState.input = null
-        AppState.framed = null
-        AppState.preview = null
+        Gallery.reload()
+        Maker.job = null
+        PhotoInput.input = null
+        PhotoInput.framed = null
+        PhotoInput.preview = null
     }
 
     @Test fun home() = shot("01_home", Screen.Home) { HomeScreen() }
@@ -135,27 +135,27 @@ class ScreenshotTest {
     @Test fun createEmpty() = shot("02_create_empty") { CreateScreen({}, {}, {}) }
 
     @Test fun createWithImage() {
-        AppState.input = sampleImage()
+        PhotoInput.input = sampleImage()
         shot("03_create_image") { CreateScreen({}, {}, {}) }
     }
 
     @Test fun createWithWarnings() {
         val img = sampleImage(1)
-        AppState.input = img
-        AppState.preview = Preview(img, true, sampleImage(2), listOf(ImageIssue.FLAT, ImageIssue.BACKGROUND_FAILED))
+        PhotoInput.input = img
+        PhotoInput.preview = Preview(img, true, sampleImage(2), listOf(ImageIssue.FLAT, ImageIssue.BACKGROUND_FAILED))
         shot("11_create_warnings") { CreateScreen({}, {}, {}) }
-        AppState.preview = null
+        PhotoInput.preview = null
     }
 
     @Test fun processing() {
-        AppState.framed = sampleImage()
-        AppState.job = JobState(stage = Stage.FIELD, stageProgress = 0.62f, status = "בניית שדה תלת־ממד", backend = Backend.GPU)
+        PhotoInput.framed = sampleImage()
+        Maker.job = JobState(stage = Stage.FIELD, stageProgress = 0.62f, status = "בניית שדה תלת־ממד", backend = Backend.GPU)
         shot("04_processing") { ProcessingScreen() }
     }
 
     @Test fun processingError() {
-        AppState.framed = sampleImage()
-        AppState.job = JobState(stage = Stage.LOAD, error = "לא הצלחתי לטעון את המודל על NPU", backend = Backend.NPU)
+        PhotoInput.framed = sampleImage()
+        Maker.job = JobState(stage = Stage.LOAD, error = "לא הצלחתי לטעון את המודל על NPU", backend = Backend.NPU)
         shot("05_processing_error") { ProcessingScreen() }
     }
 
@@ -163,7 +163,7 @@ class ScreenshotTest {
         val m = sphere()
         AppState.mesh = m
         AppState.originalMesh = m
-        AppState.project = AppState.projects.first()
+        AppState.project = Gallery.projects.first()
     }
 
     /** The finished model, and each of its panels. */
@@ -178,8 +178,8 @@ class ScreenshotTest {
     /** The same photo by both models, and the edit panel that leads there. */
     @Test fun compare() {
         openModel()
-        val a = AppState.projects[0]
-        AppState.compared = listOf(a.copy(kind = "TRIPOSG", triangles = 412_000, seconds = 96.0), AppState.projects[1].copy(kind = "TRIPOSR"))
+        val a = Gallery.projects[0]
+        Maker.compared = listOf(a.copy(kind = "TRIPOSG", triangles = 412_000, seconds = 96.0), Gallery.projects[1].copy(kind = "TRIPOSR"))
         shot("36_both_models") { com.triposr.mobile.ui.CompareScreen() }
     }
 
@@ -192,30 +192,30 @@ class ScreenshotTest {
             }
         }
         shot("43_style_dialog") { com.triposr.mobile.ui.StyleDialog({}) { _, _ -> } }
-        shot("44_join_dialog") { com.triposr.mobile.ui.JoinDialog(AppState.projects.first(), {}) {} }
+        shot("44_join_dialog") { com.triposr.mobile.ui.JoinDialog(Gallery.projects.first(), {}) {} }
         val j = Joiner(sphere(), sphere())
         shot("45_join_panel") { com.triposr.mobile.ui.JoinPanel(j, j.at(Joiner.Spot.TOP, 0.35f), false, {}, {}) {} }
-        shot("40_album_dialog") { com.triposr.mobile.ui.AlbumDialog(AppState.projects.first()) {} }
+        shot("40_album_dialog") { com.triposr.mobile.ui.AlbumDialog(Gallery.projects.first()) {} }
         shot("39_parts_dialog") { com.triposr.mobile.ui.PartsDialog(Printability.prepared(sphere()).report, {}) { _, _ -> } }
     }
 
     @Test fun photoGood() {
         val img = sampleImage(1)
-        AppState.input = img
-        AppState.preview = Preview(img, true, img, emptyList())
+        PhotoInput.input = img
+        PhotoInput.preview = Preview(img, true, img, emptyList())
         shot("37_photo_good") { CreateScreen({}, {}, {}) }
-        AppState.preview = null
+        PhotoInput.preview = null
     }
 
     @Test fun photoQueue() {
-        AppState.input = sampleImage(1)
+        PhotoInput.input = sampleImage(1)
         for (i in 0..5) PhotoQueue.items.add(PhotoQueue.Item(java.io.File("x$i"), sampleImage(i % 3)))
         try {
             shot("46_photo_queue") { CreateScreen({}, {}, {}) }
-            AppState.framed = sampleImage()
-            AppState.job = JobState(stage = Stage.FIELD, stageProgress = 0.62f, status = "בניית שדה תלת־ממד", backend = Backend.GPU, number = 2)
+            PhotoInput.framed = sampleImage()
+            Maker.job = JobState(stage = Stage.FIELD, stageProgress = 0.62f, status = "בניית שדה תלת־ממד", backend = Backend.GPU, number = 2)
             shot("47_queue_running") { ProcessingScreen() }
-        } finally { PhotoQueue.items.clear(); AppState.input = null; AppState.job = null }
+        } finally { PhotoQueue.items.clear(); PhotoInput.input = null; Maker.job = null }
     }
 
     @Test fun nameList() {
@@ -223,7 +223,7 @@ class ScreenshotTest {
         AppState.draft = AppState.Draft(Creations.Kind.NAME, "נועה\nאיתי\nיעל\nדניאל\nתמר", Creations.Options(many = true), null)
         shot("48_name_list") { com.triposr.mobile.ui.ExtraScreen() }
         shot("52_coin") { com.triposr.mobile.ui.CoinSizeDialog(sampleImage(), {}) {} }
-        shot("51_chess") { com.triposr.mobile.ui.ChessScreen(AppState.projects.take(3).withIndex().associate { (i, p) -> Chess.Role.entries[i] to p }) }
+        shot("51_chess") { com.triposr.mobile.ui.ChessScreen(Gallery.projects.take(3).withIndex().associate { (i, p) -> Chess.Role.entries[i] to p }) }
         AppState.extraKind = Creations.Kind.TOY
         AppState.draft = AppState.Draft(Creations.Kind.TOY, "דני", Creations.Options(sizeMm = 90f, alt = true), sampleImage())
         shot("50_toy") { com.triposr.mobile.ui.ExtraScreen() }
@@ -337,7 +337,7 @@ class ScreenshotTest {
         com.triposr.mobile.ui.Appearance.set(ctx, com.triposr.mobile.ui.Look.LIGHT)
         try {
             shot("light_01_home", Screen.Home) { HomeScreen() }
-            AppState.input = sampleImage(); shot("light_03_create_image") { CreateScreen({}, {}, {}) }; AppState.input = null
+            PhotoInput.input = sampleImage(); shot("light_03_create_image") { CreateScreen({}, {}, {}) }; PhotoInput.input = null
             shot("light_07_gallery", Screen.Projects) { ProjectsScreen() }
             shot("light_08_settings", Screen.More) { SettingsScreen() }
             shot("light_14_models") { com.triposr.mobile.ui.ModelsScreen() }
@@ -364,7 +364,7 @@ class ScreenshotTest {
     }
 
     @Test fun homeEnglish() = english { shot("en_01_home", Screen.Home) { HomeScreen() } }
-    @Test fun createEnglish() = english { AppState.input = sampleImage(); shot("en_03_create_image") { CreateScreen({}, {}, {}) } }
+    @Test fun createEnglish() = english { PhotoInput.input = sampleImage(); shot("en_03_create_image") { CreateScreen({}, {}, {}) } }
     @Test fun settingsEnglish() = english { shot("en_08_settings", Screen.More) { SettingsScreen() } }
     @Test fun modelsEnglish() = english { shot("en_14_models") { com.triposr.mobile.ui.ModelsScreen() } }
     @Test fun legalEnglish() = english { shot("en_16_legal") { com.triposr.mobile.ui.LegalScreen() } }

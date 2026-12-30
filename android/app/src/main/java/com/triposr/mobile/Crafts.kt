@@ -39,7 +39,7 @@ object Crafts {
             val px = IntArray(48 * 48).also { s.getPixels(it, 0, 48, 0, 0, 48, 48) }
             if (px.count { Color.alpha(it) < 128 } > px.size / 30) return src
         }
-        return Enhance.removeBackground(AppState.app, src) { AppState.segmenter() }
+        return Enhance.removeBackground(AppState.app, src) { Maker.segmenter() }
     }
 
     /** The sheet being drawn: [w]×[h] samples of [cell] mm, row 0 at the back. */

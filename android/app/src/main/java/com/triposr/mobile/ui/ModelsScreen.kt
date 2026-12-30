@@ -1,5 +1,6 @@
 package com.triposr.mobile.ui
 
+import com.triposr.mobile.Maker
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -205,7 +206,7 @@ fun ModelsScreen() {
                             if (ready.size > 1) SoftButton(if (g == chosen) tr("ברירת המחדל") else tr("קבע כברירת מחדל"), Modifier.weight(1f),
                                 if (g == chosen) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                                 color = if (g == chosen) C.Violet else C.Text) { chosen = g; Settings.setGenerator(ctx, g) }
-                            if (!AppState.isRunning) SoftButton(tr("מחק"), if (ready.size > 1) Modifier.width(110.dp) else Modifier.fillMaxWidth(),
+                            if (!Maker.isRunning) SoftButton(tr("מחק"), if (ready.size > 1) Modifier.width(110.dp) else Modifier.fillMaxWidth(),
                                 Icons.Rounded.Delete, color = C.Red) { deleting = g }
                         }
                     }
@@ -233,7 +234,7 @@ fun ModelsScreen() {
             text = { Text(tr("יתפנו {0}. כדי להשתמש בו שוב תצטרך להוריד אותו מחדש. הפרויקטים השמורים נשארים.",
                 sizeText(ModelStore.sizeOnDisk(ctx, g.pack))), color = C.Sub, fontSize = 14.sp) },
             confirmButton = { TextButton({
-                if (g == Generator.TRIPOSR) { AppState.resetEngine(); ModelStore.delete(ctx); Capabilities.reset(ctx) }
+                if (g == Generator.TRIPOSR) { Maker.resetEngine(); ModelStore.delete(ctx); Capabilities.reset(ctx) }
                 else ModelStore.delete(ctx, g.pack)
                 deleting = null
             }) { Text(tr("מחק"), color = C.Red) } },
@@ -302,7 +303,7 @@ private fun SgTools(status: ModelStore.Status) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (status is ModelStore.Status.Ready) {
-            SoftButton(if (testing) tr("בודק טעינה…") else tr("בדיקת טעינה ל-NPU"), Modifier.fillMaxWidth(), enabled = !testing && !AppState.isRunning) {
+            SoftButton(if (testing) tr("בודק טעינה…") else tr("בדיקת טעינה ל-NPU"), Modifier.fillMaxWidth(), enabled = !testing && !Maker.isRunning) {
                 testing = true
                 scope.launch {
                     testResult = withContext(Dispatchers.Default) {

@@ -1,5 +1,6 @@
 package com.triposr.mobile.ui
 
+import com.triposr.mobile.Maker
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -35,7 +36,7 @@ import kotlin.math.roundToInt
 @Composable
 fun CompareScreen() {
     val ctx = LocalContext.current
-    val pair = AppState.compared
+    val pair = Maker.compared
     if (pair.size != 2) { LaunchedEffect(Unit) { AppState.back() }; return }
     // Colors hide shape differences, so the comparison opens without them.
     var colors by remember { mutableStateOf(false) }
@@ -71,7 +72,7 @@ fun CompareScreen() {
                         Text(tr("{0} שנ׳", p.seconds.roundToInt()) + " · " + tr("{0} פוליגונים", shortCount(p.triangles)), color = C.Sub, fontSize = 12.sp)
                     }
                     SoftButton(tr("בחר בזה"), Modifier.align(Alignment.BottomEnd).padding(12.dp).width(130.dp), Icons.Rounded.Check, enabled = m != null) {
-                        m?.let { AppState.chooseCompared(p, it) }
+                        m?.let { Maker.chooseCompared(p, it) }
                     }
                 }
             }

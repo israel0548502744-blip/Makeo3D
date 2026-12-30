@@ -102,8 +102,8 @@ class MainActivity : ComponentActivity() {
                 @Suppress("DEPRECATION")
                 intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { uri ->
                     Actions.loadBitmap(this, uri)?.let {
-                        val busy = AppState.isRunning
-                        AppState.offer(it, Actions.sourceInfo(this, uri))
+                        val busy = Maker.isRunning
+                        PhotoInput.offer(it, Actions.sourceInfo(this, uri))
                         if (busy) Actions.toast(this, tr("התמונה נוספה לתור")) else AppState.navigate(Screen.Create)
                     }
                 }
@@ -111,18 +111,18 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_SEND_MULTIPLE -> {
                 @Suppress("DEPRECATION")
                 val uris = intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
-                if (uris.isNotEmpty()) { addPhotos(uris); AppState.navigate(if (AppState.isRunning) Screen.Processing else Screen.Create) }
+                if (uris.isNotEmpty()) { addPhotos(uris); AppState.navigate(if (Maker.isRunning) Screen.Processing else Screen.Create) }
             }
-            CreateWidget.ACTION_CREATE -> { AppState.startNew(); pendingPick = AppState.input == null }
+            CreateWidget.ACTION_CREATE -> { Maker.startNew(); pendingPick = PhotoInput.input == null }
             CreateWidget.ACTION_PROJECTS -> AppState.navigateRoot(Screen.Projects)
-            ProcessingService.ACTION_RESULT -> AppState.showResult()
+            ProcessingService.ACTION_RESULT -> Maker.showResult()
         }
     }
 
     /** Several photos: they wait in line and become models one after the other. */
     private fun addPhotos(uris: List<Uri>) {
         if (uris.size > PhotoQueue.MAX) Actions.toast(this, tr("עד {0} תמונות בפעם אחת", PhotoQueue.MAX))
-        AppState.addPhotos(uris.map { u -> { Actions.loadBitmap(applicationContext, u) } }) { bad ->
+        PhotoInput.addPhotos(uris.map { u -> { Actions.loadBitmap(applicationContext, u) } }) { bad ->
             Actions.toast(this, tr("{0} תמונות לא נפתחו", bad))
         }
     }
@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
     private fun App() {
         val ctx = LocalContext.current
         val onImage: (Uri?) -> Unit = { uri ->
-            if (uri != null) Actions.loadBitmap(ctx, uri)?.let { if (AppState.isRunning) Actions.toast(ctx, tr("התמונה נוספה לתור")); AppState.offer(it, Actions.sourceInfo(ctx, uri)) }
+            if (uri != null) Actions.loadBitmap(ctx, uri)?.let { if (Maker.isRunning) Actions.toast(ctx, tr("התמונה נוספה לתור")); PhotoInput.offer(it, Actions.sourceInfo(ctx, uri)) }
                 ?: Actions.toast(ctx, tr("לא הצלחתי לפתוח את התמונה"))
         }
         val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia(), onImage)

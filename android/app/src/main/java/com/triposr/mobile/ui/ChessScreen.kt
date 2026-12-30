@@ -1,5 +1,6 @@
 package com.triposr.mobile.ui
 
+import com.triposr.mobile.Gallery
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -60,6 +61,6 @@ fun ChessScreen(start: Map<Chess.Role, Project> = emptyMap()) {
         }
     }
     picking?.let { r ->
-        PickModel(r.label, tr("עוד אין דגמים. קודם צור דגם מתמונה."), AppState.projects.filter { it.group != "craft" || it.kind == "SCULPT" }, { picking = null }) { chosen[r] = it }
+        PickModel(r.label, tr("עוד אין דגמים. קודם צור דגם מתמונה."), Gallery.projects.filter { it.group != "craft" || it.kind == "SCULPT" }, { picking = null }) { chosen[r] = it }
     }
 }

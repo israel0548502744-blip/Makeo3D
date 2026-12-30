@@ -1,5 +1,6 @@
 package com.triposr.mobile.ui
 
+import com.triposr.mobile.Gallery
 import com.triposr.mobile.Backup
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
@@ -94,7 +95,7 @@ fun RenameDialog(p: Project, onDone: () -> Unit) {
         containerColor = C.CardHigh,
         title = { Text(tr("שם המודל"), color = C.Text) },
         text = { OutlinedTextField(name, { name = it }, singleLine = true, colors = fieldColors()) },
-        confirmButton = { TextButton({ if (name.isNotBlank()) AppState.rename(p, name.trim()); onDone() }) { Text(tr("שמור"), color = C.Violet) } },
+        confirmButton = { TextButton({ if (name.isNotBlank()) Gallery.rename(p, name.trim()); onDone() }) { Text(tr("שמור"), color = C.Violet) } },
         dismissButton = { TextButton(onDone) { Text(tr("ביטול"), color = C.Sub) } },
     )
 }
@@ -116,14 +117,14 @@ fun ProjectsScreen() {
         else -> p.group == key
     }
     // Only filters that hold something; a filter that emptied goes back to everything.
-    val tabs = (listOf("" to tr("הכול"), "fav" to tr("אהבתי")) + AppState.albums.map { "album:$it" to it } + listOf("sg" to tr("מדויק"), "sr" to tr("מהיר"), "craft" to tr("להדפסה")))
-        .filter { (k, _) -> k.isEmpty() || AppState.projects.any { inTab(it, k) } }
+    val tabs = (listOf("" to tr("הכול"), "fav" to tr("אהבתי")) + Gallery.albums.map { "album:$it" to it } + listOf("sg" to tr("מדויק"), "sr" to tr("מהיר"), "craft" to tr("להדפסה")))
+        .filter { (k, _) -> k.isEmpty() || Gallery.projects.any { inTab(it, k) } }
     val at = tabs.firstOrNull { it.first == tab } ?: tabs.first()
-    val list = AppState.projects.filter { inTab(it, at.first) && (query.isBlank() || it.name.contains(query, ignoreCase = true)) }
+    val list = Gallery.projects.filter { inTab(it, at.first) && (query.isBlank() || it.name.contains(query, ignoreCase = true)) }
     Column(Modifier.fillMaxSize()) {
         TopBar(tr("הפרויקטים שלי"))
         // Search and filters appear once there is enough to look through.
-        if (AppState.projects.size > 3) {
+        if (Gallery.projects.size > 3) {
             Box(Modifier.padding(horizontal = 20.dp)) { SearchField(query, tr("חיפוש פרויקטים…")) { query = it } }
             if (tabs.size > 1) Pills(tabs, at, { it.second }, Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) { tab = it.first }
         }
@@ -132,9 +133,9 @@ fun ProjectsScreen() {
                 verticalArrangement = Arrangement.Center) {
                 Logo(72)
                 Spacer(Modifier.height(16.dp))
-                Text(if (AppState.projects.isEmpty()) tr("עוד אין מודלים") else tr("לא נמצאו תוצאות"), color = C.Text,
+                Text(if (Gallery.projects.isEmpty()) tr("עוד אין מודלים") else tr("לא נמצאו תוצאות"), color = C.Text,
                     fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                if (AppState.projects.isEmpty()) {
+                if (Gallery.projects.isEmpty()) {
                     Text(tr("כל מודל שתיצור יישמר כאן"), color = C.Sub, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(16.dp))
                     GradientButton(tr("צור מודל חדש"), icon = Icons.Rounded.AddCircle) { AppState.openCategory("") }
@@ -156,8 +157,8 @@ fun ProjectsScreen() {
 @Composable
 fun AlbumDialog(p: Project, onDone: () -> Unit) {
     var name by remember { mutableStateOf("") }
-    val albums = AppState.albums
-    fun put(a: String) { AppState.setAlbum(p, a.trim()); onDone() }
+    val albums = Gallery.albums
+    fun put(a: String) { Gallery.setAlbum(p, a.trim()); onDone() }
     ToolDialog(tr("אלבום"), tr("שמור"), onDone, { if (name.isNotBlank()) put(name) }, enabled = name.isNotBlank()) {
         if (albums.isNotEmpty()) Pills(albums, p.album, { it }) { put(it) }
         OutlinedTextField(name, { name = it.take(24) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(tr("אלבום חדש")) }, colors = fieldColors())
@@ -170,7 +171,7 @@ fun DeleteDialog(p: Project, onDone: () -> Unit) = AlertDialog(
     onDismissRequest = onDone, containerColor = C.CardHigh,
     title = { Text(tr("למחוק את \"{0}\"?", p.name), color = C.Text) },
     text = { Text(tr("אי אפשר לשחזר אחרי המחיקה."), color = C.Sub, fontSize = 14.sp) },
-    confirmButton = { TextButton({ onDone(); AppState.delete(p) }) { Text(tr("מחק"), color = C.Red) } },
+    confirmButton = { TextButton({ onDone(); Gallery.delete(p) }) { Text(tr("מחק"), color = C.Red) } },
     dismissButton = { TextButton(onDone) { Text(tr("ביטול"), color = C.Sub) } },
 )
 
@@ -220,7 +221,7 @@ fun SettingsScreen() {
                 val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) Backup.restore(ctx, u) }
                 val busy = Backup.status
                 NavRow(Icons.Rounded.Save, busy ?: tr("גיבוי כל הפרויקטים"), tr("קובץ אחד לשמירה בדרייב או במחשב")) {
-                    if (busy == null) { if (AppState.projects.isEmpty()) Actions.toast(ctx, tr("עוד אין מודלים")) else save.launch(Backup.fileName()) }
+                    if (busy == null) { if (Gallery.projects.isEmpty()) Actions.toast(ctx, tr("עוד אין מודלים")) else save.launch(Backup.fileName()) }
                 }
                 RowDivider()
                 NavRow(Icons.Rounded.Restore, tr("שחזור מגיבוי"), Backup.result ?: tr("הפרויקטים שכבר כאן נשארים"), tint = C.Teal) {
@@ -337,7 +338,7 @@ fun DiagnosticsScreen() {
                 val st = com.triposr.mobile.StressTest
                 if (st.status.isNotBlank()) Text(st.status, color = C.Text, fontSize = 13.sp)
                 if (st.running) SoftButton(tr("עצור בדיקה"), Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = C.Red) { st.stop() }
-                else GradientButton(tr("הרץ בדיקת עומס ({0} פרויקטים)", AppState.projects.size), Modifier.fillMaxWidth(), Icons.Rounded.Refresh) {
+                else GradientButton(tr("הרץ בדיקת עומס ({0} פרויקטים)", Gallery.projects.size), Modifier.fillMaxWidth(), Icons.Rounded.Refresh) {
                     st.start(3) { tick++ }
                 }
             }

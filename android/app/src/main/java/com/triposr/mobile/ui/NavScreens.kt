@@ -1,5 +1,6 @@
 package com.triposr.mobile.ui
 
+import com.triposr.mobile.Maker
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,7 +84,7 @@ object Catalog {
         Kind.NIGHT, Kind.STENCIL, Kind.COOKIE)
     private val textKinds get() = listOf(Kind.NAME, Kind.QR, Kind.SIGN, Kind.BOOKMARK, Kind.PETTAG, Kind.TOPPER, Kind.STAMP, Kind.SEAL)
 
-    val photo3d = Entry("PHOTO3D", Icons.Rounded.ViewInAr, null, { tr("תמונה לתלת־ממד") }, { tr("מודל מלא מכל זווית, מתמונה אחת") }) { AppState.startNew() }
+    val photo3d = Entry("PHOTO3D", Icons.Rounded.ViewInAr, null, { tr("תמונה לתלת־ממד") }, { tr("מודל מלא מכל זווית, מתמונה אחת") }) { Maker.startNew() }
 
     val sculpt = Entry("SCULPT", Icons.Rounded.Edit, null, { tr("ציור ופיסול") }, { tr("מצורה או מציור באצבע, ומעצבים במגע") }) {
         AppState.navigate(Screen.Sculpt)
@@ -154,7 +155,7 @@ fun EntryRow(e: Entry) = OpenRow(e.icon, e.label(), e.blurb(), e.group?.color ?:
 @Composable
 fun PhotoHero(modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.Primary)
-        .pressable { AppState.startNew() }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        .pressable { Maker.startNew() }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.ViewInAr, null, tint = Color.White, modifier = Modifier.size(26.dp))
         }

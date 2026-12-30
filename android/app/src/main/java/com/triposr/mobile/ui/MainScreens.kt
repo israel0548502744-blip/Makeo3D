@@ -1,5 +1,8 @@
 package com.triposr.mobile.ui
 
+import com.triposr.mobile.Maker
+import com.triposr.mobile.PhotoInput
+import com.triposr.mobile.Gallery
 import com.triposr.mobile.tr
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -188,7 +191,7 @@ fun Logo(size: Int = 56) {
 @Composable
 fun rememberThumb(p: Project): android.graphics.Bitmap? {
     val ctx = LocalContext.current
-    val tick = AppState.renders
+    val tick = Gallery.renders
     // Keyed on this project's own picture, so drawing another project's picture reloads nothing.
     val key = remember(p.id, p.triangles, tick) {
         val f = java.io.File(p.dir(ctx), "render.png")
@@ -211,7 +214,7 @@ private val thumbCache = object : android.util.LruCache<String, android.graphics
 fun ProjectThumb(p: Project, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val bmp = rememberThumb(p)
-    val drawn = remember(p.id, AppState.renders) { java.io.File(p.dir(ctx), "render.png").exists() }
+    val drawn = remember(p.id, Gallery.renders) { java.io.File(p.dir(ctx), "render.png").exists() }
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -234,10 +237,10 @@ fun ProjectThumb(p: Project, modifier: Modifier = Modifier) {
                 }
                 DropdownMenu(menu, { menu = false }, containerColor = C.CardHigh, shape = RoundedCornerShape(18.dp)) {
                     SourceItem(if (p.favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        if (p.favorite) tr("הסר מאהבתי") else tr("אהבתי")) { menu = false; AppState.toggleFavorite(p) }
+                        if (p.favorite) tr("הסר מאהבתי") else tr("אהבתי")) { menu = false; Gallery.toggleFavorite(p) }
                     SourceItem(Icons.Rounded.Edit, tr("שנה שם")) { menu = false; renaming = true }
                     SourceItem(Icons.Rounded.Folder, if (p.album.isEmpty()) tr("הוסף לאלבום") else tr("אלבום: {0}", p.album)) { menu = false; albums = true }
-                    SourceItem(Icons.Rounded.ContentCopy, tr("שכפל")) { menu = false; AppState.duplicate(p) }
+                    SourceItem(Icons.Rounded.ContentCopy, tr("שכפל")) { menu = false; Gallery.duplicate(p) }
                     SourceItem(Icons.Rounded.Delete, tr("מחק")) { menu = false; deleting = true }
                 }
             }
@@ -329,7 +332,7 @@ fun UpdateCard(dismissible: Boolean = false) {
 @Composable
 fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Unit, onSeveral: () -> Unit = {}) {
     val ctx = LocalContext.current
-    LaunchedEffect(PhotoQueue.items.size) { if (AppState.input == null && !AppState.isRunning) AppState.nextPhoto() }
+    LaunchedEffect(PhotoQueue.items.size) { if (PhotoInput.input == null && !Maker.isRunning) PhotoInput.nextPhoto() }
     LaunchedEffect(Unit) { PhotoTips.showOnce(ctx) }
     val srStatus = rememberModelStatus()
     val sgStatus = rememberModelStatus(ModelStore.TRIPOSG)
@@ -349,8 +352,8 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
     var showOriginal by remember { mutableStateOf(false) }
     var tapMode by remember { mutableStateOf(false) }
     val tapAvailable = rememberModelStatus(Extras.TAP.pack) is ModelStore.Status.Ready
-    val image = AppState.input
-    val preview = AppState.preview?.takeIf { it.source === image }
+    val image = PhotoInput.input
+    val preview = PhotoInput.preview?.takeIf { it.source === image }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(tr("תמונה לתלת־ממד"), onBack = { AppState.back() })
@@ -371,13 +374,13 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
                                     val sc = minOf(size.width / shown.width.toFloat(), size.height / shown.height.toFloat())
                                     val x = (o.x - (size.width - shown.width * sc) / 2) / sc
                                     val y = (o.y - (size.height - shown.height * sc) / 2) / sc
-                                    if (x in 0f..shown.width.toFloat() && y in 0f..shown.height.toFloat()) AppState.tap(x, y)
+                                    if (x in 0f..shown.width.toFloat() && y in 0f..shown.height.toFloat()) PhotoInput.tap(x, y)
                                 }
                             })
-                        if (AppState.tapPoints.isEmpty() && !AppState.previewBusy) Text(tr("גע באובייקט שתרצה"), color = C.Text, fontSize = 13.sp,
+                        if (PhotoInput.tapPoints.isEmpty() && !PhotoInput.previewBusy) Text(tr("גע באובייקט שתרצה"), color = C.Text, fontSize = 13.sp,
                             modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp).glass(CircleShape, strong = true)
                                 .padding(horizontal = 12.dp, vertical = 6.dp))
-                        if (AppState.previewBusy) Row(Modifier.align(Alignment.Center).glass(CircleShape, strong = true)
+                        if (PhotoInput.previewBusy) Row(Modifier.align(Alignment.Center).glass(CircleShape, strong = true)
                             .padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(Modifier.size(16.dp), color = C.Violet, strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
@@ -387,7 +390,7 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
                         // By default show what the model will get: the cut-out framed on grey.
                         val shown = if (showOriginal || preview == null) image else preview.framed
                         Image(shown.asImageBitmap(), null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(14.dp))
-                        if (AppState.previewBusy) Row(Modifier.align(Alignment.Center).glass(CircleShape, strong = true)
+                        if (PhotoInput.previewBusy) Row(Modifier.align(Alignment.Center).glass(CircleShape, strong = true)
                             .padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(Modifier.size(16.dp), color = C.Violet, strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
@@ -430,9 +433,9 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
                 SoftButton(if (tapMode) tr("סיום בחירה") else tr("בחר אובייקט בנגיעה"), Modifier.weight(1f), Icons.Rounded.TouchApp) {
                     tapMode = !tapMode
                 }
-                if (AppState.tapPoints.isNotEmpty()) SoftButton(tr("נקה"), Modifier.weight(0.5f)) { AppState.clearTaps() }
+                if (PhotoInput.tapPoints.isNotEmpty()) SoftButton(tr("נקה"), Modifier.weight(0.5f)) { PhotoInput.clearTaps() }
             }
-            if (preview != null && !AppState.previewBusy) PhotoCard(preview.issues)
+            if (preview != null && !PhotoInput.previewBusy) PhotoCard(preview.issues)
 
             if (image == null) Row(Modifier.fillMaxWidth().pressable { PhotoTips.show = true }.padding(horizontal = 6.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -458,7 +461,7 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
                 Advanced(tr("עוד אפשרויות")) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         ToggleRow(tr("הסרת רקע אוטומטית"), tr("מומלץ, אלא אם התמונה כבר בלי רקע"), removeBg) {
-                            removeBg = it; Settings.setRemoveBackground(ctx, it); AppState.refreshPreview(it)
+                            removeBg = it; Settings.setRemoveBackground(ctx, it); PhotoInput.refreshPreview(it)
                         }
                         ToggleRow(tr("החלקת משטח"), tr("מסיר מדרגות קטנות ושומר על הצורה"), smooth) { smooth = it; Settings.setSmooth(ctx, it) }
                         AdvancedOptions(smooth, generator, steps) { steps = it }
@@ -479,12 +482,12 @@ fun CreateScreen(onGallery: () -> Unit, onCamera: () -> Unit, onFiles: () -> Uni
                 WifiWait(st, generator.pack)
                 GradientButton(tr("אפשר ליצור כשההורדה תסתיים"), Modifier.fillMaxWidth(), enabled = false) {}
             } else GradientButton(if (image == null) tr("בחר תמונה") else if (PhotoQueue.items.isNotEmpty()) tr("צור {0} מודלים", PhotoQueue.items.size + 1) else tr("צור מודל 3D"), Modifier.fillMaxWidth(),
-                if (image == null) Icons.Rounded.AddPhotoAlternate else Icons.Rounded.AutoAwesome, enabled = !AppState.isRunning) {
+                if (image == null) Icons.Rounded.AddPhotoAlternate else Icons.Rounded.AutoAwesome, enabled = !Maker.isRunning) {
                 when {
                     image == null -> onGallery()
                     // Only now, when a model is really needed, ask for it. The card has an X.
                     !modelReady -> askModel = true
-                    else -> { Settings.setGenerator(ctx, generator); AppState.start(backend, quality, removeBg, smooth) }
+                    else -> { Settings.setGenerator(ctx, generator); Maker.start(backend, quality, removeBg, smooth) }
                 }
             }
         }
@@ -584,12 +587,12 @@ fun SourceItem(icon: ImageVector, label: String, onClick: () -> Unit) {
 @Composable
 fun ProcessingScreen() {
     val ctx = LocalContext.current
-    val job = AppState.job
+    val job = Maker.job
     if (job == null) {
         LaunchedEffect(Unit) { AppState.back() }
         return
     }
-    val img = AppState.framed ?: AppState.input
+    val img = PhotoInput.framed ?: PhotoInput.input
     val animate = LocalAnimations.current
     val scan = if (animate && job.error == null) rememberInfiniteTransition(label = "scan")
         .animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Reverse), label = "s").value else 0.5f
@@ -622,12 +625,12 @@ fun ProcessingScreen() {
                         SoftButton(tr("למסך המודלים"), Modifier.fillMaxWidth(), Icons.Rounded.CloudDownload) {
                             AppState.navigate(Screen.Models)
                         }
-                    } else if (job.backend != Backend.CPU && AppState.input != null) {
+                    } else if (job.backend != Backend.CPU && PhotoInput.input != null) {
                         val next = Backend.entries[job.backend.ordinal + 1]
                         SoftButton(tr("נסה שוב עם {0}", next.short), Modifier.fillMaxWidth()) {
                             Settings.setBackendChoice(ctx, next)
                             AppState.back()
-                            AppState.start(next, Settings.quality(ctx), Settings.removeBackground(ctx), Settings.smooth(ctx))
+                            Maker.start(next, Settings.quality(ctx), Settings.removeBackground(ctx), Settings.smooth(ctx))
                         }
                     }
                 }
@@ -660,8 +663,8 @@ fun ProcessingScreen() {
                 color = C.Faint, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
         Box(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-            if (job.error == null) SoftButton(if (PhotoQueue.items.isNotEmpty()) tr("עצור את התור") else tr("ביטול"), Modifier.fillMaxWidth()) { AppState.cancel() }
-            else SoftButton(tr("חזרה"), Modifier.fillMaxWidth()) { AppState.job = null; AppState.back() }
+            if (job.error == null) SoftButton(if (PhotoQueue.items.isNotEmpty()) tr("עצור את התור") else tr("ביטול"), Modifier.fillMaxWidth()) { Maker.cancel() }
+            else SoftButton(tr("חזרה"), Modifier.fillMaxWidth()) { Maker.job = null; AppState.back() }
         }
     }
 }
@@ -674,7 +677,7 @@ object ProbeUi {
 
 /** Runs the device test once in the background (after the model is downloaded). */
 fun startProbe(ctx: android.content.Context) {
-    if (ProbeUi.running || AppState.isRunning || !ModelStore.isReady(ctx)) return
+    if (ProbeUi.running || Maker.isRunning || !ModelStore.isReady(ctx)) return
     ProbeUi.running = true
     AppState.scope.launch {
         runCatching { Capabilities.probe(ctx) { ProbeUi.status = it } }
@@ -762,7 +765,7 @@ fun BackupCard(status: ModelStore.Status) {
                     Spacer(Modifier.width(8.dp))
                     Text(tr("מותקן · {0} MB", ModelStore.sizeOnDisk(ctx, ModelStore.FULL) shr 20), color = C.Green)
                 }
-                if (!AppState.isRunning) SoftButton(tr("מחק את הגיבוי ופנה מקום"), Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = C.Red) { confirm = true }
+                if (!Maker.isRunning) SoftButton(tr("מחק את הגיבוי ופנה מקום"), Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = C.Red) { confirm = true }
             }
             is ModelStore.Status.Downloading -> { DownloadLine(status) { ModelStore.cancel(ctx, ModelStore.FULL) }; WifiWait(status, ModelStore.FULL) }
             else -> {
@@ -784,7 +787,7 @@ fun BackupCard(status: ModelStore.Status) {
         text = { Text(tr("היצירה תמשיך לעבוד עם ה-NPU. אם תצטרך את המעבד הרגיל, אפשר להוריד אותו שוב מכאן."), color = C.Sub, fontSize = 14.sp) },
         confirmButton = { androidx.compose.material3.TextButton(onClick = {
             confirm = false
-            AppState.resetEngine()
+            Maker.resetEngine()
             ModelStore.delete(ctx, ModelStore.FULL)
         }) { Text(tr("מחק"), color = C.Red) } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = { confirm = false }) { Text(tr("ביטול"), color = C.Sub) } },

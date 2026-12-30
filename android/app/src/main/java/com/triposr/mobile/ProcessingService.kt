@@ -34,7 +34,7 @@ class ProcessingService : Service() {
 
         /** Called when the job ends (success, error or cancel). */
         fun finished(ctx: Context) {
-            val job = AppState.job
+            val job = Maker.job
             val nm = ctx.getSystemService(NotificationManager::class.java)
             ensureChannels(ctx)
             if (job != null && (job.done || job.error != null)) {
@@ -88,7 +88,7 @@ class ProcessingService : Service() {
                     // A long queue can outlast the first hour: the hold is renewed as long as there is work.
                     if (++ticks % 1000 == 0) wakeLock?.acquire(60 * 60 * 1000L)
                     delay(700)
-                    if (!AppState.isRunning) break
+                    if (!Maker.isRunning) break
                     getSystemService(NotificationManager::class.java).notify(ID_PROGRESS, progressNotification())
                 }
                 stopSelf()
@@ -98,7 +98,7 @@ class ProcessingService : Service() {
     }
 
     private fun progressNotification(): Notification {
-        val job = AppState.job
+        val job = Maker.job
         val pct = ((job?.overall ?: 0f) * 100).toInt()
         return Notification.Builder(this, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_launcher_foreground)

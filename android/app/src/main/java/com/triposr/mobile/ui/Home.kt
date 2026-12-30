@@ -1,5 +1,8 @@
 package com.triposr.mobile.ui
 
+import com.triposr.mobile.Maker
+import com.triposr.mobile.PhotoInput
+import com.triposr.mobile.Gallery
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -99,11 +102,11 @@ fun HomeScreen() {
             }
         }
 
-        if (AppState.projects.isNotEmpty()) {
-            BlockTitle(tr("המשך מאיפה שעצרת"), tr("הכל ({0})", AppState.projects.size)) { AppState.navigateRoot(Screen.Projects) }
+        if (Gallery.projects.isNotEmpty()) {
+            BlockTitle(tr("המשך מאיפה שעצרת"), tr("הכל ({0})", Gallery.projects.size)) { AppState.navigateRoot(Screen.Projects) }
             LazyRow(Modifier.fillMaxWidth().tourTarget("recent"), contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(AppState.projects.take(8), key = { it.id }) { p -> ProjectThumb(p, Modifier.width(168.dp)) }
+                items(Gallery.projects.take(8), key = { it.id }) { p -> ProjectThumb(p, Modifier.width(168.dp)) }
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -156,7 +159,7 @@ private fun Showcase() {
     val slides = remember {
         listOf(
             Slide(tr("תמונה לתלת־ממד"), tr("דגם תלת־ממד מלא מתמונה אחת"),
-                tr("מצלמים חפץ, והבינה המלאכותית בונה אותו מכל הצדדים."), tr("בחר תמונה"), 0) { AppState.startNew() },
+                tr("מצלמים חפץ, והבינה המלאכותית בונה אותו מכל הצדדים."), tr("בחר תמונה"), 0) { Maker.startNew() },
             Slide(tr("ציור ופיסול"), tr("מפסלים באצבע, כמו בחימר"),
                 tr("מתחילים מקובייה, כדור או ציור, ומעצבים במגע."), tr("התחל לפסל"), 1) { Catalog.sculpt.open() },
             Slide(tr("שם וטקסט"), tr("מחזיק מפתחות עם השם שלך"),
@@ -300,14 +303,14 @@ private fun BlockTitle(title: String, more: String? = null, onMore: () -> Unit =
 /** A model being made, or one that just finished, one tap away. */
 @Composable
 private fun JobCard() {
-    val job = AppState.job ?: return
-    val running = AppState.isRunning
+    val job = Maker.job ?: return
+    val running = Maker.isRunning
     if (!running && !(job.done)) return
     Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp))
-        .pressable { if (running) AppState.navigate(Screen.Processing) else AppState.showResult() }.padding(12.dp),
+        .pressable { if (running) AppState.navigate(Screen.Processing) else Maker.showResult() }.padding(12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(C.Sink)) {
-            (AppState.framed ?: AppState.input)?.let {
+            (PhotoInput.framed ?: PhotoInput.input)?.let {
                 Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
         }
