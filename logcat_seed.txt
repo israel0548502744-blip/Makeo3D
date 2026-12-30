@@ -1,0 +1,323 @@
+--------- beginning of system
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 265464455; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 265452344; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 266124927; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 265451093; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 265456536; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 255940284; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 236283604; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 263959004; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 264304459; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 264301586; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 254631730; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 273509367; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 263259275; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 174042980; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 174042936; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 181136395; UID 10192; state: DISABLED
+12-30 00:09:43.019   548  2602 D CompatibilityChangeReporter: Compat change id reported: 194480991; UID 10192; state: ENABLED
+12-30 00:09:43.021   548  2602 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 10192; state: DISABLED
+12-30 00:09:43.021   548  2602 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 10192; state: DISABLED
+12-30 00:09:43.021   548  2602 V SplashScreenExceptionList: SplashScreen checking exception for package com.triposr.mobile (target sdk:35) -> false
+12-30 00:09:43.021   548  2602 D CompatibilityChangeReporter: Compat change id reported: 205907456; UID 10192; state: ENABLED
+12-30 00:09:43.022   906   949 V WindowManagerShell: Transition requested: android.os.BinderProxy@de5f14d TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.triposr.mobile/.MainActivity } baseActivity=ComponentInfo{com.triposr.mobile/com.triposr.mobile.MainActivity} topActivity=ComponentInfo{com.triposr.mobile/com.triposr.mobile.MainActivity} origActivity=null realActivity=ComponentInfo{com.triposr.mobile/com.triposr.mobile.MainActivity} numActivities=1 lastActiveTime=118924 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@8fb6402} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{70e6113 com.triposr.mobile.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 00:09:43.023   548  2602 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.triposr.mobile/.MainActivity} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-30 00:09:43.023   548   895 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10192; state: DISABLED
+12-30 00:09:43.023   548   895 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10192; state: DISABLED
+--------- beginning of main
+12-30 00:09:43.025   906   984 D SplashScreenView: Build android.window.SplashScreenView{c53b868 V.E...... ......ID 0,0-0,0}
+12-30 00:09:43.025   906   984 D SplashScreenView: Icon: view: android.widget.ImageView{a456481 V.ED..... ......I. 0,0-0,0 #10204f0 android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@f14926 size: 160
+12-30 00:09:43.025   906   984 D SplashScreenView: Branding: view: android.view.View{469e967 G.ED..... ......I. 0,0-0,0 #10204ef android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-30 00:09:43.028   548   568 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10192; state: DISABLED
+12-30 00:09:43.028   548   577 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10192; state: ENABLED
+12-30 00:09:43.029   548   628 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10192; state: ENABLED
+12-30 00:09:43.030   548  2229 D CoreBackPreview: Window{82bf1fe u0 Splash Screen com.triposr.mobile}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cd2c875, mPriority=0, mIsAnimationCallback=false}
+12-30 00:09:43.033   359   359 D Zygote  : Forked child process 7453
+12-30 00:09:43.034   548   577 I ActivityManager: Start proc 7453:com.triposr.mobile/u0a192 for next-top-activity {com.triposr.mobile/com.triposr.mobile.MainActivity}
+12-30 00:09:43.038   548   565 V WindowManager: Sent Transition #8 createdAt=12-30 00:09:43.019 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.triposr.mobile/.MainActivity } baseActivity=ComponentInfo{com.triposr.mobile/com.triposr.mobile.MainActivity} topActivity=ComponentInfo{com.triposr.mobile/com.triposr.mobile.MainActivity} origActivity=null realActivity=ComponentInfo{com.triposr.mobile/com.triposr.mobile.MainActivity} numActivities=1 lastActiveTime=118924 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{cfd957 Task{2e4c403 #9 type=standard A=10192:com.triposr.mobile}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{d023c44 com.triposr.mobile.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 00:09:43.038   906   949 V WindowManagerShell: onTransitionReady android.os.BinderProxy@de5f14d: {id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@4fe90ac} m=OPEN f=NONE leash=Surface(name=Task=9)/@0x4f922b9 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@1803175} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xabe56fe sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+12-30 00:09:43.038   906   949 V WindowManagerShell: Playing animation for (#8)android.os.BinderProxy@de5f14d@0
+12-30 00:09:43.038   906   949 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultMixedHandler@fc82686
+12-30 00:09:43.038   906   949 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@5996b47
+12-30 00:09:43.038   906   949 V WindowManagerShell:  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@ec7f74
+12-30 00:09:43.038   906   949 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@b3fcc9d
+12-30 00:09:43.038   906   949 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-30 00:09:43.038   906   949 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@8f02512
+12-30 00:09:43.038   906   949 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@77774e3
+12-30 00:09:43.038   906   949 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@e0c1ee0
+12-30 00:09:43.038   906   949 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@4fe90ac} m=OPEN f=NONE leash=Surface(name=Task=9)/@0x4f922b9 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@1803175} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xabe56fe sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+12-30 00:09:43.038   906   949 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@ba1c252, appThread = android.app.IApplicationThread$Stub$Proxy@a80e923, debugName = LauncherToDream }}
+12-30 00:09:43.038   906   949 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@3fe1e20, appThread = android.app.IApplicationThread$Stub$Proxy@d20c3d9, debugName = QuickstepLaunchHome }}
+12-30 00:09:43.038   906   949 V WindowManagerShell:  Delegate animation for #8 to null
+12-30 00:09:43.038   906   949 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultTransitionHandler@a1cf255
+12-30 00:09:43.039   906   949 V WindowManagerShell: start default transition animation, info = {id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@4fe90ac} m=OPEN f=NONE leash=Surface(name=Task=9)/@0x4f922b9 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@1803175} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xabe56fe sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+12-30 00:09:43.039   906   949 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@53ac17b animAttr=0x13 type=OPEN isEntrance=false
+12-30 00:09:43.039   906   949 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@829fa57 animAttr=0x12 type=OPEN isEntrance=true
+12-30 00:09:43.039   548   565 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-30 00:09:43.039   906   949 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@a1cf255
+12-30 00:09:43.040   548   565 V WindowManager:     info={id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{cfd957 Task{2e4c403 #9 type=standard A=10192:com.triposr.mobile}}} m=OPEN f=NONE leash=Surface(name=Task=9)/@0x6f0b07b sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{122d41 Task{8ae526a #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x1035966 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+12-30 00:09:43.041   906   949 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#8)android.os.BinderProxy@de5f14d@0
+12-30 00:09:43.042   548   565 V WindowManager: Finish Transition #8: created at 12-30 00:09:43.019 collect-started=0.013ms request-sent=2.688ms started=8.075ms ready=17.075ms sent=17.843ms finished=21.979ms
+12-30 00:09:43.042   906   949 V WindowManagerShell: Track 0 became idle
+12-30 00:09:43.042   906   949 V WindowManagerShell: All active transition animations finished
+12-30 00:09:43.061  1189  1980 D EGL_emulation: app_time_stats: avg=412.06ms min=16.74ms max=1915.81ms count=5
+12-30 00:09:43.065  7453  7453 I .triposr.mobile: Late-enabling -Xcheck:jni
+12-30 00:09:43.069   906  5045 D KeyguardService: setOccluded(false)
+12-30 00:09:43.069   548  2229 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.triposr.mobile/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+12-30 00:09:43.069   906  5045 D KeyguardViewMediator: setOccluded(false)
+12-30 00:09:43.070   906   906 D KeyguardViewMediator: handleSetOccluded(false)
+12-30 00:09:43.070   906   949 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.triposr.mobile/com.triposr.mobile.MainActivity}
+12-30 00:09:43.075  7453  7453 I .triposr.mobile: Using CollectorTypeCC GC.
+12-30 00:09:43.075  7453  7453 W .triposr.mobile: Unexpected CPU variant for x86: x86_64.
+12-30 00:09:43.075  7453  7453 W .triposr.mobile: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+--------- beginning of kernel
+12-30 00:09:43.264     0     0 I logd    : logdr: UID=0 GID=0 PID=7468 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-30 00:09:43.091  3587  3595 I adbd    : jdwp connection from 7453
+12-30 00:09:43.099  7453  7453 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10192; state: ENABLED
+12-30 00:09:43.099  7453  7453 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10192; state: ENABLED
+12-30 00:09:43.101   548  2602 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10192; state: ENABLED
+12-30 00:09:43.102  7453  7453 W ziparchive: Unable to open '/data/app/~~GuXByrzGeUPiD2HXxx7Rug==/com.triposr.mobile-3uv55HFxUVcm4K8V7_outA==/base.dm': No such file or directory
+12-30 00:09:43.102  7453  7453 W ziparchive: Unable to open '/data/app/~~GuXByrzGeUPiD2HXxx7Rug==/com.triposr.mobile-3uv55HFxUVcm4K8V7_outA==/base.dm': No such file or directory
+12-30 00:09:43.183  7453  7453 D nativeloader: Configuring clns-6 for other apk /data/app/~~GuXByrzGeUPiD2HXxx7Rug==/com.triposr.mobile-3uv55HFxUVcm4K8V7_outA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~GuXByrzGeUPiD2HXxx7Rug==/com.triposr.mobile-3uv55HFxUVcm4K8V7_outA==/lib/x86_64:/data/app/~~GuXByrzGeUPiD2HXxx7Rug==/com.triposr.mobile-3uv55HFxUVcm4K8V7_outA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.triposr.mobile
+12-30 00:09:43.188  7453  7453 V GraphicsEnvironment: Currently set values for:
+12-30 00:09:43.188  7453  7453 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-30 00:09:43.188  7453  7453 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-30 00:09:43.189  7453  7453 V GraphicsEnvironment: ANGLE GameManagerService for com.triposr.mobile: false
+12-30 00:09:43.189  7453  7453 V GraphicsEnvironment: com.triposr.mobile is not listed in per-application setting
+12-30 00:09:43.189  7453  7453 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: Unable to initialize telemetry
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: java.lang.UnsatisfiedLinkError: dlopen failed: library "libonnxruntime.so" not found
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at java.lang.Runtime.loadLibrary0(Runtime.java:1082)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at java.lang.Runtime.loadLibrary0(Runtime.java:1003)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at java.lang.System.loadLibrary(System.java:1661)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:29)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at android.content.ContentProvider.attachInfo(ContentProvider.java:2619)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at android.content.ContentProvider.attachInfo(ContentProvider.java:2589)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at android.app.ActivityThread.installProvider(ActivityThread.java:7765)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at android.app.ActivityThread.installContentProviders(ActivityThread.java:7276)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at android.app.ActivityThread.handleBindApplication(ActivityThread.java:6983)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at android.app.ActivityThread.-$$Nest$mhandleBindApplication(Unknown Source:0)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2236)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at android.os.Looper.loop(Looper.java:294)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at java.lang.reflect.Method.invoke(Native Method)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-30 00:09:43.192  7453  7453 W ORTTelemetry: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-30 00:09:43.236  7453  7453 I TripoSR : App start: 1.0 (build 35) on Google sdk_gphone64_x86_64
+12-30 00:09:43.240  7453  7453 W .triposr.mobile: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-30 00:09:43.240  7453  7453 W .triposr.mobile: Common causes for lock verification issues are non-optimized dex code
+12-30 00:09:43.240  7453  7453 W .triposr.mobile: and incorrect proguard optimizations.
+12-30 00:09:43.240  7453  7453 W .triposr.mobile: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-30 00:09:43.241  7453  7453 W .triposr.mobile: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateList.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-30 00:09:43.241  7453  7453 W .triposr.mobile: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-30 00:09:43.241  7453  7453 W .triposr.mobile: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-30 00:09:43.249  7453  7488 I .triposr.mobile: Using smaps_rollup for pss collection
+12-30 00:09:43.251   548  2229 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 7453
+12-30 00:09:43.252   548  2602 D CompatibilityChangeReporter: Compat change id reported: 161145287; UID 10192; state: ENABLED
+12-30 00:09:43.253  7453  7488 I TripoSR : Memory changed: mem heap 3/576 MB, native 4 MB, pss 24 MB, phone free 2423 MB
+12-30 00:09:43.255  7453  7489 I TripoSR : Heat: battery 25.0°C, status none, headroom 0.43, 100% charging (AC), current 900000 → OK
+12-30 00:09:43.257  7453  7492 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-30 00:09:43.258  7453  7492 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-30 00:09:43.260  7453  7492 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-30 00:09:43.263  7453  7484 I TripoSR : Startup checks done in 14 ms: 4 problem(s)
+12-30 00:09:43.265  7453  7453 I TripoSR : Window opened: MainActivity
+12-30 00:09:43.276  7453  7453 W .triposr.mobile: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateMap.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-30 00:09:43.276  7453  7453 W .triposr.mobile: Method void androidx.compose.runtime.snapshots.SnapshotStateMap.update(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-30 00:09:43.277  7453  7453 W .triposr.mobile: Method boolean androidx.compose.runtime.snapshots.SnapshotStateMap.removeIf$runtime_release(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-30 00:09:43.278  7453  7484 I TripoSR : QA seed: making 12 projects
+12-30 00:09:43.279  7453  7453 I TripoSR : App in front · mem heap 4/576 MB, native 5 MB
+12-30 00:09:43.281  7453  7453 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10192; state: DISABLED
+12-30 00:09:43.281  7453  7453 W OpenGLRenderer: Unknown dataspace 0
+12-30 00:09:43.428  7453  7453 I TripoSR : Device tier: WEAK (RAM 3.8 GB, chip other, TripoSG not here)
+12-30 00:09:43.454   548  2602 D CoreBackPreview: Window{24c7fe3 u0 com.triposr.mobile/com.triposr.mobile.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c9fe80c, mPriority=0, mIsAnimationCallback=false}
+12-30 00:09:43.520  7453  7490 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-30 00:09:43.533   157   157 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-30 00:09:43.534  7453  7490 I Gralloc4: mapper 4.x is not supported
+12-30 00:09:43.710     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-30 00:09:44.291     0     0 I logd    : logdr: UID=0 GID=0 PID=7504 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-30 00:09:44.541  7453  7498 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[MainActivity]#0) as ready
+12-30 00:09:44.543   548   565 W ziparchive: Unable to open '/data/app/~~GuXByrzGeUPiD2HXxx7Rug==/com.triposr.mobile-3uv55HFxUVcm4K8V7_outA==/base.dm': No such file or directory
+12-30 00:09:44.545   548   565 I ActivityTaskManager: Displayed com.triposr.mobile/.MainActivity for user 0: +1s524ms
+12-30 00:09:44.546  7453  7498 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[MainActivity]#1) as ready
+12-30 00:09:44.625   906   983 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@2dff314
+12-30 00:09:44.625   548  2602 D CoreBackPreview: Window{82bf1fe u0 Splash Screen com.triposr.mobile EXITING}: Setting back callback null
+12-30 00:09:44.625   548  2602 W InputManager-JNI: Input channel object '82bf1fe Splash Screen com.triposr.mobile (client)' was disposed without first being removed with the input manager!
+12-30 00:09:44.673  1189  1233 I ImeTracker: com.google.android.apps.nexuslauncher:58d5f90: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-30 00:09:44.673   548  2225 I ImeTracker: com.google.android.apps.nexuslauncher:58d5f90: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-30 00:09:44.673  1189  2423 D OneSearchSuggestProvider: Shut down the binder channel
+12-30 00:09:44.674  1189  1221 I IPCThreadState: oneway function results for code 2 on binder at 0x7a349ae99360 will be dropped but finished with status UNKNOWN_TRANSACTION
+12-30 00:09:44.676  1108  1449 D BtGatt.ScanManager: uid 10128 isForeground true scanMode -1
+12-30 00:09:44.677  1108  1449 D BtGatt.ScanManager: uid 10128 isForeground true scanMode -1
+12-30 00:09:44.677  1911  3242 I PBSessionCacheImpl: Deleted sessionId[8406465472009426] from persistence.
+12-30 00:09:44.682  1911  2683 W SearchServiceCore: Abort, client detached.
+12-30 00:09:44.688  1911  2683 W SearchServiceCore: Abort, client detached.
+12-30 00:09:44.688  1911  2683 W SearchServiceCore: Abort, client detached.
+12-30 00:09:44.688  1911  2683 W SearchServiceCore: Abort, client detached.
+12-30 00:09:44.689  1911  2683 W SearchServiceCore: Abort, client detached.
+12-30 00:09:44.689  1911  2683 W SearchServiceCore: Abort, client detached.
+12-30 00:09:44.689  1911  2683 W SearchServiceCore: Abort, client detached.
+12-30 00:09:44.717   906   990 D EGL_emulation: app_time_stats: avg=903.49ms min=10.04ms max=3571.76ms count=4
+12-30 00:09:44.827  7453  7453 I TripoSR : Heat: system status → none · battery 25.0°C, status none, headroom 0.43, 100% charging (AC), current 900000 → OK
+12-30 00:09:44.837  7453  7453 I Choreographer: Skipped 91 frames!  The application may be doing too much work on its main thread.
+12-30 00:09:44.838   358  7509 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+12-30 00:09:44.838   358  7510 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-30 00:09:44.838   358  7510 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7a5a05e97a10
+12-30 00:09:44.839   358  7510 I resolv  : doQuery: rcode=0, ancount=4, return value=255
+12-30 00:09:44.839   358  7511 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-30 00:09:44.839   358  7511 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7a5905e8ca30
+12-30 00:09:44.839   358  7511 I resolv  : doQuery: rcode=0, ancount=4, return value=207
+12-30 00:09:44.840  7453  7487 D TrafficStats: tagSocket(101) with statsTag=0xffffffff, statsUid=-1
+12-30 00:09:44.846  7453  7476 I OpenGLRenderer: Davey! duration=1617ms; Flags=1, FrameTimelineVsyncId=5608, IntendedVsync=119109895321, Vsync=119176561985, InputEventId=0, HandleInputStart=119186819196, AnimationStart=119186821760, PerformTraversalsStart=119186874769, DrawStart=119448509211, FrameDeadline=119126561987, FrameInterval=119186793467, FrameStartTime=16666666, SyncQueued=119477257084, SyncStart=119477522739, IssueDrawCommandsStart=119478224317, SwapBuffers=120619865525, FrameCompleted=120727378005, DequeueBufferDuration=3926, QueueBufferDuration=134641, GpuCompleted=120727144970, SwapBuffersCompleted=120727378005, DisplayPresentTime=0, CommandSubmissionCompleted=120619865525, 
+12-30 00:09:44.869  7453  7453 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+12-30 00:09:44.869  7453  7453 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+12-30 00:09:44.918   548  2602 D CompatibilityChangeReporter: Compat change id reported: 214016041; UID 10192; state: ENABLED
+12-30 00:09:44.918   548  2602 I ImeTracker: com.triposr.mobile:7a465228: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-30 00:09:44.918   548  2602 I ImeTracker: com.triposr.mobile:7a465228: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-30 00:09:44.920  1641  1641 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3227 
+12-30 00:09:44.923  1641  1641 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+12-30 00:09:44.923  1641  1641 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.triposr.mobile fieldId=0 fieldName=null extras=null}, false)
+12-30 00:09:44.923  1641  1641 I GoogleInputMethodService: GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-30 00:09:44.923  1641  1641 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-30 00:09:44.929  1108  1449 D BtGatt.ScanManager: uid 10128 isForeground true scanMode -1
+12-30 00:09:44.929  1108  1449 D BtGatt.ScanManager: uid 10128 isForeground true scanMode -1
+12-30 00:09:44.930  5141  5407 I FontLog : Received query Noto Color Emoji Compat, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-30 00:09:44.930  5141  5407 I FontLog : Query [emojicompat-emoji-font] resolved to {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-30 00:09:44.931  5141  5407 I FontLog : Fetch {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-30 00:09:44.933  5141  5407 I FontLog : Pulling font file for id = 5, cache size = 5 [CONTEXT service_id=132 ]
+12-30 00:09:44.935  5141  5407 I FontLog : Pulling font file for id = 5, cache size = 5 [CONTEXT service_id=132 ]
+12-30 00:09:45.319     0     0 I logd    : logdr: UID=0 GID=0 PID=7517 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-30 00:09:45.150  7453  7514 I OpenGLRenderer: Davey! duration=1770ms; Flags=0, FrameTimelineVsyncId=5631, IntendedVsync=119209895317, Vsync=120726561923, InputEventId=0, HandleInputStart=120740184692, AnimationStart=120740186424, PerformTraversalsStart=120772705853, DrawStart=120800247300, FrameDeadline=120759895255, FrameInterval=120739937212, FrameStartTime=16666666, SyncQueued=120817232731, SyncStart=120817305664, IssueDrawCommandsStart=120817384642, SwapBuffers=120866708286, FrameCompleted=120980316355, DequeueBufferDuration=2855, QueueBufferDuration=148371, GpuCompleted=120980269135, SwapBuffersCompleted=120980316355, DisplayPresentTime=0, CommandSubmissionCompleted=120866708286, 
+12-30 00:09:45.157   548  3352 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-30 00:09:45.291  7453  7488 I TripoSR : Memory changed: mem heap 68/576 MB, native 21 MB, pss 101 MB, phone free 2367 MB
+12-30 00:09:45.323  7453  7469 I .triposr.mobile: Background concurrent copying GC freed 1417008(32MB) AllocSpace objects, 52(14MB) LOS objects, 49% free, 22MB/44MB, paused 226us,97us total 247.559ms
+12-30 00:09:45.369   358  7522 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+12-30 00:09:45.370   358  7523 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-30 00:09:45.370   358  7523 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7a59b5e95d70
+12-30 00:09:45.370   358  7523 I resolv  : doQuery: rcode=0, ancount=0, return value=116
+12-30 00:09:45.370   358  7524 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-30 00:09:45.374   358  7524 I resolv  : res_nsend: used send_dg 62 terrno: 0
+12-30 00:09:45.374   358  7524 I resolv  : doQuery: rcode=0, ancount=1, return value=62
+12-30 00:09:45.374  7453  7487 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-30 00:09:45.393  7453  7453 I TripoSR : Update check failed: Failed to connect to api.github.com/127.0.0.2:443
+12-30 00:09:45.473   548   638 D ActivityManager: freezing 3756 com.google.android.rkpdapp
+12-30 00:09:45.761   548  2602 D ConnectivityService: requestNetwork for uid/pid:10130/2472 activeRequest: null callbackRequest: 148 [NetworkRequest [ REQUEST id=149, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-30 00:09:45.762   548   830 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=149, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
+12-30 00:09:45.762   548   830 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=149, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
+12-30 00:09:45.762   548   837 D ConnectivityService: NetReassign [149 : null → 101] [c 0] [a 0] [i 0]
+12-30 00:09:45.762   548   830 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=149, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
+12-30 00:09:45.762   548   830 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=149, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
+12-30 00:09:45.764  2472  2472 I DialerConstellationSyncWorker: com.android.dialer.businessvoice.control.worker.ConstellationSyncWorker.startWork:66 starting work
+12-30 00:09:45.764  2472  2636 I DialerCountryCodeProvider: com.android.dialer.businessvoice.verifiedcall.impl.i18n.CountryCodeProvider.getSimCountryCodeInternal:85 returning Redacted-2-chars
+12-30 00:09:45.764  2472  2594 I DialerCachedVerifiedNumberProvider: com.android.dialer.businessvoice.verifiedcall.impl.constellation.CachedVerifiedNumberProvider.refreshConstellationInfo:190 Retrieving constellation info and refreshing the cache.
+12-30 00:09:45.772  5258  5258 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-30 00:09:45.772  5258  5258 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-30 00:09:45.772  5258  5258 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-30 00:09:45.773  5258  5371 E constellation: [api_verify_phone_operation] Failed to generate Client Signature
+12-30 00:09:45.773  5258  5371 E constellation: acwp: Stored private key deleted
+12-30 00:09:45.773  5258  5371 E constellation: 	at acos.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-30 00:09:45.773  5258  5371 E constellation: 	at acos.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-30 00:09:45.773  5258  5371 E constellation: 	at acoa.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):22)
+12-30 00:09:45.773  5258  5371 E constellation: 	at acoa.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):12)
+12-30 00:09:45.773  5258  5371 E constellation: 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-30 00:09:45.773  5258  5371 E constellation: 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-30 00:09:45.773  5258  5371 E constellation: 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-30 00:09:45.773  5258  5371 E constellation: 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-30 00:09:45.773  5258  5371 E constellation: 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-30 00:09:45.773  5258  5371 E constellation: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-30 00:09:45.773  5258  5371 E constellation: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-30 00:09:45.773  5258  5371 E constellation: 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-30 00:09:45.773  5258  5371 E constellation: 	at java.lang.Thread.run(Thread.java:1012)
+12-30 00:09:45.773  2472  2636 W DialerVerifiedNumberProvider: com.android.dialer.businessvoice.verifiedcall.impl.constellation.VerifiedNumberProvider.lambda$getConstellationResponse$1:155 Failed to get constellation token.
+12-30 00:09:45.773  2472  2636 W DialerVerifiedNumberProvider: nkq: 5004: 
+12-30 00:09:45.773  2472  2636 W DialerVerifiedNumberProvider: 	at nov.au(PG:1)
+12-30 00:09:45.773  2472  2636 W DialerVerifiedNumberProvider: 	at nnf.g(PG:2)
+12-30 00:09:45.773  2472  2636 W DialerVerifiedNumberProvider: 	at npo.a(Unknown Source:2)
+12-30 00:09:45.773  2472  2636 W DialerVerifiedNumberProvider: 	at npy.dm(PG:9)
+12-30 00:09:45.773  2472  2636 W DialerVerifiedNumberProvider: 	at ncz.onTransact(PG:4)
+12-30 00:09:45.773  2472  2636 W DialerVerifiedNumberProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+12-30 00:09:45.773  2472  2636 W DialerVerifiedNumberProvider: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-30 00:09:45.774  2472  2636 W DialerConstellationSyncWorker: com.android.dialer.businessvoice.control.worker.ConstellationSyncWorker.lambda$syncConstellation$2:110 Constellation api request failed, status code: 5004
+12-30 00:09:45.774  2472  2583 I WM-WorkerWrapper: Worker result RETRY for Work [ id=8df8a904-4d81-4806-a011-26cf09676d4e, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker, TikTokWorker#com.android.dialer.businessvoice.control.worker.ConstellationSyncWorker } ]
+12-30 00:09:45.858  1756  1756 V ContactsProvider: Scheduled notifyChange started.
+12-30 00:09:45.858  1108  1108 D BluetoothPbapService:  onChange on contact uri 
+12-30 00:09:45.863  1108  7525 D BluetoothPbapUtils: primaryVersionCounter = 0, secondaryVersionCounter=0
+12-30 00:09:45.870  5141  7027 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.icing.proxy.IcingInternalCorporaUpdateService started execution. cause:9 exec_start_elapsed_seconds: 121 [CONTEXT service_id=218 ]
+12-30 00:09:45.871  5141  5827 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.icing.proxy.IcingInternalCorporaUpdateService finished executing. cause:9 result: 1 elapsed_millis: 4 uptime_millis: 4 exec_start_elapsed_seconds: 121 [CONTEXT service_id=218 ]
+12-30 00:09:45.924   181  7017 I keystore2: system/security/keystore2/src/watchdog.rs:319 - Watchdog thread idle -> terminating. Have a great day.
+12-30 00:09:46.047  7453  7471 W System  : A resource failed to call end. 
+12-30 00:09:46.130   495   904 D BufferPoolAccessor2.0: evictor expired: 2, evicted: 0
+12-30 00:09:46.343     0     0 I logd    : logdr: UID=0 GID=0 PID=7526 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-30 00:09:46.168   548  1516 D OomAdjuster: Not killing cached processes
+12-30 00:09:46.301   548   638 D ActivityManager: freezing 3001 com.google.android.gms.unstable
+12-30 00:09:46.553  5258  7531 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+12-30 00:09:46.570  5258  7531 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2318189190800+mlkit.ocr.common,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
+12-30 00:09:46.573  5258  7531 I GmsDebugLogger: [73] 1801
+12-30 00:09:46.575  5258  7531 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
+12-30 00:09:46.575  5258  7531 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-30 00:09:46.576  5258  7531 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
+12-30 00:09:46.577  5258  7531 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-30 00:09:46.577  5258  7529 W Vision  : Request for optional module download of ocr failed. Request again.
+12-30 00:09:46.577  5258  7529 W Vision  : Would have logged:
+12-30 00:09:46.577  5258  7529 W Vision  : # dsae@37884fe7
+12-30 00:09:46.577  5258  7529 I Vision  : Schedule retrying download ocr at 122480 with backoff 20 seconds
+12-30 00:09:46.621  7453  7490 D EGL_emulation: app_time_stats: avg=223.35ms min=26.34ms max=1202.60ms count=8
+12-30 00:09:46.819  7453  7467 I .triposr.mobile: Compiler allocated 4579KB to compile void com.triposr.mobile.ui.MainScreensKt.ProjectThumb(com.triposr.mobile.Project, androidx.compose.ui.Modifier, androidx.compose.runtime.Composer, int, int)
+12-30 00:09:46.866   548   895 W JobScheduler: Job didn't exist in JobStore: b866416 #u0a155/7 com.google.android.contacts/com.google.android.apps.contacts.shortcut.ShortcutJobService
+12-30 00:09:47.357     0     0 I logd    : logdr: UID=0 GID=0 PID=7534 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-30 00:09:47.670  7453  7490 D EGL_emulation: app_time_stats: avg=104.52ms min=30.61ms max=542.56ms count=10
+12-30 00:09:47.865   548   895 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-30 00:09:47.865   548   895 D PackageManager: Clear ephemeral installer activity
+12-30 00:09:47.867   548   895 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-30 00:09:47.867   548   895 D PackageManager: Clear ephemeral installer activity
+12-30 00:09:48.371     0     0 I logd    : logdr: UID=0 GID=0 PID=7537 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-30 00:09:48.709  7453  7490 D EGL_emulation: app_time_stats: avg=114.98ms min=32.53ms max=501.25ms count=9
+12-30 00:09:48.791  7453  7540 D ProfileInstaller: Installing profile for com.triposr.mobile
+12-30 00:09:48.830  7453  7469 I .triposr.mobile: Background concurrent copying GC freed 621080(13MB) AllocSpace objects, 32(31MB) LOS objects, 34% free, 46MB/70MB, paused 69us,71us total 100.565ms
+12-30 00:09:48.860   548   895 W ProcessStats: Tracking association SourceState{660da6e com.google.android.gms.persistent/10128 BTop #10883} whose proc state 2 is better than process ProcessState{54e6150 com.google.android.gms/10128 pkg=com.google.android.gms} proc state 9 (1391 skipped)
+12-30 00:09:48.866   548   600 I AppsFilter: interaction: PackageSetting{68eac65 com.triposr.mobile/10192} -> PackageSetting{e645d3a com.google.android.contacts/10155} BLOCKED
+12-30 00:09:48.869  1108  1108 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-30 00:09:48.869  1108  1108 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-30 00:09:48.871  1138  1138 D CarrierSvcBindHelper: onPackageModified: com.google.android.contacts
+12-30 00:09:48.872  1138  1138 D CarrierSvcBindHelper: No carrier app for: 0
+12-30 00:09:48.873   906   906 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+12-30 00:09:48.875  1138  1444 D ImsResolver: maybeAddedImsService, packageName: com.google.android.contacts
+12-30 00:09:48.877   907   943 I PermissionControllerServiceImpl: Updating user sensitive for uid 10155
+12-30 00:09:48.880   548   651 I InputReader: Reconfiguring input devices, changes=KEYBOARD_LAYOUTS
+12-30 00:09:48.882   548   575 E system_server: No package ID 7f found for resource ID 0x7f080107.
+12-30 00:09:48.882   548   575 E system_server: No package ID 7f found for resource ID 0x7f150560.
+12-30 00:09:48.884  1727  1727 I AiAiEcho: AppFetcherImpl onPackageChanged com.google.android.contacts.
+12-30 00:09:48.885  1727  3169 I AiAiEcho: AppIndexer Package:[com.google.android.contacts] UserProfile:[0] Enabled:[true].
+12-30 00:09:48.885  1727  3169 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.google.android.contacts], userId:[0], reason:[package is updated.].
+12-30 00:09:48.885   906   989 D StylusManager: Stylus InputDevice changed: 14 virtio_input_multi_touch_11
+12-30 00:09:48.887   906   989 D StylusManager: Stylus InputDevice changed: 13 virtio_input_multi_touch_10
+12-30 00:09:48.888   906   989 D StylusManager: Stylus InputDevice changed: 11 virtio_input_multi_touch_8
+12-30 00:09:48.895   906   989 D StylusManager: Stylus InputDevice changed: 12 virtio_input_multi_touch_9
+12-30 00:09:48.895   906   989 D StylusManager: Stylus InputDevice changed: 4 virtio_input_multi_touch_1
+12-30 00:09:48.896   906   989 D StylusManager: Stylus InputDevice changed: 8 virtio_input_multi_touch_5
+12-30 00:09:48.896   906   989 D StylusManager: Stylus InputDevice changed: 6 virtio_input_multi_touch_3
+12-30 00:09:48.896   906   989 D StylusManager: Stylus InputDevice changed: 5 virtio_input_multi_touch_2
+12-30 00:09:48.896   906   989 D StylusManager: Stylus InputDevice changed: 9 virtio_input_multi_touch_6
+12-30 00:09:48.896   906   989 D StylusManager: Stylus InputDevice changed: 10 virtio_input_multi_touch_7
+12-30 00:09:48.896   906   989 D StylusManager: Stylus InputDevice changed: 7 virtio_input_multi_touch_4
+12-30 00:09:49.387     0     0 I logd    : logdr: UID=0 GID=0 PID=7541 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-30 00:09:49.380  5141  7544 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x45000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-30 00:09:49.384  5141  5379 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-30 00:09:49.385  5141  5379 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-30 00:09:49.387  5258  5392 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=AppsCorpus serviceId=36
+12-30 00:09:49.395   548  2229 D CompatibilityChangeReporter: Compat change id reported: 161252188; UID 10192; state: DISABLED
+12-30 00:09:49.395  5258  7158 I Icing   : Usage reports ok 1, Failed Usage reports 0, indexed 0, rejected 0
+12-30 00:09:49.396  5258  7158 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+12-30 00:09:49.398  5258  7158 I Icing   : Indexing com.google.android.gms-internal.3p:MobileApplication from com.google.android.gms
+12-30 00:09:49.399  5258  7158 I Icing   : Indexing done com.google.android.gms-apps
+12-30 00:09:49.399  5258  7158 I Icing   : Indexing done com.google.android.gms-internal.3p:MobileApplication
+12-30 00:09:49.405  5141  7548 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_CHANGED [CONTEXT service_id=17 ]
+12-30 00:09:49.498  7453  7487 I TripoSR : QA seed done · mem heap 103/576 MB, native 21 MB, pss 151 MB, phone free 2310 MB
+12-30 00:09:50.402     0     0 I logd    : logdr: UID=0 GID=0 PID=7551 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-30 00:09:50.689  5258  5258 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.ocr.service.internal.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsInternalApiService }
+12-30 00:09:50.941  1108  1449 D BtGatt.ScanManager: uid 10128 isForeground true scanMode -1
+12-30 00:09:50.941  1108  1449 D BtGatt.ScanManager: uid 10128 isForeground true scanMode -1
+12-30 00:09:51.177   548  2602 D OomAdjuster: Not killing cached processes
+12-30 00:09:52.427   906   906 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-30 00:09:52.960     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a

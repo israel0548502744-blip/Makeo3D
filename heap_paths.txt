@@ -1,0 +1,60 @@
+
+com.triposr.mobile.Mesh 0x13f40718 kept alive by:
+  ROOT (stack frame)
+
+com.triposr.mobile.Mesh 0x142092b8 kept alive by:
+  ROOT (stack frame)
+  com.triposr.mobile.ui.ResultPanelsKt$Work$2$1$1$1$1 .$mesh
+
+com.triposr.mobile.Mesh 0x18897330 kept alive by:
+  ROOT (JNI global)
+  android.view.accessibility.AccessibilityManager$1 .this$0
+  android.view.accessibility.AccessibilityManager .mAccessibilityStateChangeListeners
+  android.util.ArrayMap .mArray
+  java.lang.Object[][] .[2]
+  androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat$$ExternalSyntheticLambda1 .f$0
+  androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat .view
+  androidx.compose.ui.platform.AndroidComposeView .measureAndLayoutDelegate
+  androidx.compose.ui.node.MeasureAndLayoutDelegate .onPositionedDispatcher
+  androidx.compose.ui.node.OnPositionedDispatcher .cachedNodes
+  androidx.compose.ui.node.LayoutNode[][] .[4]
+  androidx.compose.ui.node.LayoutNode ._foldedParent
+  androidx.compose.ui.node.LayoutNode ._innerLayerCoordinator
+  androidx.compose.ui.node.LayoutModifierNodeCoordinator .layoutModifierNode
+  androidx.compose.foundation.layout.PaddingNode .parent
+  androidx.compose.foundation.ClickableNode .onClick
+  com.triposr.mobile.ui.ResultScreenKt$$ExternalSyntheticLambda18 .f$0
+  com.triposr.mobile.ui.ResultState .lastMesh
+
+com.triposr.mobile.MeshView 0x18897608 kept alive by:
+  ROOT (JNI global)
+  android.view.accessibility.AccessibilityManager$1 .this$0
+  android.view.accessibility.AccessibilityManager .mAccessibilityStateChangeListeners
+  android.util.ArrayMap .mArray
+  java.lang.Object[][] .[2]
+  androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat$$ExternalSyntheticLambda1 .f$0
+  androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat .view
+  androidx.compose.ui.platform.AndroidComposeView .measureAndLayoutDelegate
+  androidx.compose.ui.node.MeasureAndLayoutDelegate .onPositionedDispatcher
+  androidx.compose.ui.node.OnPositionedDispatcher .cachedNodes
+  androidx.compose.ui.node.LayoutNode[][] .[4]
+  androidx.compose.ui.node.LayoutNode ._foldedParent
+  androidx.compose.ui.node.LayoutNode ._innerLayerCoordinator
+  androidx.compose.ui.node.LayoutModifierNodeCoordinator .layoutModifierNode
+  androidx.compose.foundation.layout.PaddingNode .parent
+  androidx.compose.foundation.ClickableNode .onClick
+  com.triposr.mobile.ui.ResultScreenKt$$ExternalSyntheticLambda18 .f$0
+  com.triposr.mobile.ui.ResultState .view$delegate
+  androidx.compose.runtime.ParcelableSnapshotMutableState .next
+  androidx.compose.runtime.SnapshotMutableStateImpl$StateStateRecord .value
+
+com.triposr.mobile.Mesh 0x188e2298 kept alive by:
+  ROOT (class)
+  class com.triposr.mobile.AppState .static originalMesh
+
+com.triposr.mobile.MeshView 0x18a42ae0 kept alive by:
+  ROOT (stack frame)
+  com.triposr.mobile.ui.ResultPanelsKt$Work$2$1$1$1$1 .$this_Work
+  com.triposr.mobile.ui.ResultState .view$delegate
+  androidx.compose.runtime.ParcelableSnapshotMutableState .next
+  androidx.compose.runtime.SnapshotMutableStateImpl$StateStateRecord .value

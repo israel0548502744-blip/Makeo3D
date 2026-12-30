@@ -1,0 +1,5 @@
+12-30 00:11:26.522  7577  7577 I TripoSR : Back to Home
+12-30 00:11:27.135  7577  7577 I TripoSR : Screen: Result · mem heap 260/576 MB, native 178 MB
+12-30 00:11:30.237  7577  7577 I TripoSR : Back to Home
+12-30 00:11:32.899  7577  7577 I TripoSR : Screen: Result · mem heap 58/576 MB, native 178 MB
+12-30 00:11:40.122  7577  7577 I TripoSR : Back to Home

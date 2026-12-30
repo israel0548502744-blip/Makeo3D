@@ -1,0 +1,47 @@
+12-30 00:12:14.273  8197  8197 I TripoSR : Tap "Name and text" on Home
+12-30 00:12:14.390  8197  8197 I TripoSR : Tap "Name and text" on Home
+12-30 00:12:15.017  8197  8197 I TripoSR : Screen: Create · mem heap 11/576 MB, native 20 MB
+12-30 00:12:16.114  8197  8197 I TripoSR : Tap at 210,479 on Home (no button there)
+12-30 00:12:16.240  8197  8197 I TripoSR : Screen: Sculpt · mem heap 13/576 MB, native 22 MB
+12-30 00:12:16.378  8197  8197 I TripoSR : Tap at 264,542 on Sculpt (no button there)
+12-30 00:12:16.881  8197  8197 I TripoSR : Tap at 268,198 on Sculpt (no button there)
+12-30 00:12:17.965  8197  8197 I TripoSR : Tap "Great, let's start" on Home
+12-30 00:12:19.490  8197  8197 I TripoSR : Tap "Draw and sculpt · Sculpt with your finger, like clay · Start" on Home
+12-30 00:12:19.492  8197  8197 I TripoSR : Screen: Sculpt · mem heap 16/576 MB, native 23 MB
+12-30 00:12:20.718  8197  8197 I TripoSR : Tap at 84,218 on Sculpt (no button there)
+12-30 00:12:20.963  8197  8197 I TripoSR : Tap "[60.00]" on Sculpt
+12-30 00:12:21.083  8197  8197 I TripoSR : Tap at 0,190 on Sculpt (no button there)
+12-30 00:12:21.708  8197  8197 I TripoSR : Tap at 245,167 on Sculpt (no button there)
+12-30 00:12:21.831  8197  8197 I TripoSR : Tap at 125,209 on Sculpt (no button there)
+12-30 00:12:22.564  8197  8197 I TripoSR : Tap at 34,546 on Sculpt (no button there)
+12-30 00:12:23.314  8197  8197 I TripoSR : Tap "[10.00]" on Sculpt
+12-30 00:12:23.696  8197  8197 I TripoSR : Tap at 146,416 on Sculpt (no button there)
+12-30 00:12:23.948  8197  8197 I TripoSR : Tap "Undo line" on Sculpt
+12-30 00:12:25.720  8197  8197 I TripoSR : Tap "Picture to 3D · A full 3D model from one picture · Take a ph" on Home
+12-30 00:12:25.722  8197  8197 I TripoSR : Screen: Create · mem heap 9/576 MB, native 21 MB
+12-30 00:12:32.689  8197  8197 I TripoSR : Screen: Make (from the bottom bar or a shortcut) · mem heap 11/576 MB, native 22 MB
+12-30 00:12:33.218  8197  8197 I TripoSR : Tap "Draw and sculpt · From a shape or a finger drawing, shaped b" on Make
+12-30 00:12:33.220  8197  8197 I TripoSR : Screen: Sculpt · mem heap 13/576 MB, native 24 MB
+12-30 00:12:33.366  8197  8197 I TripoSR : Tap "Back" on Sculpt
+12-30 00:12:33.638  8197  8197 I TripoSR : Tap "Toy from a drawing" on Make
+12-30 00:12:36.019  8197  8197 I TripoSR : Tap "From a photo" on Make
+12-30 00:12:37.139  8197  8197 I TripoSR : Tap "(icon)" on Make
+12-30 00:12:37.262  8197  8197 I TripoSR : Tap at 14,161 on Make (no button there)
+12-30 00:12:37.757  8197  8197 I TripoSR : Tap at 312,96 on Make (no button there)
+12-30 00:12:43.785  8197  8197 I TripoSR : Tap at 240,274 on Make (no button there)
+12-30 00:12:43.787  8197  8197 I TripoSR : Screen: Create · mem heap 8/576 MB, native 22 MB
+12-30 00:12:44.641  8197  8197 I TripoSR : Tap "4 tips for a photo that comes out perfect" on Create
+12-30 00:12:45.023  8197  8197 I TripoSR : Tap "Upload a picture · Gallery · camera · files" on Create
+12-30 00:12:45.142  8197  8197 I TripoSR : Tap at 0,55 on Create (no button there)
+12-30 00:12:45.508  8197  8197 I TripoSR : Tap "4 tips for a photo that comes out perfect" on Create
+12-30 00:12:46.009  8197  8197 I TripoSR : Tap "High" on Create
+12-30 00:12:47.002  8197  8197 I TripoSR : Tap "Upload a picture · Gallery · camera · files" on Create
+12-30 00:12:47.123  8197  8197 I TripoSR : Tap at 293,421 on Create (no button there)
+12-30 00:12:47.366  8197  8197 I TripoSR : Tap at 287,548 on Create (no button there)
+12-30 00:12:48.244  8197  8197 I TripoSR : Tap "Low" on Create
+12-30 00:12:48.488  8197  8197 I TripoSR : Tap "4 tips for a photo that comes out perfect" on Create
+12-30 00:12:48.614  8197  8197 I TripoSR : Tap "Upload a picture · Gallery · camera · files" on Create
+12-30 00:12:48.978  8197  8197 I TripoSR : Tap "Upload a picture · Gallery · camera · files" on Create
+12-30 00:12:49.099  8197  8197 I TripoSR : Tap at 3,129 on Create (no button there)
+12-30 00:12:49.958  8197  8197 I TripoSR : Tap at 164,504 on Create (no button there)
+12-30 00:12:50.603  8197  8197 I TripoSR : Tap "Upload a picture · Gallery · camera · files" on Create

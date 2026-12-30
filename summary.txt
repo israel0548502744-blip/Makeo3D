@@ -1,0 +1,42 @@
+=== Videos for sharing ===
+12-30 00:09:31.954  5890  5916 I TripoSR : QA video before_after.mp4: 4174608 bytes in 10940 ms
+12-30 00:09:39.969  5890  5916 I TripoSR : QA video turn.mp4: 4232396 bytes in 7528 ms
+12-30 00:09:39.969  5890  5916 I TripoSR : QA videos done
+PASS [videos]
+=== Seed 12 projects (32k to 520k triangles) ===
+PASS [seed]
+=== In-app stress test: 3 rounds ===
+12-30 00:11:44.317  7577  7577 I TripoSR : STRESS done: 36 opens, peak heap 274 MB, native 262 MB, pss 519 MB · heat peak battery 25.0°C, peak headroom 0.43, worst status none, cooling pauses 0 (0s)
+12-30 00:11:44.317  7577  7577 I TripoSR : QA stress result: Passed: 36 opens in 105 s, no crash.
+PASS [stress]
+=== Monkey seed 11: 2500 random taps/swipes ===
+:Dropped: keys=1 pointers=0 trackballs=0 flips=2 rotations=0
+## Network stats: elapsed time=68407ms (0ms mobile, 0ms wifi, 68407ms not connected)
+// Monkey finished
+PASS [monkey_11]
+=== Monkey seed 22: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=5 rotations=0
+## Network stats: elapsed time=74569ms (0ms mobile, 0ms wifi, 74569ms not connected)
+// Monkey finished
+PASS [monkey_22]
+=== Monkey seed 33: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=10 rotations=0
+## Network stats: elapsed time=66906ms (0ms mobile, 0ms wifi, 66906ms not connected)
+// Monkey finished
+PASS [monkey_33]
+=== Monkey seed 44: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=5 rotations=0
+## Network stats: elapsed time=73763ms (0ms mobile, 0ms wifi, 73763ms not connected)
+// Monkey finished
+PASS [monkey_44]
+=== Monkey seed 55: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=4 rotations=0
+## Network stats: elapsed time=66398ms (0ms mobile, 0ms wifi, 66398ms not connected)
+// Monkey finished
+PASS [monkey_55]
+=== Monkey seed 66: 2500 random taps/swipes ===
+:Dropped: keys=0 pointers=0 trackballs=0 flips=6 rotations=0
+## Network stats: elapsed time=70101ms (0ms mobile, 0ms wifi, 70101ms not connected)
+// Monkey finished
+PASS [monkey_66]
+RESULT: PASS
